@@ -6890,6 +6890,83 @@
     {
      "date": "2026-12-07",
      "author": "Lê Thành Minh Trung",
+     "subject": "docs(diagrams): context, use cases and feature tree drop the Round 2 offer and the removed search",
+     "areas": [
+      "docs"
+     ]
+    },
+    {
+     "date": "2026-12-07",
+     "author": "Lê Thành Minh Trung",
+     "subject": "docs(diagrams): activities follow the two rounds, leaving by check-out and the self check-out",
+     "areas": [
+      "docs",
+      "tools"
+     ]
+    },
+    {
+     "date": "2026-12-07",
+     "author": "Lê Thành Minh Trung",
+     "subject": "docs(diagrams): note the mover's damage-only check-out",
+     "areas": [
+      "tools"
+     ]
+    },
+    {
+     "date": "2026-12-07",
+     "author": "Lê Thành Minh Trung",
+     "subject": "docs(diagrams): self check-out sequence and the two-round activity",
+     "areas": [
+      "tools"
+     ]
+    },
+    {
+     "date": "2026-12-07",
+     "author": "Lê Thành Minh Trung",
+     "subject": "docs(diagrams): state transitions and sequences 06, 12, 14 match the code",
+     "areas": [
+      "tools"
+     ]
+    },
+    {
+     "date": "2026-12-07",
+     "author": "Lê Thành Minh Trung",
+     "subject": "docs(4): port the Drive physical diagram and package table, corrected to the code",
+     "areas": [
+      "docs",
+      "tools"
+     ]
+    },
+    {
+     "date": "2026-12-07",
+     "author": "Lê Thành Minh Trung",
+     "subject": "docs(3): port the Drive figures (all-actor use cases, ERD overview); code-driven lines listed as port exceptions",
+     "areas": [
+      "docs",
+      "tools"
+     ]
+    },
+    {
+     "date": "2026-12-07",
+     "author": "Lê Thành Minh Trung",
+     "subject": "docs(1,2,6): port the Drive hand edits; activities named as on Drive",
+     "areas": [
+      "docs",
+      "tools"
+     ]
+    },
+    {
+     "date": "2026-12-07",
+     "author": "Lê Thành Minh Trung",
+     "subject": "docs: figure links to the draw.io files on Drive, pictures always upright, December cover in capitals",
+     "areas": [
+      "docs",
+      "tools"
+     ]
+    },
+    {
+     "date": "2026-12-07",
+     "author": "Lê Thành Minh Trung",
      "subject": "docs: port-diff lists Drive lines a rebuild would lose",
      "areas": [
       "tools"
@@ -6940,6 +7017,140 @@
   }
  ],
  "docChanges": [
+  {
+   "date": "2026-12-07",
+   "author": "Lê Thành Minh Trung",
+   "subject": "docs(diagrams): context, use cases and feature tree drop the Round 2 offer and the removed search",
+   "paths": [
+    "docs/Diagrams/01_Context/context.drawio",
+    "docs/Diagrams/02_Use_Case/usecase.drawio",
+    "docs/Diagrams/11_Feature_Tree/feature-tree.drawio"
+   ]
+  },
+  {
+   "date": "2026-12-07",
+   "author": "Lê Thành Minh Trung",
+   "subject": "docs(diagrams): activities follow the two rounds, leaving by check-out and the self check-out",
+   "paths": [
+    "docs/Diagrams/09_Activity/act-checkin.drawio",
+    "docs/Diagrams/09_Activity/act-registration.drawio",
+    "docs/Diagrams/09_Activity/act-term-transition.drawio"
+   ]
+  },
+  {
+   "date": "2026-12-07",
+   "author": "Lê Thành Minh Trung",
+   "subject": "docs(4): port the Drive physical diagram and package table, corrected to the code",
+   "paths": [
+    "docs/SEP490_Report/Report4_Software Design Document.docx",
+    "docs/SEP490_Report/Report4_Software Design Document.pdf",
+    "tools/docs/src/Report4.md"
+   ]
+  },
+  {
+   "date": "2026-12-07",
+   "author": "Lê Thành Minh Trung",
+   "subject": "docs(3): port the Drive figures (all-actor use cases, ERD overview); code-driven lines listed as port exceptions",
+   "paths": [
+    "docs/SEP490_Report/Report3_Software Requirement Specification.docx",
+    "docs/SEP490_Report/Report3_Software Requirement Specification.pdf",
+    "docs/SEP490_Report/Report5_Test Documentation.docx",
+    "docs/SEP490_Report/Report5_Test Documentation.pdf",
+    "docs/SEP490_Report/Report5_Test Report.xlsx",
+    "docs/SEP490_Report/Report5_Unit Test.xls",
+    "tools/docs/src/Report3.md",
+    "tools/docs/src/_r3-erd.md",
+    "tools/docs/src/_r5-cases.md",
+    "tools/docs/src/_r5-exceptions.md",
+    "tools/docs/src/_r5-levels.md",
+    "tools/docs/src/_r5-results.md",
+    "tools/docs/src/_r5-scope.md",
+    "tools/docs/src/_r5-trace.md"
+   ]
+  },
+  {
+   "date": "2026-12-07",
+   "author": "Lê Thành Minh Trung",
+   "subject": "docs(1,2,6): port the Drive hand edits; activities named as on Drive",
+   "paths": [
+    "docs/Diagrams/09_Activity/act-term-opening.png",
+    "docs/SEP490_Report/Report2_Project Management Plan.docx",
+    "docs/SEP490_Report/Report2_Project Management Plan.pdf",
+    "docs/SEP490_Report/Report6_Software User Guides.docx",
+    "docs/SEP490_Report/Report6_Software User Guides.pdf",
+    "tools/docs/src/Report6.md"
+   ]
+  },
+  {
+   "date": "2026-12-07",
+   "author": "Lê Thành Minh Trung",
+   "subject": "docs: figure links to the draw.io files on Drive, pictures always upright, December cover in capitals",
+   "paths": [
+    "docs/Diagrams/01_Context/context-r.png",
+    "docs/Diagrams/03_Architecture/architecture-r.png",
+    "docs/Diagrams/05_ERD/erd-app-r.png",
+    "docs/Diagrams/05_ERD/erd-asg-r.png",
+    "docs/Diagrams/05_ERD/erd-cfg-r.png",
+    "docs/Diagrams/05_ERD/erd-inv-r.png",
+    "docs/Diagrams/05_ERD/erd-mnt-r.png",
+    "docs/Diagrams/05_ERD/erd-ntf-r.png",
+    "docs/Diagrams/05_ERD/erd-overview-r.png",
+    "docs/Diagrams/05_ERD/erd-vis-r.png",
+    "docs/Diagrams/06_Class/ports-auth-r.png",
+    "docs/Diagrams/06_Class/ports-inventory-r.png",
+    "docs/Diagrams/06_Class/ports-setting-r.png",
+    "docs/Diagrams/07_Sequence/seq-01-google-sign-in-r.png",
+    "docs/Diagrams/07_Sequence/seq-02-apply-with-deposit-r.png",
+    "docs/Diagrams/07_Sequence/seq-03-roommate-invitation-r.png",
+    "docs/Diagrams/07_Sequence/seq-04-payment-claim-r.png",
+    "docs/Diagrams/07_Sequence/seq-06-round2-offer-r.png",
+    "docs/Diagrams/07_Sequence/seq-07-check-in-handover-r.png",
+    "docs/Diagrams/07_Sequence/seq-08-door-code-release-r.png",
+    "docs/Diagrams/07_Sequence/seq-09-maintenance-routing-sla-r.png",
+    "docs/Diagrams/07_Sequence/seq-10-inspection-run-r.png",
+    "docs/Diagrams/07_Sequence/seq-11-room-change-r.png",
+    "docs/Diagrams/07_Sequence/seq-12-swap-r.png",
+    "docs/Diagrams/07_Sequence/seq-13-term-wizard-publish-r.png",
+    "docs/Diagrams/07_Sequence/seq-14-renewal-next-term-fee-r.png",
+    "docs/Diagrams/07_Sequence/seq-15-utility-meter-invoice-r.png",
+    "docs/Diagrams/07_Sequence/seq-16-termination-r.png",
+    "docs/Diagrams/07_Sequence/seq-17-reconciliation-r.png",
+    "docs/Diagrams/07_Sequence/seq-18-family-day-r.png",
+    "docs/Diagrams/07_Sequence/seq-20-push-notification-r.png",
+    "docs/Diagrams/07_Sequence/seq-21-staff-shift-gate-r.png",
+    "docs/Diagrams/08_State_Machine/state-app_application-r.png",
+    "docs/Diagrams/08_State_Machine/state-asg_check_out-r.png",
+    "docs/Diagrams/08_State_Machine/state-asg_handover-r.png",
+    "docs/Diagrams/08_State_Machine/state-asg_run-r.png",
+    "docs/Diagrams/08_State_Machine/state-asg_run_block-r.png",
+    "docs/Diagrams/08_State_Machine/state-bil_invoice-r.png",
+    "docs/Diagrams/08_State_Machine/state-cfg_term_request-r.png",
+    "docs/Diagrams/08_State_Machine/state-inv_furniture_item-r.png",
+    "docs/Diagrams/08_State_Machine/state-req_swap-r.png",
+    "docs/Diagrams/10_Screen_Flow/screens-mobile-r.png",
+    "docs/SEP490_Report/Report1_Project Introduction.docx",
+    "docs/SEP490_Report/Report1_Project Introduction.pdf",
+    "tools/docs/src/_levels.md",
+    "tools/docs/src/_members.md",
+    "tools/docs/src/_ownership.md",
+    "tools/docs/src/_r3-actors.md",
+    "tools/docs/src/_r3-authz.md",
+    "tools/docs/src/_r3-brmatrix.md",
+    "tools/docs/src/_r3-features.md",
+    "tools/docs/src/_r3-messages.md",
+    "tools/docs/src/_r3-nonscreen.md",
+    "tools/docs/src/_r3-permissions.md",
+    "tools/docs/src/_r3-rules.md",
+    "tools/docs/src/_r3-screens.md",
+    "tools/docs/src/_r3-states.md",
+    "tools/docs/src/_r3-usecases.md",
+    "tools/docs/src/_r4-db.md",
+    "tools/docs/src/_r4-detailed.md",
+    "tools/docs/src/_r4-tech.md",
+    "tools/docs/src/_scope.md",
+    "tools/docs/src/_weeks.md"
+   ]
+  },
   {
    "date": "2026-12-07",
    "author": "Lê Thành Minh Trung",
