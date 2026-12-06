@@ -19,7 +19,7 @@
 | Backend | spring-boot-testcontainers | (Boot 4.1.1) | tests |
 | Backend | testcontainers-postgresql | (Boot 4.1.1) | tests |
 | Backend | testcontainers-junit-jupiter | (Boot 4.1.1) | tests |
-| Database | PostgreSQL | 17 | data (Flyway migrations V1–V103) |
+| Database | PostgreSQL | 17 | data (Flyway migrations V1–V194) |
 | Web | @fontsource-variable/inter | ^5.3.0 | runtime |
 | Web | @fontsource/be-vietnam-pro | ^5.3.0 | runtime |
 | Web | jsqr | 1.4.0 | runtime |

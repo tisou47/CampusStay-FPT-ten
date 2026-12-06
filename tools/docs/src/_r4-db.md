@@ -1991,6 +1991,57 @@ Table: `vis_visitor` (16 columns)
 
 *Constraints of vis_visitor:* vis_visitor_status_check (CHECK): CHECK (((status)::text = ANY ((ARRAY['NOT_ARRIVED'::character varying, 'CHECKED_IN'::character varying, 'CHECKED_OUT'::character varying, 'N… · ck_vis_visitor_in (CHECK): CHECK ((((status)::text <> ALL ((ARRAY['CHECKED_IN'::character varying, 'CHECKED_OUT'::character varying])::text[])) OR (checked_in_at IS NO… · ck_vis_visitor_out (CHECK): CHECK ((((status)::text <> 'CHECKED_OUT'::text) OR (checked_out_at IS NOT NULL)))
 
+**AI assistant (AST): 1 tables**
+
+Table: `ast_question` (2 columns)
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| user_id | bigint | no |  | FK → auth_user |
+| asked_at | timestamp with time zone | no |  |  |
+
+**System: demo clock and job runs (SYS): 3 tables**
+
+Table: `sys_demo_clock` (4 columns)
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| id | smallint | no |  | PK |
+| offset_seconds | bigint | no | 0 |  |
+| set_at | timestamp with time zone | yes |  |  |
+| set_by | character varying(120) | yes |  |  |
+
+*Constraints of sys_demo_clock:* sys_demo_clock_id_check (CHECK): CHECK ((id = 1)) · sys_demo_clock_offset_seconds_check (CHECK): CHECK ((offset_seconds >= 0))
+
+Table: `sys_demo_jump` (14 columns)
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| id | bigint | no | nextval('sys_demo_jump_id_seq'::regclass | PK |
+| target | character varying(80) | no |  |  |
+| label_vi | character varying(200) | no |  |  |
+| label_en | character varying(200) | no |  |  |
+| from_at | timestamp with time zone | yes |  |  |
+| to_at | timestamp with time zone | yes |  |  |
+| status | character varying(8) | no |  |  |
+| stops_total | integer | no | 0 |  |
+| stops_done | integer | no | 0 |  |
+| current_job | character varying(60) | yes |  |  |
+| results | jsonb | no | '[]'::jsonb |  |
+| started_at | timestamp with time zone | no |  |  |
+| finished_at | timestamp with time zone | yes |  |  |
+| started_by | character varying(120) | yes |  |  |
+
+*Constraints of sys_demo_jump:* sys_demo_jump_status_check (CHECK): CHECK (((status)::text = ANY ((ARRAY['RUNNING'::character varying, 'DONE'::character varying, 'FAILED'::character varying])::text[])))
+
+Table: `sys_job_run` (7 columns)
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| id | bigint | no |  | PK |
+| job | character varying(40) | no |  |  |
+| started_at | timestamp with time zone | no |  |  |
+| finished_at | timestamp with time zone | yes |  |  |
+| ok | boolean | yes |  |  |
+| error_class | character varying(200) | yes |  |  |
+| error_code | character varying(60) | yes |  |  |
+
 **Shared: 2 tables**
 
 Table: `shared_audit_log` (11 columns)

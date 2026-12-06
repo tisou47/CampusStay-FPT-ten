@@ -62,10 +62,10 @@
 | Feature | Assignment and residence |
 | Trigger | Registration has closed and a Manager starts an assignment run for the Term. |
 | Preconditions | The Term has approved Applications; no other live run (an earlier one is discarded). |
-| Main flow | 1. The Manager starts a run (a dry run or a real one).<br>2. The engine matches approved Applications to assignable Beds with the Term's matching criteria and proposes Beds per Block.<br>3. The Manager resolves each conflict by choosing a Bed or waitlisting the student.<br>4. Each Block is submitted for review and approved (or returned with a comment).<br>5. Approving creates the Allocations, moves the Applications to Allocated, issues the Balance Invoices and notifies the students. |
-| Alternative flows and exceptions | Conflicts left in a Block stop its submission (CONFLICTS_LEFT).<br>A Block returned by the approver goes back to review. |
-| Business rules | A Bed is never given twice in a Term (a database constraint).<br>Waitlisted students may get a Round 2 offer (UC-06). |
-| Functions (endpoints) | `POST /assignment-runs`<br>`GET /assignment-runs/{runId}/proposal`<br>`POST /assignment-runs/{runId}/conflicts/{applicationId}/resolve`<br>`POST /assignment-runs/{runId}/commit`<br>`POST /assignment-runs/{runId}/approve`<br>`POST /assignment-runs/{runId}/return` |
+| Main flow | 1. The Manager starts a run for Round 1 (a dry run or a real one).<br>2. The engine matches approved Applications to assignable Beds with the Term's matching criteria and proposes Beds per Block.<br>3. The Manager resolves each conflict by choosing a Bed or leaving the student out of the round.<br>4. Each Block is submitted for review and approved (or returned with a comment); approving holds the proposed Beds.<br>5. The Manager publishes the round: the held Beds become Allocations with Balance Invoices and the students are notified; after Round 1 the students left are Not placed and choose Round 2 or a refund (UC-06). |
+| Alternative flows and exceptions | Conflicts left in a Block stop its submission (CONFLICTS_LEFT).<br>A Block returned by the approver goes back to review.<br>Round 2 runs the same way for the students who chose it; after Round 2 the students left are cancelled and their whole Deposit is refunded. |
+| Business rules | A Bed is never given twice in a Term (a database constraint).<br>A round is published once; publishing after its results deadline is allowed and audited as a warning. |
+| Functions (endpoints) | `POST /assignment-runs`<br>`GET /assignment-runs/{runId}/proposal`<br>`POST /assignment-runs/{runId}/conflicts/{applicationId}/resolve`<br>`POST /assignment-runs/{runId}/commit`<br>`POST /assignment-runs/{runId}/approve`<br>`POST /assignment-runs/{runId}/return`<br>`POST /assignment-rounds/{termId}/{round}/publish` |
 | Sequence diagram | 07_Sequence/seq-05-assignment-run (Report 4) |
 
 **UC-06 Choose Round 2 or a refund after Round 1**
@@ -216,7 +216,7 @@
 | Feature | Assignment and residence |
 | Trigger | A Manager starts a termination, or the utility-debt rule asks for one. |
 | Preconditions | The student has an active Allocation. |
-| Main flow | 1. A Manager starts the termination with a reason and a move-out date; the student gets a notice.<br>2. The student checks out at the desk before the date: the termination closes and the unused fee is refunded by rule.<br>3. If the date passes, the termination becomes Overdue: the next-Term Bed is released and the door code is changed. |
+| Main flow | 1. A Manager starts the termination with a reason and a move-out date; the student gets a notice.<br>2. The student checks out before the date, by themself in the app or at the desk: the termination closes and the unused fee is refunded by rule.<br>3. If the date passes, the termination becomes Overdue: the next-Term Bed is released and the door code is changed. |
 | Alternative flows and exceptions | The Manager cancels a termination that has not become Overdue. |
 | Business rules | An Overdue termination cannot be cancelled: the student is placed again instead. |
 | Functions (endpoints) | `POST /terminations`<br>`POST /terminations/{id}/cancel`<br>`POST /check-out/{allocationId}` |
