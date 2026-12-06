@@ -67,6 +67,35 @@ export function overviewErd(schema, main) {
   return { name: '05_ERD/erd-overview', kind: 'chen', title: 'Logical ERD: the whole system (main entities)', entities, relationships }
 }
 
+/** The physical diagram: every table with every column (type, PK/FK, NULL when nullable) and an edge per foreign
+ *  key (but the …_by ones), the tables grouped by area; views are left out. */
+export function physicalModel(schema) {
+  const tables = schema.filter((t) => !t.view)
+  const area = (t) => (AREAS[t.prefix] ? t.prefix : 'other')
+  const type = (s) => s.replace('character varying', 'varchar').replace('timestamp with time zone', 'timestamptz')
+    .replace('timestamp without time zone', 'timestamp').replace('time without time zone', 'time')
+  const used = [...Object.keys(AREAS), 'other'].filter((a) => tables.some((t) => area(t) === a))
+  const nodes = tables.map((t) => {
+    const pk = pkColumns(t)
+    const fk = new Set(t.constraints.filter((c) => c.type === 'FK').flatMap((c) => fkColumn(c.def).split(',').map((s) => s.trim())))
+    return {
+      id: t.name, parent: area(t), shape: 'class', name: t.name,
+      fields: t.columns.map((c) => `${pk.includes(c.name) ? 'PK ' : fk.has(c.name) ? 'FK ' : ''}${c.name}: ${type(c.type)}${c.nullable ? ' NULL' : ''}`),
+    }
+  })
+  const names = new Set(tables.map((t) => t.name))
+  // who created or decided a row (…_by → auth_user) stays a FK column but gets no line: hundreds of them hide the rest
+  const edges = tables.flatMap((t) => t.constraints.filter((c) => c.type === 'FK' && names.has(c.refTable) && c.refTable !== t.name && !/_by$/.test(fkColumn(c.def)))
+    .map((c) => ({ from: t.name, to: c.refTable })))
+  const seen = new Set()
+  return {
+    name: '05_ERD/physical-diagram', kind: 'flow', dir: 'DOWN', title: 'Physical diagram: PostgreSQL tables',
+    groups: used.map((a) => ({ id: a, label: AREAS[a] ?? 'Other tables' })),
+    nodes,
+    edges: edges.filter((e) => !seen.has(`${e.from}>${e.to}`) && seen.add(`${e.from}>${e.to}`)),
+  }
+}
+
 const humanize = (s) => s.toLowerCase().replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase())
 
 /** A state machine of one enumerated status column: the states of its CHECK, an edge per transition written in the

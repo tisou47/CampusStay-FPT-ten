@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { erdModels, stateModel, AREAS, overviewErd } from './models.mjs'
+import { erdModels, stateModel, AREAS, overviewErd, physicalModel } from './models.mjs'
 
 const schema = [
   { name: 'asg_termination', prefix: 'asg', view: false, columns: [{ name: 'id' }, { name: 'allocation_id' }, { name: 'status' }],
@@ -174,4 +174,23 @@ test('overviewErd leaves out the "who did it" columns (…_by)', () => {
     { type: 'PK', def: 'PRIMARY KEY (id)' }, ...fks.map(([col, ref]) => ({ type: 'FK', def: `FOREIGN KEY (${col}) REFERENCES ${ref}(id)`, refTable: ref }))] })
   const m = overviewErd([t('auth_user'), t('bil_invoice', [['student_id', 'auth_user'], ['voided_by', 'auth_user']])], ['auth_user', 'bil_invoice'])
   assert.deepEqual(m.relationships.map((r) => r.label), ['student'])
+})
+
+test('physical diagram: every table (no view) with every column, its type and PK/FK marks, an edge per FK, grouped by area', () => {
+  const s = [
+    { name: 'asg_allocation', prefix: 'asg', view: false,
+      columns: [{ name: 'id', type: 'bigint', nullable: false }, { name: 'student_id', type: 'bigint', nullable: false },
+        { name: 'note', type: 'character varying(200)', nullable: true }, { name: 'at', type: 'timestamp with time zone', nullable: false }, { name: 'created_by', type: 'bigint', nullable: true }],
+      constraints: [{ type: 'PK', def: 'PRIMARY KEY (id)' }, { type: 'FK', def: 'FOREIGN KEY (student_id) REFERENCES auth_user(id)', refTable: 'auth_user' },
+        { type: 'FK', def: 'FOREIGN KEY (created_by) REFERENCES auth_user(id)', refTable: 'auth_user' }] },
+    { name: 'auth_user', prefix: 'auth', view: false, columns: [{ name: 'id', type: 'bigint', nullable: false }], constraints: [{ type: 'PK', def: 'PRIMARY KEY (id)' }] },
+    { name: 'sys_x', prefix: 'sys', view: false, columns: [{ name: 'id', type: 'integer', nullable: false }], constraints: [] },
+    { name: 'rpt_v_x', prefix: 'rpt', view: true, columns: [], constraints: [] },
+  ]
+  const m = physicalModel(s)
+  assert.equal(m.name, '05_ERD/physical-diagram')
+  assert.deepEqual(m.nodes.map((n) => [n.id, n.parent]), [['asg_allocation', 'asg'], ['auth_user', 'auth'], ['sys_x', 'other']])
+  assert.deepEqual(m.nodes[0].fields, ['PK id: bigint', 'FK student_id: bigint', 'note: varchar(200) NULL', 'at: timestamptz', 'FK created_by: bigint NULL'])
+  assert.deepEqual(m.edges, [{ from: 'asg_allocation', to: 'auth_user' }])
+  assert.deepEqual(m.groups.map((g) => g.id), ['auth', 'asg', 'other'])
 })

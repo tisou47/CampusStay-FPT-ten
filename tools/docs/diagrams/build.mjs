@@ -4,7 +4,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { erdModels, overviewErd, stateModel, mergeTransitions, missingMethods, unresolved, useCaseModels, screenFlowModels, packageModel, parseJavaType, portModel } from './models.mjs'
+import { erdModels, overviewErd, physicalModel, stateModel, mergeTransitions, missingMethods, unresolved, useCaseModels, screenFlowModels, packageModel, parseJavaType, portModel } from './models.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const root = path.resolve(here, '../../..')
@@ -139,7 +139,7 @@ if (!process.argv.includes('--check')) {
       tree.edges.push({ from: head[1], to: `${head[1]}-${i}` })
     })
   }
-  fs.writeFileSync(out, JSON.stringify([...erdModels(data('schema.json')), overviewErd(data('schema.json'), MAIN), tree, ...machines, ...useCases, ...flows, packages, entityModel, ...portModels, ...drawn], null, 1))
+  fs.writeFileSync(out, JSON.stringify([...erdModels(data('schema.json')), overviewErd(data('schema.json'), MAIN), physicalModel(data('schema.json')), tree, ...machines, ...useCases, ...flows, packages, entityModel, ...portModels, ...drawn], null, 1))
   fs.writeFileSync(path.join(here, '../data/machines.json'), JSON.stringify(machines.map((m) => ({
     name: m.name, title: m.title, notWritten: m.notWritten,
     transitions: m.edges.filter((e) => e.label).map((e) => `${e.from} → ${e.to} (${e.label})`),
