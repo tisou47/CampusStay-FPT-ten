@@ -484,6 +484,7 @@ const rawSequences = [
     msg('my', 'fs', 'CheckOutFurnitureService.recordAs: damage and missing items charged'),
     msg('my', 'desk', 'DeskService.checkOutOwn'),
     msg('desk', 'db', 'asg_check_out COMPLETED; Allocation ENDED; the settlement and the refund (no Staff confirmation)'),
+    note(['desk', 'db'], 'A mover (next-Term Bed in another Room) settles damage only'),
     opt('Staff doubt the report (Rooms to visit at turnover)'),
     msg('sf', 'vc', 'POST /check-outs/{allocationId}/flag (note)'),
     msg('vc', 'vs', 'CheckOutVerificationService.flag: the refund is held'),
