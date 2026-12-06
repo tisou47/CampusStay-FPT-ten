@@ -107,7 +107,7 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="f14" edge="1" parent="1" source="student" style="html=1;rounded=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.0000;exitY=0.3150;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.6500;entryY=0.0230;entryDx=0;entryDy=0;entryPerimeter=0;" target="sys" value="Payment Claim &amp; Round-2 Offer Answer">
+        <mxCell id="f14" edge="1" parent="1" source="student" style="html=1;rounded=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.0000;exitY=0.3150;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.6500;entryY=0.0230;entryDx=0;entryDy=0;entryPerimeter=0;" target="sys" value="Payment Claim &amp; Round 2 or Refund Choice">
           <mxGeometry relative="1" x="-0.2822" as="geometry">
             <Array as="points">
               <mxPoint x="940" y="93" />
@@ -175,7 +175,7 @@
             <mxPoint x="1440.0020000000002" y="240" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="f24" edge="1" parent="1" style="html=1;rounded=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.9457;exitY=0.2733;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.25;entryY=1;entryDx=0;entryDy=0;" target="student" value="Application Status, Round-2 Offer &amp; Allocation">
+        <mxCell id="f24" edge="1" parent="1" style="html=1;rounded=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.9457;exitY=0.2733;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.25;entryY=1;entryDx=0;entryDy=0;" target="student" value="Application Status, Not-placed Notice &amp; Allocation">
           <mxGeometry relative="1" x="-0.3702" as="geometry">
             <Array as="points">
               <mxPoint x="1466" y="434" />
