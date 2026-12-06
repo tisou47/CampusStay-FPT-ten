@@ -11,16 +11,12 @@
     { "from": ["PENDING"], "to": "EXPIRED", "by": "Round2Service.expire" }
   ],
   "asg_check_out": [
-    { "from": ["PENDING"], "to": "DRAFT", "by": "DeskService.saveRoomReadings" },
+    { "from": ["PENDING"], "to": "DRAFT", "by": "RoomReadingService.saveRoomReadings" },
     { "from": ["PENDING", "DRAFT"], "to": "DRAFT", "by": "DeskService.checkOut" },
     { "from": ["PENDING", "DRAFT"], "to": "COMPLETED", "by": "DeskService.checkOut" }
   ],
   "asg_check_out.refund_status": [
     { "from": ["NONE"], "to": "PENDING", "by": "DeskService.checkOut" }
-  ],
-  "asg_damage_claim": [
-    { "from": ["PENDING"], "to": "ACKNOWLEDGED", "by": "CheckOutFurnitureService.answerClaim" },
-    { "from": ["PENDING"], "to": "DECLINED", "by": "CheckOutFurnitureService.answerClaim" }
   ],
   "bil_meter_reading": [
     { "from": ["MISSING"], "to": "ENTERED", "by": "MeterService.apply" },
@@ -30,7 +26,8 @@
   "bil_refund": [
     { "from": ["PENDING"], "to": "APPROVED", "by": "FinanceService.decideRefund" },
     { "from": ["PENDING"], "to": "REJECTED", "by": "FinanceService.decideRefund" },
-    { "from": ["APPROVED"], "to": "PAID", "by": "FinanceService.markRefundPaid" }
+    { "from": ["APPROVED"], "to": "PAID", "by": "FinanceService.markRefundPaid" },
+    { "from": ["PENDING", "APPROVED"], "to": "REJECTED", "by": "JdbcBilling.on(PaymentClaimRejected)" }
   ],
   "cfg_term_request": [
     { "from": ["SUBMITTED"], "to": "IN_PROGRESS", "by": "TermRequestService.built" },
@@ -44,7 +41,9 @@
     { "from": ["INVITED"], "to": "ACTIVE", "by": "UserEntity.recordSignIn" },
     { "from": ["INVITED", "ACTIVE"], "to": "DISABLED", "by": "UserEntity.disable" },
     { "from": ["DISABLED"], "to": "ACTIVE", "by": "UserEntity.restore" },
-    { "from": ["DISABLED"], "to": "INVITED", "by": "UserEntity.restore" }
+    { "from": ["DISABLED"], "to": "INVITED", "by": "UserEntity.restore" },
+    { "from": ["ACTIVE", "INVITED"], "to": "INVITED", "by": "AuthDemoData.firstSignInAgain", "ignore": true },
+    { "from": ["INVITED", "ACTIVE"], "to": "DISABLED", "by": "PrivacyService.decide" }
   ],
   "auth_student.enrollment_status": [
     { "from": ["ENROLLED"], "to": "NOT_ENROLLED", "by": "ReconciliationService.resolve" },
@@ -76,13 +75,13 @@
     { "from": ["IN_USE", "IN_STORE", "BROKEN"], "to": "IN_REPAIR", "by": "FurnitureService.update" },
     { "from": ["BROKEN", "IN_REPAIR"], "to": "IN_USE", "by": "FurnitureService.on(FurnitureRepairLogged)" },
     { "from": ["BROKEN", "IN_REPAIR"], "to": "IN_STORE", "by": "FurnitureService.on(FurnitureRepairLogged)" },
-    { "from": ["IN_USE"], "to": "IN_STORE", "by": "FurnitureService.apply" },
-    { "from": ["IN_STORE"], "to": "IN_USE", "by": "FurnitureService.apply" },
+    { "from": ["IN_USE"], "to": "IN_STORE", "by": "FurnitureMoves.apply" },
+    { "from": ["IN_STORE"], "to": "IN_USE", "by": "FurnitureMoves.apply" },
     { "from": ["IN_USE", "IN_STORE", "BROKEN", "IN_REPAIR"], "to": "DISPOSED", "by": "FurnitureService.update" }
   ],
   "inv_furniture_move": [
-    { "from": ["PLANNED"], "to": "DONE", "by": "FurnitureService.closeMove" },
-    { "from": ["PLANNED"], "to": "CANCELLED", "by": "FurnitureService.closeMove" }
+    { "from": ["PLANNED"], "to": "DONE", "by": "FurnitureMoves.closeMove" },
+    { "from": ["PLANNED"], "to": "CANCELLED", "by": "FurnitureMoves.closeMove" }
   ],
   "mnt_request": [
     { "from": ["SUBMITTED"], "to": "ASSIGNED", "by": "JdbcMaintenanceRequests.assign" },
@@ -93,7 +92,8 @@
     { "from": ["RESOLVED"], "to": "CLOSED", "by": "MaintenanceDeskService.transition" },
     { "from": ["RESOLVED"], "to": "CLOSED", "by": "MaintenanceService.confirm" },
     { "from": ["RESOLVED"], "to": "ASSIGNED", "by": "MaintenanceService.confirm" },
-    { "from": ["RESOLVED"], "to": "SUBMITTED", "by": "MaintenanceService.confirm" }
+    { "from": ["RESOLVED"], "to": "SUBMITTED", "by": "MaintenanceService.confirm" },
+    { "from": ["SUBMITTED", "ASSIGNED"], "to": "CLOSED", "by": "MaintenanceService.withdraw" }
   ],
   "ntf_email_outbox": [
     { "from": ["PENDING"], "to": "SENT", "by": "EmailOutboxDispatcher.send" },
@@ -104,23 +104,29 @@
     { "from": ["INVITED"], "to": "DECLINED", "by": "SwapService.respond" },
     { "from": ["PENDING", "TO_MANAGER"], "to": "REJECTED", "by": "SwapService.decide" },
     { "from": ["PENDING"], "to": "TO_MANAGER", "by": "SwapService.decide" },
-    { "from": ["PENDING", "TO_MANAGER"], "to": "APPROVED", "by": "SwapService.decide" }
+    { "from": ["PENDING", "TO_MANAGER"], "to": "APPROVED", "by": "SwapService.decide" },
+    { "from": ["INVITED", "PENDING"], "to": "CANCELLED", "by": "SwapService.cancel" },
+    { "from": ["INVITED", "PENDING", "TO_MANAGER"], "to": "CANCELLED", "by": "SwapService.acceptedOne" }
   ],
   "app_application": [
     { "from": ["AWAITING_DEPOSIT", "AWAITING_ROOMMATE"], "to": "SUBMITTED", "by": "ApplicationService.submit" },
     { "from": ["SUBMITTED", "UNDER_REVIEW"], "to": "APPROVED", "by": "ApplicationReviewService.decide" },
     { "from": ["SUBMITTED", "UNDER_REVIEW"], "to": "REJECTED", "by": "ApplicationReviewService.decide" },
-    { "from": ["AWAITING_ROOMMATE", "AWAITING_DEPOSIT", "SUBMITTED", "UNDER_REVIEW", "APPROVED"], "to": "CANCELLED", "by": "ApplicationService.cancel" }
+    { "from": ["AWAITING_ROOMMATE", "AWAITING_DEPOSIT", "SUBMITTED", "UNDER_REVIEW", "APPROVED"], "to": "CANCELLED", "by": "ApplicationService.cancel" },
+    { "from": ["ALLOCATED"], "to": "REJECTED", "by": "ApplicationStore.reject" }
   ],
   "asg_allocation": [
     { "from": ["ACTIVE"], "to": "CANCELLED", "by": "ForfeitService.forfeit" },
-    { "from": ["ACTIVE"], "to": "ENDED", "by": "JdbcMoves.end" }
+    { "from": ["ACTIVE"], "to": "ENDED", "by": "JdbcMoves.end" },
+    { "from": ["HELD"], "to": "ACTIVE", "by": "RoundPublication.placeHeld" },
+    { "from": ["HELD"], "to": "CANCELLED", "by": "RoundPublication.placeHeld" }
   ],
   "asg_handover": [
     { "from": ["DRAFT", "SUBMITTED", "VERIFYING"], "to": "FINAL", "by": "HandoverCore.finalize" },
     { "from": ["SUBMITTED"], "to": "VERIFYING", "by": "HandoverDeskService.requestVisit" },
     { "from": ["DRAFT", "SUBMITTED", "VERIFYING"], "to": "CANCELLED", "by": "HandoverDeskService.cancel" },
-    { "from": ["DRAFT"], "to": "SUBMITTED", "by": "StudentHandoverService.submit" }
+    { "from": ["DRAFT"], "to": "SUBMITTED", "by": "StudentHandoverService.submit" },
+    { "from": ["SUBMITTED"], "to": "VERIFYING", "by": "StudentHandoverService.submit" }
   ],
   "asg_late_check_in": [
     { "from": ["PENDING"], "to": "REJECTED", "by": "ForfeitService.forfeit" },
@@ -186,7 +192,8 @@
   ],
   "mnt_inspection_room": [
     { "from": ["PENDING"], "to": "INSPECTED", "by": "InspectionRunService.saveRoom" },
-    { "from": ["PENDING"], "to": "UNREACHABLE", "by": "InspectionRunService.unreachable" }
+    { "from": ["PENDING"], "to": "UNREACHABLE", "by": "InspectionRunService.unreachable" },
+    { "from": ["INSPECTED", "UNREACHABLE"], "to": "PENDING", "by": "InspectionRunService.reopenRoom" }
   ],
   "mnt_inspection_run": [
     { "from": ["SCHEDULED", "IN_PROGRESS"], "to": "SUBMITTED", "by": "InspectionRunService.submit" },
@@ -203,7 +210,8 @@
   "req_room_change": [
     { "state": "PENDING", "neverWritten": true },
     { "from": ["SUBMITTED", "PENDING"], "to": "REJECTED", "by": "RoomChangeService.decide" },
-    { "from": ["SUBMITTED", "PENDING"], "to": "APPROVED", "by": "RoomChangeService.decide" }
+    { "from": ["SUBMITTED", "PENDING"], "to": "APPROVED", "by": "RoomChangeService.decide" },
+    { "from": ["SUBMITTED", "PENDING"], "to": "CANCELLED", "by": "RoomChangeService.cancel" }
   ],
   "req_stay_request": [
     { "from": ["SUBMITTED"], "to": "REJECTED", "by": "StayRequestService.decide" },
@@ -216,5 +224,9 @@
   ],
   "vis_registration": [
     { "from": ["APPROVED"], "to": "CANCELLED", "by": "Registrations.cancel" }
+  ],
+  "auth_erasure_request": [
+    { "from": ["PENDING"], "to": "REJECTED", "by": "PrivacyService.decide" },
+    { "from": ["PENDING"], "to": "COMPLETED", "by": "PrivacyService.decide" }
   ]
 }
