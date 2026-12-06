@@ -578,7 +578,7 @@ export const activities = [
     ['pay', 'st', 'Transfer the Deposit and claim it'], ['conf', 'mg', 'Money arrived?', 'decision'],
     ['submit', 'sys', 'Submit the Application'], ['rej', 'sys', 'Claim rejected: pay again'], ['exp', 'sys', 'Deposit due time passed: Expired'],
     ['review', 'mg', 'Review: approve or reject'], ['run', 'mg', 'Run the assignment, resolve conflicts, approve'],
-    ['alloc', 'sys', 'Allocations and Balance Invoices'], ['wait', 'sys', 'Waitlisted: Round 2 offer later'], ['f1', 'st'], ['f2', 'st'], ['f3', 'sys'], ['f4', 'sys'],
+    ['alloc', 'sys', 'Allocations and Balance Invoices'], ['wait', 'sys', 'Not placed: Round 2 or a refund (see the two rounds)'], ['f1', 'st'], ['f2', 'st'], ['f3', 'sys'], ['f4', 'sys'],
   ], [
     ['i', 'apply'], ['apply', 'elig'], ['elig', 'f1', 'not eligible'], ['elig', 'dep', 'eligible'], ['dep', 'pay'], ['dep', 'exp', 'not paid in time'], ['exp', 'f3'],
     ['pay', 'conf'], ['conf', 'submit', 'yes'], ['conf', 'rej', 'no'], ['rej', 'pay'], ['submit', 'review'], ['review', 'f2', 'rejected'], ['review', 'run', 'approved'],
@@ -610,12 +610,12 @@ export const activities = [
 
   activity('act-term-transition', 'Term transition: renewal, requests, fees, turnover', [['st', 'Student'], ['sf', 'Staff'], ['mg', 'Manager'], ['job', 'System jobs']], [
     ['i', 'job'], ['open', 'job', 'M2: next-Term Allocation on the same Bed for every resident not leaving'],
-    ['choose', 'st', 'Stay, extend, change Room, swap or leave?', 'decision'], ['ext', 'st', 'Ask to extend / end the stay'],
+    ['choose', 'st', 'Keep the Bed, change Room, swap or leave?', 'decision'], ['ext', 'st', 'Leave: check out yourself, the next-Term Bed is released'],
     ['chg', 'st', 'Room-change or swap request'], ['dec', 'sf', 'Decide the requests in their Blocks'], ['close', 'job', 'M3: filing closed'],
     ['recon', 'mg', 'Reconcile the enrolled list'], ['fee', 'mg', 'Issue the next-Term fees'], ['paid', 'st', 'Fee paid by M7?', 'decision'],
     ['cancel', 'job', 'M7: cancel the next-Term Allocation, release the Bed'], ['turn', 'sf', 'Turnover week: meter cuts, check-out, check-in'], ['f1', 'sf'], ['f2', 'job'],
   ], [
-    ['i', 'open'], ['open', 'choose'], ['choose', 'ext', 'stay or leave'], ['choose', 'chg', 'move'], ['choose', 'close', 'keep the Bed'], ['ext', 'dec'], ['chg', 'dec'], ['dec', 'close'],
+    ['i', 'open'], ['open', 'choose'], ['choose', 'ext', 'leave'], ['choose', 'chg', 'move'], ['choose', 'close', 'keep the Bed'], ['ext', 'f1'], ['chg', 'dec'], ['dec', 'close'],
     ['close', 'recon'], ['recon', 'fee'], ['fee', 'paid'], ['paid', 'turn', 'yes'], ['paid', 'cancel', 'no'], ['cancel', 'f2'], ['turn', 'f1'],
   ]),
 
@@ -642,11 +642,11 @@ export const activities = [
   activity('act-checkin', 'Check-in and check-out with the hand-over', [['st', 'Student'], ['sf', 'Staff']], [
     ['i', 'st'], ['code', 'st', 'Balance paid: door code released, move in'], ['report', 'st', 'Hand-over report: item conditions, photos, meters'],
     ['match', 'sf', 'Matches the baseline?', 'decision'], ['visit', 'sf', 'Visit and verify on site'], ['final', 'sf', 'Hand-over final'],
-    ['live', 'st', 'Live in the Room'], ['out', 'sf', 'Check-out: conditions, damages, meter readings'], ['agree', 'st', 'Agree to the charges?', 'decision'],
-    ['review', 'sf', 'A Manager keeps or drops the charges'], ['settle', 'sf', 'Settle: refund of the Utility Deposit less charges'], ['f1', 'sf'],
+    ['live', 'st', 'Live in the Room'], ['out', 'sf', 'The student checks out: items, meter photos and readings; settled at once'], ['agree', 'st', 'Staff doubt the report?', 'decision'],
+    ['review', 'sf', 'Staff flag, visit and verify: the settlement corrected'], ['settle', 'sf', 'Refund: the Utility Deposit less charges'], ['f1', 'sf'],
   ], [
     ['i', 'code'], ['code', 'report'], ['report', 'match'], ['match', 'final', 'yes'], ['match', 'visit', 'no'], ['visit', 'final'], ['final', 'live'], ['live', 'out'],
-    ['out', 'agree'], ['agree', 'settle', 'yes'], ['agree', 'review', 'no'], ['review', 'settle'], ['settle', 'f1'],
+    ['out', 'agree'], ['agree', 'settle', 'no'], ['agree', 'review', 'yes'], ['review', 'settle'], ['settle', 'f1'],
   ]),
 
   activity('act-family-day', 'Family Day', [['st', 'Student'], ['sf', 'Staff gate']], [

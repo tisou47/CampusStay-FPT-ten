@@ -49,7 +49,7 @@
         <mxCell id="c17" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=24;fillColor=#dae8fc;strokeColor=#6c8ebf;fontFamily=Arial;fontSize=12;" value="Allocations and Balance Invoices" vertex="1">
           <mxGeometry height="52" width="210" x="645" y="797.2" as="geometry" />
         </mxCell>
-        <mxCell id="c18" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=24;fillColor=#dae8fc;strokeColor=#6c8ebf;fontFamily=Arial;fontSize=12;" value="Waitlisted: Round 2 offer later" vertex="1">
+        <mxCell id="c18" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=24;fillColor=#dae8fc;strokeColor=#6c8ebf;fontFamily=Arial;fontSize=12;" value="Not placed: Round 2 or a refund (see the two rounds)" vertex="1">
           <mxGeometry height="52" width="210" x="345" y="797.2" as="geometry" />
         </mxCell>
         <mxCell id="c19" parent="1" style="ellipse;html=1;shape=endState;fillColor=#000000;strokeColor=#000000;" value="" vertex="1">
