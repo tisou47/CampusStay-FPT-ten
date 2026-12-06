@@ -371,6 +371,10 @@
         "Sinh viên chưa đồng ý với khoản đền nội thất. Hãy nhờ sinh viên bấm đồng ý trên app."
       ],
       "why": "Code changed since the Drive build (ADR-34: no extension, end of stay, swap board or operational moves; two-round assignment; check-out by the student; new messages, rules, pages and test cases). Generated from the code by report3.mjs; reviewed by hand on 07/12/2026: no team wording among them."
+    },
+    {
+      "line": "08_State_Machine/state-asg_damage_claim",
+      "why": "Link to a state machine no longer in the code; the user approved removing it and trashing its Drive file on 07/12/2026."
     }
   ],
   "Report4": [

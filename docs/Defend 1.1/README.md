@@ -15,11 +15,11 @@ Council rules that apply to every file:
 | Final Thesis + Reports | `1_FinalThesis_Reports` | `Report1_Project_Introduction.docx` + `.pdf` | draft: UC-05 wording still to update |
 | | | `Report2_Project_Management_Plan.docx` + `.pdf` | draft: controller/endpoint counts still to update |
 | | | `Report2_Project_Schedule.pdf` | draft (the `.pod` is not submitted) |
-| | | `Report3_Software_Requirement_Specification.docx` + `.pdf` | draft: content pass pending |
-| | | `Report4_Software_Design_Document.docx` + `.pdf` | draft: rebuild with the new physical diagram pending |
+| | | `Report3_Software_Requirement_Specification.docx` + `.pdf` | rebuilt 07/12/2026 (removed state machines); content pass pending |
+| | | `Report4_Software_Design_Document.docx` + `.pdf` | rebuilt 07/12/2026 (physical diagram from the schema); content pass pending |
 | | | `Report5_Test_Documentation.docx` + `.pdf`, `Report5_Test_Report.xlsx`, `Report5_Unit_Test.xls` | built from the current tests; ST-01…16 run on production pending |
 | | | `Report6_Software_User_Guides.docx` + `.pdf` | draft: screenshots pending |
-| | | `Report7_Final_Project_Report.docx` + `.pdf` | draft: last committed build; rebuild pending |
+| | | `Report7_Final_Project_Report.docx` + `.pdf` | rebuilt 07/12/2026; final content pass (Tasks 8–11) pending |
 | Slides | `2_Slides` | `Defense_Presentation.pptx` + `.pdf` | **missing**: Canva deck not made yet |
 | Others | `3_Others` | `Source_Code.zip` | `git archive` of `main` 6f63ce20; to redo at the submission commit |
 | | | `Diagrams.zip` | 115 `.drawio` + 115 `.png` |
