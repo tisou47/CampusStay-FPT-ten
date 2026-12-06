@@ -36,7 +36,7 @@ Every diagram of this document is a draw.io file in `docs/Diagrams` (one folder 
 
 ![Packages of the backend](../../../docs/Diagrams/04_Package/packages.png)
 
-The backend is `vn.fpt.campusstay`. The four layers carry the dependencies: `controller` (63 REST controllers, one folder per feature), `service` (one folder per feature: `auth`, `setting`, `inventory`, `application`, `assignment`, `billing`, `request`, `maintenance`, `notification`, `report`, `visitor`, `assistant`), `repository` (SQL stores per feature, JPA repositories) and `entity`. The shared packages are used by every layer: `common` (audit log, exports, files, search, demo data, i18n), `dto`, `event` (the domain events), `exception` (`ApiException` and the error codes), `config` and `security` (roles, permissions, sessions, the shift gate).
+The backend is `vn.fpt.campusstay`. The four layers carry the dependencies: `controller` (65 REST controllers, one folder per feature), `service` (one folder per feature: `auth`, `setting`, `inventory`, `application`, `assignment`, `billing`, `request`, `maintenance`, `notification`, `report`, `visitor`, `assistant`), `repository` (SQL stores per feature, JPA repositories) and `entity`. The shared packages are used by every layer: `common` (audit log, exports, files, search, demo data, i18n), `dto`, `event` (the domain events), `exception` (`ApiException` and the error codes), `config` and `security` (roles, permissions, sessions, the shift gate).
 
 No dependency goes against the layers: the entities use only the demo clock (`config.DemoClock`) and the roles (`security.Role`), and the values a Term is built from (`TermValues`) are a record of the `entity` package.
 

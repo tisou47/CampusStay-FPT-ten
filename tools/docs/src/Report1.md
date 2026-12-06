@@ -129,7 +129,7 @@ One feature per area of the code (each backend package under `service/` with its
 
 ![Feature tree of CampusStay FPT](../../../docs/Diagrams/11_Feature_Tree/feature-tree.png)
 
-The features in detail. The system has 63 REST controllers with 353 endpoints, 133 web pages, 30 mobile screens and 37 permissions.
+The features in detail. The system has 65 REST controllers with 369 endpoints, 138 web pages, 32 mobile screens and 36 permissions.
 
 - **FE-01 Accounts and sign-in (AUTH):**
   - password or Google (@fpt.edu.vn) sign-in; student sign-up with verification by a Manager;

@@ -39,10 +39,10 @@
     "id": "UC-05", "name": "Run the assignment and commit it", "actors": ["Manager"], "feature": "ASG", "diagram": "07_Sequence/seq-05-assignment-run",
     "trigger": "Registration has closed and a Manager starts an assignment run for the Term.",
     "pre": ["The Term has approved Applications; no other live run (an earlier one is discarded)."],
-    "flow": ["The Manager starts a run (a dry run or a real one).", "The engine matches approved Applications to assignable Beds with the Term's matching criteria and proposes Beds per Block.", "The Manager resolves each conflict by choosing a Bed or waitlisting the student.", "Each Block is submitted for review and approved (or returned with a comment).", "Approving creates the Allocations, moves the Applications to Allocated, issues the Balance Invoices and notifies the students."],
-    "alt": ["Conflicts left in a Block stop its submission (CONFLICTS_LEFT).", "A Block returned by the approver goes back to review."],
-    "rules": ["A Bed is never given twice in a Term (a database constraint).", "Waitlisted students may get a Round 2 offer (UC-06)."],
-    "endpoints": ["POST /assignment-runs", "GET /assignment-runs/{runId}/proposal", "POST /assignment-runs/{runId}/conflicts/{applicationId}/resolve", "POST /assignment-runs/{runId}/commit", "POST /assignment-runs/{runId}/approve", "POST /assignment-runs/{runId}/return"]
+    "flow": ["The Manager starts a run for Round 1 (a dry run or a real one).", "The engine matches approved Applications to assignable Beds with the Term's matching criteria and proposes Beds per Block.", "The Manager resolves each conflict by choosing a Bed or leaving the student out of the round.", "Each Block is submitted for review and approved (or returned with a comment); approving holds the proposed Beds.", "The Manager publishes the round: the held Beds become Allocations with Balance Invoices and the students are notified; after Round 1 the students left are Not placed and choose Round 2 or a refund (UC-06)."],
+    "alt": ["Conflicts left in a Block stop its submission (CONFLICTS_LEFT).", "A Block returned by the approver goes back to review.", "Round 2 runs the same way for the students who chose it; after Round 2 the students left are cancelled and their whole Deposit is refunded."],
+    "rules": ["A Bed is never given twice in a Term (a database constraint).", "A round is published once; publishing after its results deadline is allowed and audited as a warning."],
+    "endpoints": ["POST /assignment-runs", "GET /assignment-runs/{runId}/proposal", "POST /assignment-runs/{runId}/conflicts/{applicationId}/resolve", "POST /assignment-runs/{runId}/commit", "POST /assignment-runs/{runId}/approve", "POST /assignment-runs/{runId}/return", "POST /assignment-rounds/{termId}/{round}/publish"]
   },
   {
     "id": "UC-06", "name": "Choose Round 2 or a refund after Round 1", "actors": ["Manager", "Student"], "feature": "ASG", "diagram": "07_Sequence/seq-06-round2-offer",
@@ -138,7 +138,7 @@
     "id": "UC-16", "name": "Terminate a stay", "actors": ["Manager", "Staff", "System"], "feature": "ASG", "diagram": "07_Sequence/seq-16-termination",
     "trigger": "A Manager starts a termination, or the utility-debt rule asks for one.",
     "pre": ["The student has an active Allocation."],
-    "flow": ["A Manager starts the termination with a reason and a move-out date; the student gets a notice.", "The student checks out at the desk before the date: the termination closes and the unused fee is refunded by rule.", "If the date passes, the termination becomes Overdue: the next-Term Bed is released and the door code is changed."],
+    "flow": ["A Manager starts the termination with a reason and a move-out date; the student gets a notice.", "The student checks out before the date, by themself in the app or at the desk: the termination closes and the unused fee is refunded by rule.", "If the date passes, the termination becomes Overdue: the next-Term Bed is released and the door code is changed."],
     "alt": ["The Manager cancels a termination that has not become Overdue."],
     "rules": ["An Overdue termination cannot be cancelled: the student is placed again instead."],
     "endpoints": ["POST /terminations", "POST /terminations/{id}/cancel", "POST /check-out/{allocationId}"]

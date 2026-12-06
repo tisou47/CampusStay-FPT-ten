@@ -8,7 +8,7 @@
 
 @include _scope.md
 
-Altogether: 63 REST controllers with 353 endpoints, 133 web pages, 30 mobile screens, 37 permissions, 118 tables and 33 views in 100 Flyway migrations (V1–V103), about 60,000 lines of Java, 50,000 of JavaScript and 11,000 of Dart.
+Altogether: 65 REST controllers with 369 endpoints, 138 web pages, 32 mobile screens, 36 permissions, 127 tables and 31 views in 146 Flyway migrations (V1–V194), about 60,000 lines of Java, 50,000 of JavaScript and 11,000 of Dart.
 
 **Estimation.** Estimates made before development are not recorded in the repository; this plan gives what it measured. The repository starts on 20/10/2026 (week 7): weeks 1–6 were analysis and design, so they leave no commits. Weeks 7–12 are measured as commits and *active days* (days on which a member committed):
 
@@ -90,7 +90,7 @@ Two reading notes. The numbers count work that reached `main`; reviews, meetings
 | Review | a full read of every page and service, with a reproduction run | 296 findings: 1 Critical, 15 High, 108 Medium, 155 Low, 17 ideas; 51 reproduced by a failing test | `review/` |
 | Fixes | wave 1 (52) and wave 2 (71) | all 15 High and all 108 Medium findings fixed; the Critical one waits for a production change (R-07); Low findings and ideas deferred | pull requests 54–56, 58–60 |
 | Translation | every user-facing message has Vietnamese and English; `MessagesTest` and `i18n:check` fail on a missing text | 323 Vietnamese messages | `tools/docs/data/messages.json` |
-| Security | roles and permissions checked on the server for every endpoint; scope by Block | 37 permissions | Report 3 |
+| Security | roles and permissions checked on the server for every endpoint; scope by Block | 36 permissions | Report 3 |
 | Demo data | demo stages 0, A, B and C reproduce the main flows; the demo reset never runs in production unless `DEMO_TOOLS` is set | – | `backend/CLAUDE.md` |
 
 **Defect handling.** A defect is a finding (id, severity, file, scenario, fix) in the review files; it becomes a branch, then a pull request, then a verified fix. The Project Tracking workbook (sheet Defects) lists them all.

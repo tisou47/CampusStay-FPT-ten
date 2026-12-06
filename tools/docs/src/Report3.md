@@ -5,9 +5,9 @@
 CampusStay FPT runs the dormitory of FPT University's Tân Uyên campus: registration of students with roommate wishes, assignment of Beds by rule, payment by bank transfer, hand-over of the Room, the stay (maintenance, inspections, utilities, visitors), the move to the next Term and check-out. Report 1 gives the background, the vision and the 13 major features; this document specifies them as they are built.
 
 **Parts of the system.**
-- A **REST API** (Java 21, Spring Boot, PostgreSQL), 63 controllers and 353 endpoints under the base path `/api`, documented in OpenAPI (Swagger UI).
-- A **web application** (React): a student portal, a Staff portal, a Manager portal, an Admin portal and the public sign-in pages: 133 routed pages.
-- An **Android application** for students (Flutter): 30 screens, push notifications and links from notifications to screens.
+- A **REST API** (Java 21, Spring Boot, PostgreSQL), 65 controllers and 369 endpoints under the base path `/api`, documented in OpenAPI (Swagger UI).
+- A **web application** (React): a student portal, a Staff portal, a Manager portal, an Admin portal and the public sign-in pages: 138 routed pages.
+- An **Android application** for students (Flutter): 32 screens, push notifications and links from notifications to screens.
 - Scheduled **jobs** and **event listeners** that run the work no screen starts (section 3.1.4).
 
 **Operating environment.** The API and PostgreSQL 17 run in Docker on an Azure virtual machine behind Caddy (HTTPS); the web application is a static build on Vercel; the Android app runs on Android 8.0 and later. See Report 4 for the architecture.
@@ -34,7 +34,7 @@ External actors and systems: **Google** (sign-in), **Firebase Cloud Messaging** 
 
 #### 2.2.2 Descriptions
 
-The 37 permissions of the system, and the roles that hold them, are listed in section 3.1.3. The workflows that need more than one screen are described below, one use case each; each has a sequence diagram in Report 4.
+The 36 permissions of the system, and the roles that hold them, are listed in section 3.1.3. The workflows that need more than one screen are described below, one use case each; each has a sequence diagram in Report 4.
 
 @include _r3-usecases.md
 
@@ -80,7 +80,7 @@ A portal is reserved for one role: the server checks the role of every call and,
 
 #### 3.1.5 Entity Relationship Diagram
 
-The data model has 118 tables and 33 views, created by 100 migrations. The diagrams show the tables of each feature (Chen notation); tables of other features appear as dashed boxes. Every foreign key is drawn. Report 4 describes the tables in detail.
+The data model has 127 tables and 31 views, created by 146 migrations. The diagrams show the tables of each feature (Chen notation); tables of other features appear as dashed boxes. Every foreign key is drawn. Report 4 describes the tables in detail.
 
 @include _r3-erd.md
 
@@ -131,6 +131,8 @@ The data model has 118 tables and 33 views, created by 100 migrations. The diagr
 #### 4.2.4 Security
 
 - Sessions: idle timeout of 12 hours (30 days with "remember me"), at most 30 days after sign-in; the session token is stored hashed.
+- The web application keeps its session in an HttpOnly cookie that a script in the page cannot read (ADR-32), one cookie per sign-in so two tabs keep two accounts; a request names its cookie with a header that only the origins allowed by CORS can send, so the cookie alone signs nobody in. The Android app keeps its token.
+
 - An account is locked for 15 minutes after 5 wrong passwords; sign-in requests are also limited per client; at most 3 password-reset requests an hour; reset links are valid for 30 minutes and invitation links for 72 hours.
 - Google sign-in accepts only `@fpt.edu.vn` accounts; fictional back-office accounts cannot use it.
 - Roles and permissions are checked on the server for every endpoint, then the scope (Block, own records).

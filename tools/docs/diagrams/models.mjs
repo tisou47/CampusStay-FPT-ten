@@ -8,7 +8,7 @@ export const AREAS = {
   app: 'Applications (APP)',
   asg: 'Assignment, Allocations, stays and the desk (ASG)',
   bil: 'Billing: Invoices, claims, refunds, utility (BIL)',
-  req: 'Requests: room changes, swaps, stay requests, routing (REQ)',
+  req: 'Requests: room changes, swaps, routing (REQ)',
   mnt: 'Maintenance and inspections (MNT)',
   ntf: 'Notifications and email (NTF)',
   vis: 'Family Day visitors (VIS)',

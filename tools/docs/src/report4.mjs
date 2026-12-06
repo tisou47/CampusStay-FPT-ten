@@ -26,7 +26,7 @@ export function technologies() {
     ['Backend', 'Java', java, 'language (virtual threads)'],
     ['Backend', 'Spring Boot', boot, 'application framework (parent of the build)'],
     ...starters.map((m) => ['Backend', m[2], m[3] ?? `(${boot ? 'Boot ' + boot : 'managed'})`, m[4] === 'test' ? 'tests' : m[1].startsWith('org.springframework') ? 'Spring module' : 'library']),
-    ['Database', 'PostgreSQL', '17', 'data (Flyway migrations V1–V103)'],
+    ['Database', 'PostgreSQL', '17', 'data (Flyway migrations V1–V194)'],
     ...Object.entries(web.dependencies).map(([k, v]) => ['Web', k, v, 'runtime']),
     ...Object.entries(web.devDependencies ?? {}).map(([k, v]) => ['Web', k, v, 'build']),
     ['Mobile', 'Flutter / Dart', pub.match(/sdk:\s*['"]?([^'"\n]+)/)?.[1] ?? '', 'Android app (minimum Android 8.0)'],
@@ -39,7 +39,8 @@ export function technologies() {
 }
 
 const AREA_NAME = { auth: 'Accounts (AUTH)', cfg: 'Configuration (CFG)', inv: 'Inventory (INV)', app: 'Applications (APP)', asg: 'Assignment (ASG)',
-  bil: 'Billing (BIL)', req: 'Requests (REQ)', mnt: 'Maintenance (MNT)', ntf: 'Notifications (NTF)', vis: 'Family Day (VIS)', shared: 'Shared', rpt: 'Report views (RPT)' }
+  bil: 'Billing (BIL)', req: 'Requests (REQ)', mnt: 'Maintenance (MNT)', ntf: 'Notifications (NTF)', vis: 'Family Day (VIS)', ast: 'AI assistant (AST)',
+  sys: 'System: demo clock and job runs (SYS)', shared: 'Shared', rpt: 'Report views (RPT)' }
 
 export function database() {
   const schema = data('schema.json')
