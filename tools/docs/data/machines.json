@@ -6,7 +6,8 @@
    "DRAFT"
   ],
   "transitions": [
-   "SUBMITTED → UNDER_REVIEW (detail)",
+   "SUBMITTED → UNDER_REVIEW (startReview)",
+   "NOT_PLACED → APPROVED (toRound2)",
    "initial → AWAITING_DEPOSIT (insert)",
    "AWAITING_DEPOSIT → AWAITING_ROOMMATE (on(PaymentConfirmed))",
    "AWAITING_DEPOSIT → EXPIRED (on(PaymentClaimRejected))",
@@ -15,8 +16,7 @@
    "APPROVED → ALLOCATED (allocated)",
    "WAITLISTED → ALLOCATED (allocated)",
    "APPROVED → WAITLISTED (waitlisted)",
-   "ALLOCATED → REJECTED (notEnrolled)",
-   "WAITLISTED → CANCELLED (cancelWaitlisted)",
+   "APPROVED → NOT_PLACED (notPlaced)",
    "AWAITING_DEPOSIT → SUBMITTED (submit)",
    "AWAITING_ROOMMATE → SUBMITTED (submit)",
    "SUBMITTED → APPROVED (decide)",
@@ -27,7 +27,8 @@
    "AWAITING_DEPOSIT → CANCELLED (cancel)",
    "SUBMITTED → CANCELLED (cancel)",
    "UNDER_REVIEW → CANCELLED (cancel)",
-   "APPROVED → CANCELLED (cancel)"
+   "APPROVED → CANCELLED (cancel)",
+   "ALLOCATED → REJECTED (reject)"
   ]
  },
  {
@@ -46,6 +47,7 @@
   "title": "State machine: app_round2_offer.status",
   "notWritten": [],
   "transitions": [
+   "PENDING → WITHDRAWN (decide)",
    "PENDING → WITHDRAWN (offerRound2)",
    "PENDING → DECLINED (respond)",
    "PENDING → ACCEPTED (respond)",
@@ -57,24 +59,16 @@
   "title": "State machine: asg_allocation.status",
   "notWritten": [],
   "transitions": [
-   "ACTIVE → ENDED (checkOut)",
+   "initial → HELD (approve)",
+   "ACTIVE → ENDED (complete)",
    "ACTIVE → ENDED (endPreviousTerm)",
    "ACTIVE → CANCELLED (cancel)",
+   "ACTIVE → ENDED (endDue)",
    "ACTIVE → CANCELLED (releaseUnlived)",
    "ACTIVE → CANCELLED (forfeit)",
-   "ACTIVE → ENDED (end)"
-  ]
- },
- {
-  "name": "08_State_Machine/state-asg_check_out-refund_status",
-  "title": "State machine: asg_check_out.refund_status",
-  "notWritten": [
-   "APPROVED",
-   "PAID",
-   "REJECTED"
-  ],
-  "transitions": [
-   "NONE → PENDING (checkOut)"
+   "ACTIVE → ENDED (end)",
+   "HELD → ACTIVE (placeHeld)",
+   "HELD → CANCELLED (placeHeld)"
   ]
  },
  {
@@ -92,15 +86,15 @@
   ]
  },
  {
-  "name": "08_State_Machine/state-asg_damage_claim",
-  "title": "State machine: asg_damage_claim.status",
+  "name": "08_State_Machine/state-asg_check_out-refund_status",
+  "title": "State machine: asg_check_out.refund_status",
   "notWritten": [
-   "SETTLED"
+   "APPROVED",
+   "PAID",
+   "REJECTED"
   ],
   "transitions": [
-   "PENDING → EXPIRED (expireClaims)",
-   "PENDING → ACKNOWLEDGED (answerClaim)",
-   "PENDING → DECLINED (answerClaim)"
+   "NONE → PENDING (checkOut)"
   ]
  },
  {
@@ -116,7 +110,8 @@
    "DRAFT → CANCELLED (cancel)",
    "SUBMITTED → CANCELLED (cancel)",
    "VERIFYING → CANCELLED (cancel)",
-   "DRAFT → SUBMITTED (submit)"
+   "DRAFT → SUBMITTED (submit)",
+   "SUBMITTED → VERIFYING (submit)"
   ]
  },
  {
@@ -177,6 +172,15 @@
   ]
  },
  {
+  "name": "08_State_Machine/state-auth_erasure_request",
+  "title": "State machine: auth_erasure_request.status",
+  "notWritten": [],
+  "transitions": [
+   "PENDING → REJECTED (decide)",
+   "PENDING → COMPLETED (decide)"
+  ]
+ },
+ {
   "name": "08_State_Machine/state-auth_reconciliation_item",
   "title": "State machine: auth_reconciliation_item.status",
   "notWritten": [],
@@ -221,7 +225,9 @@
    "INVITED → DISABLED (disable)",
    "ACTIVE → DISABLED (disable)",
    "DISABLED → ACTIVE (restore)",
-   "DISABLED → INVITED (restore)"
+   "DISABLED → INVITED (restore)",
+   "INVITED → DISABLED (decide)",
+   "ACTIVE → DISABLED (decide)"
   ]
  },
  {
@@ -238,8 +244,8 @@
    "OVERDUE → VOID (voidUnpaid)",
    "UNPAID → OVERDUE (extendBalanceDeadline)",
    "AWAITING_CONFIRMATION → OVERDUE (extendBalanceDeadline)",
-   "UNPAID → VOID (settleCheckOut)",
-   "OVERDUE → VOID (settleCheckOut)",
+   "UNPAID → VOID (settleFromDeposit)",
+   "OVERDUE → VOID (settleFromDeposit)",
    "AWAITING_CONFIRMATION → VOID (reject)",
    "AWAITING_CONFIRMATION → UNPAID (reject)",
    "AWAITING_CONFIRMATION → OVERDUE (reject)",
@@ -260,6 +266,16 @@
   ]
  },
  {
+  "name": "08_State_Machine/state-bil_payment",
+  "title": "State machine: bil_payment.status",
+  "notWritten": [
+   "CONFIRMED"
+  ],
+  "transitions": [
+   "initial → REVERSED (returnTransfer)"
+  ]
+ },
+ {
   "name": "08_State_Machine/state-bil_payment_claim",
   "title": "State machine: bil_payment_claim.status",
   "notWritten": [],
@@ -275,7 +291,9 @@
   "transitions": [
    "PENDING → APPROVED (decideRefund)",
    "PENDING → REJECTED (decideRefund)",
-   "APPROVED → PAID (markRefundPaid)"
+   "APPROVED → PAID (markRefundPaid)",
+   "PENDING → REJECTED (on(PaymentClaimRejected))",
+   "APPROVED → REJECTED (on(PaymentClaimRejected))"
   ]
  },
  {
@@ -431,7 +449,9 @@
   "notWritten": [],
   "transitions": [
    "PENDING → INSPECTED (saveRoom)",
-   "PENDING → UNREACHABLE (unreachable)"
+   "PENDING → UNREACHABLE (unreachable)",
+   "INSPECTED → PENDING (reopenRoom)",
+   "UNREACHABLE → PENDING (reopenRoom)"
   ]
  },
  {
@@ -461,6 +481,7 @@
   "title": "State machine: mnt_request.status",
   "notWritten": [],
   "transitions": [
+   "RESOLVED → CLOSED (closeResolved)",
    "SUBMITTED → ASSIGNED (assign)",
    "ASSIGNED → SUBMITTED (unassign)",
    "IN_PROGRESS → SUBMITTED (unassign)",
@@ -471,7 +492,9 @@
    "RESOLVED → CLOSED (transition)",
    "RESOLVED → CLOSED (confirm)",
    "RESOLVED → ASSIGNED (confirm)",
-   "RESOLVED → SUBMITTED (confirm)"
+   "RESOLVED → SUBMITTED (confirm)",
+   "SUBMITTED → CLOSED (withdraw)",
+   "ASSIGNED → CLOSED (withdraw)"
   ]
  },
  {
@@ -503,17 +526,8 @@
    "SUBMITTED → CANCELLED (allocationMoved)",
    "SUBMITTED → CANCELLED (closeOthers)",
    "SUBMITTED → REJECTED (decide)",
-   "SUBMITTED → APPROVED (decide)"
-  ]
- },
- {
-  "name": "08_State_Machine/state-req_stay_request",
-  "title": "State machine: req_stay_request.status",
-  "notWritten": [],
-  "transitions": [
-   "SUBMITTED → CANCELLED (allocationCancelled)",
-   "SUBMITTED → REJECTED (decide)",
-   "SUBMITTED → APPROVED (decided)"
+   "SUBMITTED → APPROVED (decide)",
+   "SUBMITTED → CANCELLED (cancel)"
   ]
  },
  {
@@ -537,19 +551,24 @@
    "TO_MANAGER → REJECTED (decide)",
    "PENDING → TO_MANAGER (decide)",
    "PENDING → APPROVED (decide)",
-   "TO_MANAGER → APPROVED (decide)"
+   "TO_MANAGER → APPROVED (decide)",
+   "INVITED → CANCELLED (cancel)",
+   "PENDING → CANCELLED (cancel)",
+   "INVITED → CANCELLED (acceptedOne)",
+   "PENDING → CANCELLED (acceptedOne)",
+   "TO_MANAGER → CANCELLED (acceptedOne)"
   ]
  },
  {
-  "name": "08_State_Machine/state-req_swap_post",
-  "title": "State machine: req_swap_post.status",
-  "notWritten": [],
+  "name": "08_State_Machine/state-sys_demo_jump",
+  "title": "State machine: sys_demo_jump.status",
+  "notWritten": [
+   "DONE"
+  ],
   "transitions": [
-   "ACTIVE → CLOSED (putMyPost)",
-   "ACTIVE → CLOSED (closeOthers)",
-   "ACTIVE → CLOSED (expire)",
-   "ACTIVE → CLOSED (allocationCancelled)",
-   "ACTIVE → CLOSED (allocationMoved)"
+   "RUNNING → FAILED (ready)",
+   "RUNNING → FAILED (plan)",
+   "initial → RUNNING (plan)"
   ]
  },
  {

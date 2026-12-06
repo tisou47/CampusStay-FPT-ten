@@ -26,6 +26,10 @@ UC-21 Work within a shift.
 
 #### 3.1.3 State Diagrams
 
+State machine: auth_erasure_request.status.
+
+![State machine: auth_erasure_request.status](../../../docs/Diagrams/08_State_Machine/state-auth_erasure_request.png)
+
 State machine: auth_reconciliation_item.status.
 
 ![State machine: auth_reconciliation_item.status](../../../docs/Diagrams/08_State_Machine/state-auth_reconciliation_item.png)
@@ -391,17 +395,13 @@ State machine: asg_allocation.status.
 
 ![State machine: asg_allocation.status](../../../docs/Diagrams/08_State_Machine/state-asg_allocation.png)
 
-State machine: asg_check_out.refund_status. Values allowed by the database but not set by the code: APPROVED, PAID, REJECTED.
-
-![State machine: asg_check_out.refund_status](../../../docs/Diagrams/08_State_Machine/state-asg_check_out-refund_status.png)
-
 State machine: asg_check_out.status.
 
 ![State machine: asg_check_out.status](../../../docs/Diagrams/08_State_Machine/state-asg_check_out.png)
 
-State machine: asg_damage_claim.status. Values allowed by the database but not set by the code: SETTLED.
+State machine: asg_check_out.refund_status. Values allowed by the database but not set by the code: APPROVED, PAID, REJECTED.
 
-![State machine: asg_damage_claim.status](../../../docs/Diagrams/08_State_Machine/state-asg_damage_claim.png)
+![State machine: asg_check_out.refund_status](../../../docs/Diagrams/08_State_Machine/state-asg_check_out-refund_status.png)
 
 State machine: asg_handover.status.
 
@@ -526,6 +526,10 @@ State machine: bil_meter_reading.status.
 
 ![State machine: bil_meter_reading.status](../../../docs/Diagrams/08_State_Machine/state-bil_meter_reading.png)
 
+State machine: bil_payment.status. Values allowed by the database but not set by the code: CONFIRMED.
+
+![State machine: bil_payment.status](../../../docs/Diagrams/08_State_Machine/state-bil_payment.png)
+
 State machine: bil_payment_claim.status.
 
 ![State machine: bil_payment_claim.status](../../../docs/Diagrams/08_State_Machine/state-bil_payment_claim.png)
@@ -600,17 +604,9 @@ State machine: req_room_change.status. Values allowed by the database but not se
 
 ![State machine: req_room_change.status](../../../docs/Diagrams/08_State_Machine/state-req_room_change.png)
 
-State machine: req_stay_request.status.
-
-![State machine: req_stay_request.status](../../../docs/Diagrams/08_State_Machine/state-req_stay_request.png)
-
 State machine: req_swap.status.
 
 ![State machine: req_swap.status](../../../docs/Diagrams/08_State_Machine/state-req_swap.png)
-
-State machine: req_swap_post.status.
-
-![State machine: req_swap_post.status](../../../docs/Diagrams/08_State_Machine/state-req_swap_post.png)
 
 #### 3.7.4 API
 

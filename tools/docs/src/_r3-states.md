@@ -7,14 +7,14 @@
 | asg_check_out.status | PENDING, DRAFT, COMPLETED | 08_State_Machine/state-asg_check_out |
 | asg_check_out.refund_status | NONE, PENDING, APPROVED, PAID, REJECTED | 08_State_Machine/state-asg_check_out-refund_status |
 | asg_check_out_dispute.status | OPEN, ANSWERED | a value list: no change after the insert |
-| asg_damage_claim.status | PENDING, ACKNOWLEDGED, DECLINED, EXPIRED, SETTLED | 08_State_Machine/state-asg_damage_claim |
+| asg_damage_claim.status | PENDING, ACKNOWLEDGED, DECLINED, EXPIRED, SETTLED | a value list: no change after the insert |
 | asg_handover.status | DRAFT, SUBMITTED, VERIFYING, FINAL, CANCELLED | 08_State_Machine/state-asg_handover |
 | asg_late_check_in.status | PENDING, APPROVED, REJECTED | 08_State_Machine/state-asg_late_check_in |
 | asg_run.status | RUNNING, PROPOSED, IN_REVIEW, COMMITTED, FAILED, DISCARDED | 08_State_Machine/state-asg_run |
 | asg_run_block.status | REVIEW, SUBMITTED, APPROVED, RETURNED, COMMITTED | 08_State_Machine/state-asg_run_block |
 | asg_stay.status | ACTIVE, ENDED | 08_State_Machine/state-asg_stay |
 | asg_termination.status | NOTICE_SENT, OVERDUE, CHECKED_OUT, CANCELLED | 08_State_Machine/state-asg_termination |
-| auth_erasure_request.status | PENDING, REJECTED, COMPLETED | a value list: no change after the insert |
+| auth_erasure_request.status | PENDING, REJECTED, COMPLETED | 08_State_Machine/state-auth_erasure_request |
 | auth_reconciliation_item.status | OPEN, RESOLVED, INFO | 08_State_Machine/state-auth_reconciliation_item |
 | auth_staff_account_request.status | PENDING, APPROVED, REJECTED | a value list: no change after the insert |
 | auth_student.enrollment_status | ENROLLED, SUSPENDED, GRADUATED, WITHDRAWN, NOT_ENROLLED | 08_State_Machine/state-auth_student-enrollment_status |
@@ -23,7 +23,7 @@
 | bil_bank_transaction_archive.match_status | PENDING, MATCHED, UNMATCHED, AMOUNT_MISMATCH, ALREADY_PAID, IGNORED | a value list: no change after the insert |
 | bil_invoice.status | UPCOMING, UNPAID, AWAITING_CONFIRMATION, PAID, OVERDUE, REFUNDED, VOID | 08_State_Machine/state-bil_invoice |
 | bil_meter_reading.status | MISSING, ENTERED, CHECK_VALUE, CONFIRMED | 08_State_Machine/state-bil_meter_reading |
-| bil_payment.status | CONFIRMED, REVERSED | a value list: no change after the insert |
+| bil_payment.status | CONFIRMED, REVERSED | 08_State_Machine/state-bil_payment |
 | bil_payment_claim.status | CLAIMED, CONFIRMED, REJECTED | 08_State_Machine/state-bil_payment_claim |
 | bil_refund.status | PENDING, APPROVED, REJECTED, PAID | 08_State_Machine/state-bil_refund |
 | cfg_room_class.status | ACTIVE, INACTIVE | 08_State_Machine/state-cfg_room_class |
@@ -49,7 +49,7 @@
 | req_room_class_change.status | AWAITING_CONSENT, SUBMITTED, APPROVED, REJECTED, CANCELLED, SET_BACK | a value list: no change after the insert |
 | req_room_class_consent.status | PENDING, AGREED, DECLINED | a value list: no change after the insert |
 | req_swap.status | INVITED, DECLINED, EXPIRED, PENDING, TO_MANAGER, APPROVED, REJECTED, CANCELLED | 08_State_Machine/state-req_swap |
-| sys_demo_jump.status | RUNNING, DONE, FAILED | a value list: no change after the insert |
+| sys_demo_jump.status | RUNNING, DONE, FAILED | 08_State_Machine/state-sys_demo_jump |
 | vis_family_day.status | DRAFT, PUBLISHED, CANCELLED, COMPLETED | 08_State_Machine/state-vis_family_day |
 | vis_registration.status | APPROVED, CANCELLED | 08_State_Machine/state-vis_registration |
 | vis_visitor.status | NOT_ARRIVED, CHECKED_IN, CHECKED_OUT, NO_SHOW, CANCELLED | 08_State_Machine/state-vis_visitor |
