@@ -77,7 +77,7 @@ The Android app has the student screens of the web: Home, Registration, My Room,
 
 ### 3.2 Registration, payment and assignment
 
-![Activity: registration](../../../docs/Diagrams/09_Activity/act-01-registration.png)
+![Activity: registration](../../../docs/Diagrams/09_Activity/act-registration.png)
 
 1. **Student › Registration › Start application.** Choose the Term, the Room Type and the Room Tier (the price per Bed is shown), invite a roommate for a 2-bed Room, check the personal information and submit. The system checks eligibility and issues the Deposit Invoice.
 
@@ -101,7 +101,7 @@ The Android app has the student screens of the web: Home, Registration, My Room,
 
 ### 3.3 Opening a Term
 
-![Activity: Term opening](../../../docs/Diagrams/09_Activity/act-02-term-opening.png)
+![Activity: Term opening](../../../docs/Diagrams/09_Activity/act-term-opening.png)
 
 1. **Manager › Period requests › Request a registration period.** Give the dates, the Blocks and Rooms, and the prices wanted. The request goes to the Admins; it can be changed and sent again if they ask.
 
@@ -117,7 +117,7 @@ The Android app has the student screens of the web: Home, Registration, My Room,
 
 ### 3.4 Term transition (staying, moving or leaving)
 
-![Activity: Term transition](../../../docs/Diagrams/09_Activity/act-03-term-transition.png)
+![Activity: Term transition](../../../docs/Diagrams/09_Activity/act-term-transition.png)
 
 1. When the requests window opens (milestone M2), every resident who is not leaving keeps the same Bed for the next Term.
 2. **Student › Requests** (and Registration). Ask to extend or end the stay, change Room or swap before filing closes (M3).
@@ -136,7 +136,7 @@ The Android app has the student screens of the web: Home, Registration, My Room,
 
 ### 3.5 Maintenance
 
-![Activity: maintenance](../../../docs/Diagrams/09_Activity/act-04-maintenance.png)
+![Activity: maintenance](../../../docs/Diagrams/09_Activity/act-maintenance.png)
 
 1. **Student › Requests › New maintenance request.** The location comes from the student's Allocation; choose the category and place in the Room, optionally the furniture item, write a title and a description, add photos and submit.
 
@@ -154,7 +154,7 @@ The Android app has the student screens of the web: Home, Registration, My Room,
 
 ### 3.6 Utility billing
 
-![Activity: utility billing](../../../docs/Diagrams/09_Activity/act-05-utility-billing.png)
+![Activity: utility billing](../../../docs/Diagrams/09_Activity/act-utility.png)
 
 1. **Staff › Meter readings.** Type each Room's electricity and water readings of the month, or download the template and import it (XLSX or CSV). Unusual values are flagged for a check.
 
@@ -171,7 +171,7 @@ The Android app has the student screens of the web: Home, Registration, My Room,
 
 ### 3.7 Check-in and check-out
 
-![Activity: check-in and check-out](../../../docs/Diagrams/09_Activity/act-06-check-in-out.png)
+![Activity: check-in and check-out](../../../docs/Diagrams/09_Activity/act-checkin.png)
 
 1. **Student › My room › Check-in inventory.** Once the Balance is paid and the check-in period has started, *Start check-in inventory* gives the door code; record the condition of each item and the meters.
 
@@ -187,7 +187,7 @@ The Android app has the student screens of the web: Home, Registration, My Room,
 
 ### 3.8 Family Day
 
-![Activity: Family Day](../../../docs/Diagrams/09_Activity/act-07-family-day.png)
+![Activity: Family Day](../../../docs/Diagrams/09_Activity/act-family-day.png)
 
 1. **Manager › Family Days › New Family Day.** Choose the Block, the date, the time slots and their places, and publish it.
 
@@ -201,7 +201,7 @@ The Android app has the student screens of the web: Home, Registration, My Room,
 
 ### 3.9 The Staff week
 
-![Activity: the Staff week](../../../docs/Diagrams/09_Activity/act-08-staff-week.png)
+![Activity: the Staff week](../../../docs/Diagrams/09_Activity/act-staff-week.png)
 
 1. **Manager › Staff › Work schedule.** On the reminder day set by the Admin, plan next week's shifts for each person (or copy the week before) and send the schedule.
 

@@ -548,7 +548,7 @@ const activity = (name, title, lanes, nodes, edges) => ({
 })
 
 export const activities = [
-  activity('act-01-registration', 'Registration: apply, pay, review, assign', [['st', 'Student'], ['mg', 'Manager'], ['sys', 'System']], [
+  activity('act-registration', 'Registration: apply, pay, review, assign', [['st', 'Student'], ['mg', 'Manager'], ['sys', 'System']], [
     ['i', 'st'], ['apply', 'st', 'Fill in the Application (Term, Room Type, Room Class, roommate)'],
     ['elig', 'sys', 'Eligible?', 'decision'], ['dep', 'sys', 'Create the Application (Awaiting Deposit) and the Deposit Invoice'],
     ['pay', 'st', 'Transfer the Deposit and claim it'], ['conf', 'mg', 'Money arrived?', 'decision'],
@@ -561,7 +561,7 @@ export const activities = [
     ['run', 'alloc', 'Bed found'], ['run', 'wait', 'no Bed'], ['alloc', 'f4'], ['wait', 'f4'],
   ]),
 
-  activity('act-02-term-opening', 'Opening a Term', [['mg', 'Manager'], ['ad', 'Admin']], [
+  activity('act-term-opening', 'Opening a Term', [['mg', 'Manager'], ['ad', 'Admin']], [
     ['i', 'mg'], ['req', 'mg', 'Request a registration period (dates, Blocks, prices)'], ['check', 'ad', 'Request complete?', 'decision'],
     ['fix', 'mg', 'Change and resubmit'], ['rej', 'ad', 'Reject (reason)'], ['draft', 'ad', 'Create the Term draft from the request'],
     ['steps', 'ad', 'Wizard: timeline, Blocks, prices, Deposit, rules, documents'], ['ok', 'ad', 'Milestones valid?', 'decision'],
@@ -571,7 +571,7 @@ export const activities = [
     ['draft', 'steps'], ['steps', 'ok'], ['ok', 'steps', 'no'], ['ok', 'pub', 'yes'], ['pub', 'f2'],
   ]),
 
-  activity('act-03-term-transition', 'Term transition: renewal, requests, fees, turnover', [['st', 'Student'], ['sf', 'Staff'], ['mg', 'Manager'], ['job', 'System jobs']], [
+  activity('act-term-transition', 'Term transition: renewal, requests, fees, turnover', [['st', 'Student'], ['sf', 'Staff'], ['mg', 'Manager'], ['job', 'System jobs']], [
     ['i', 'job'], ['open', 'job', 'M2: next-Term Allocation on the same Bed for every resident not leaving'],
     ['choose', 'st', 'Stay, extend, change Room, swap or leave?', 'decision'], ['ext', 'st', 'Ask to extend / end the stay'],
     ['chg', 'st', 'Room-change or swap request'], ['dec', 'sf', 'Decide the requests in their Blocks'], ['close', 'job', 'M3: filing closed'],
@@ -582,7 +582,7 @@ export const activities = [
     ['close', 'recon'], ['recon', 'fee'], ['fee', 'paid'], ['paid', 'turn', 'yes'], ['paid', 'cancel', 'no'], ['cancel', 'f2'], ['turn', 'f1'],
   ]),
 
-  activity('act-04-maintenance', 'Maintenance Request', [['st', 'Student'], ['sys', 'System'], ['sf', 'Staff'], ['mg', 'Manager']], [
+  activity('act-maintenance', 'Maintenance Request', [['st', 'Student'], ['sys', 'System'], ['sf', 'Staff'], ['mg', 'Manager']], [
     ['i', 'st'], ['rep', 'st', 'Report (category, urgency, photos, furniture item)'], ['route', 'sys', 'SLA due time from the Block\'s timer'],
     ['rule', 'sys', 'Routing rule matches?', 'decision'], ['assign', 'sys', 'Assign the rule\'s Staff'], ['queue', 'sf', 'Take it from the Block queue'],
     ['work', 'sf', 'Work: In progress, then Resolved'], ['sla', 'sys', 'SLA passed while open?', 'decision'], ['esc', 'mg', 'Escalation: reassign or handle'],
@@ -592,7 +592,7 @@ export const activities = [
     ['work', 'sla'], ['sla', 'esc', 'yes'], ['esc', 'work'], ['sla', 'conf', 'no'], ['conf', 'closed', 'yes'], ['conf', 'reopen', 'no'], ['reopen', 'work'], ['closed', 'f1'],
   ]),
 
-  activity('act-05-utility-billing', 'Utility billing', [['sf', 'Staff'], ['sys', 'System'], ['st', 'Student']], [
+  activity('act-utility', 'Utility billing', [['sf', 'Staff'], ['sys', 'System'], ['st', 'Student']], [
     ['i', 'sf'], ['cut', 'sf', 'Meter cut when a resident moves in or out'], ['read', 'sf', 'Enter or import the month\'s readings'],
     ['odd', 'sys', 'Reading unusual?', 'decision'], ['chk', 'sf', 'Check the value'], ['conf', 'sf', 'Confirm the readings'], ['closep', 'sf', 'Close the period'],
     ['split', 'sys', 'Split each Room\'s use by time and residents; issue Utility Invoices'], ['pay', 'st', 'Paid?', 'decision'], ['warn', 'sys', 'Warnings; at the last level, termination'],
@@ -602,7 +602,7 @@ export const activities = [
     ['pay', 'f1', 'yes'], ['pay', 'warn', 'no'], ['warn', 'f2'],
   ]),
 
-  activity('act-06-check-in-out', 'Check-in and check-out with the hand-over', [['st', 'Student'], ['sf', 'Staff']], [
+  activity('act-checkin', 'Check-in and check-out with the hand-over', [['st', 'Student'], ['sf', 'Staff']], [
     ['i', 'st'], ['code', 'st', 'Balance paid: door code released, move in'], ['report', 'st', 'Hand-over report: item conditions, photos, meters'],
     ['match', 'sf', 'Matches the baseline?', 'decision'], ['visit', 'sf', 'Visit and verify on site'], ['final', 'sf', 'Hand-over final'],
     ['live', 'st', 'Live in the Room'], ['out', 'sf', 'Check-out: conditions, damages, meter readings'], ['agree', 'st', 'Agree to the charges?', 'decision'],
@@ -612,7 +612,7 @@ export const activities = [
     ['out', 'agree'], ['agree', 'settle', 'yes'], ['agree', 'review', 'no'], ['review', 'settle'], ['settle', 'f1'],
   ]),
 
-  activity('act-07-family-day', 'Family Day', [['st', 'Student'], ['sf', 'Staff gate']], [
+  activity('act-family-day', 'Family Day', [['st', 'Student'], ['sf', 'Staff gate']], [
     ['i', 'st'], ['reg', 'st', 'Register guests for a time slot'], ['place', 'st', 'Places left?', 'decision'], ['pass', 'st', 'Passes sent to the guests'],
     ['verify', 'sf', 'Scan the pass, check identity'], ['in', 'sf', 'Check the guest in'], ['late', 'sf', 'Past the slot?', 'decision'],
     ['remind', 'sf', 'Remind the student'], ['safe', 'st', 'Confirm the guest is safe'], ['out', 'sf', 'Check the guest out'], ['f1', 'st'], ['f2', 'sf'],
@@ -621,7 +621,7 @@ export const activities = [
     ['late', 'remind', 'yes'], ['remind', 'safe'], ['safe', 'out'], ['out', 'f2'],
   ]),
 
-  activity('act-08-staff-week', 'Staff week schedule', [['mg', 'Manager'], ['sf', 'Staff']], [
+  activity('act-staff-week', 'Staff week schedule', [['mg', 'Manager'], ['sf', 'Staff']], [
     ['i', 'mg'], ['remind', 'mg', 'Reminder on the day and hour Admin set'], ['plan', 'mg', 'Plan next week\'s shifts per person'],
     ['send', 'mg', 'Send the week\'s schedule'], ['see', 'sf', 'See my week'], ['work', 'sf', 'A change at work'], ['in', 'sf', 'In my shift and kind of work?', 'decision'],
     ['ack', 'sf', 'Confirm working outside the shift'], ['done', 'sf', 'Change saved and recorded'], ['f1', 'sf'],

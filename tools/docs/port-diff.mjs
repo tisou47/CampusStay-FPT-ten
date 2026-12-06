@@ -33,7 +33,9 @@ export function normalize(line) {
 export function driveOnly(drive, built, exceptions) {
   const have = new Set(built.map(normalize));
   const skip = new Set(exceptions.map(normalize));
-  return [...new Set(drive.map(normalize))].filter((l) => l && !have.has(l) && !skip.has(l));
+  // A line without a word is a data cell (a count, a share): check-all.mjs checks those against facts.json.
+  const worded = (l) => /\p{L}/u.test(l.replace(/\bshared\b/g, ''));
+  return [...new Set(drive.map(normalize))].filter((l) => l && worded(l) && !have.has(l) && !skip.has(l));
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === here('port-diff.mjs')) {

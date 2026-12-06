@@ -21,3 +21,6 @@ test('driveOnly lists lines missing from the build', () => {
   assert.deepEqual(driveOnly(['a', 'b'], ['a'], ['b']), []);
   assert.deepEqual(driveOnly(['', 'a'], [], []), ['a']);
 });
+test('driveOnly skips lines without words: data cells checked by check-all', () => {
+  assert.deepEqual(driveOnly(['87,048', '58 %', '352 (+1 shared)', 'Zalo'], [], []), ['Zalo']);
+});

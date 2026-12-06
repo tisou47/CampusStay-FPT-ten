@@ -9,6 +9,14 @@
     {
       "line": "– Ho Chi Minh City, October 2026 –",
       "why": "Cover date moved to December 2026, the month of the final submission (spec Phase 0b)."
+    },
+    {
+      "line": "Zalo, Google Meet",
+      "why": "Older than the repo row (Zalo or Messenger, Google Meet, Discord: the team tools the user confirmed on 23/11/2026)."
+    },
+    {
+      "line": "Result: 161 functions and screens (30 of them in the mobile app), of which 115 are Simple, 35 Medium and 11 Complex.",
+      "why": "Code changed: the count is regenerated from screens.json (Task 12)."
     }
   ],
   "Report3": [

@@ -157,6 +157,24 @@
       "M",
       "Lê Thành Minh Trung",
       "Defense 1.1: rebuilt from the test suites: every test case (backend by feature, web, mobile) with its procedure and result from one full run; JaCoCo coverage; Test Report and Unit Test workbooks refilled"
+    ],
+    [
+      "25/11/2026",
+      "M",
+      "Trần Võ Quang Duy",
+      "Formatting: body text justified; tables, figures and captions unchanged."
+    ],
+    [
+      "25/11/2026",
+      "M",
+      "Nguyễn Xuân Lộc",
+      "Table of contents and list of tables: entries and page numbers updated."
+    ],
+    [
+      "25/11/2026",
+      "M",
+      "Võ Minh Luân",
+      "Review before the defense: test levels, tools and test case tables checked against Reports 3 and 4; no content change."
     ]
   ],
   "Report6": [
@@ -165,6 +183,24 @@
       "A",
       "Lê Thành Minh Trung",
       "Defense 1.1: deliverable package, installation guides (local, production, Android) and the user manual of the eight main workflows with screenshots of the demo data"
+    ],
+    [
+      "25/11/2026",
+      "M",
+      "Trần Võ Quang Duy",
+      "3.2–3.9 Activity diagrams redrawn: one start and one end node in each diagram, arrows tidied; steps and conditions unchanged."
+    ],
+    [
+      "25/11/2026",
+      "M",
+      "Nguyễn Xuân Lộc",
+      "3.8 Family Day: the screenshot Manager: Family Days (Figure 33) moved from the page footer to its place in the text."
+    ],
+    [
+      "25/11/2026",
+      "M",
+      "Võ Minh Luân",
+      "Formatting: body text justified; each activity diagram linked to its draw.io file on Google Drive; list of figures and page numbers updated."
     ]
   ]
 }
