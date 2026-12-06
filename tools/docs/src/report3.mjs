@@ -137,7 +137,9 @@ export function messagesTable() {
 }
 
 export function erd() {
-  return ['auth', 'cfg', 'inv', 'app', 'asg', 'bil', 'req', 'mnt', 'ntf', 'vis', 'shared']
+  // The overview the team drew on Drive (25/11/2026) comes first, with its own sentence.
+  const overview = '![ERD overview](../../../docs/Diagrams/05_ERD/erd-overview.png "the ERD overview: the 27 main entities and their relationships (Chen notation; the columns recording who decided or created a row are left to the logical ERDs below)")\n\n'
+  return overview + ['auth', 'cfg', 'inv', 'app', 'asg', 'bil', 'req', 'mnt', 'ntf', 'vis', 'shared']
     .map((p) => `![Logical ERD of the ${p} tables](../../../docs/Diagrams/05_ERD/erd-${p}.png)`).join('\n\n')
 }
 

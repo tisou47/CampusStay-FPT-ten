@@ -24,3 +24,7 @@ test('driveOnly lists lines missing from the build', () => {
 test('driveOnly skips lines without words: data cells checked by check-all', () => {
   assert.deepEqual(driveOnly(['87,048', '58 %', '352 (+1 shared)', 'Zalo'], [], []), ['Zalo']);
 });
+test('exceptionLines reads single lines and groups', async () => {
+  const { exceptionLines } = await import('./port-diff.mjs');
+  assert.deepEqual(exceptionLines([{ line: 'a', why: 'x' }, { lines: ['b', 'c'], why: 'y' }]), ['a', 'b', 'c']);
+});

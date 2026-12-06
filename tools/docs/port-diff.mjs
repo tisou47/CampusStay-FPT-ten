@@ -1,6 +1,6 @@
 // Lines of a Drive report that a rebuild would lose (plan Task 3).
 //   node tools/docs/port-diff.mjs Report3   → compares build/drive-ref/<file> with the built docs/SEP490_Report/<file>
-// Exit 1 when a Drive line is missing and not listed in src/port-exceptions.json ({ "<Name>": [{ line, why }] }).
+// Exit 1 when a Drive line is missing and not listed in src/port-exceptions.json ({ "<Name>": [{ line, why } | { lines, why }] }).
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -30,6 +30,8 @@ export function normalize(line) {
     .trim();
 }
 
+export const exceptionLines = (entries) => entries.flatMap((e) => e.lines ?? [e.line]);
+
 export function driveOnly(drive, built, exceptions) {
   const have = new Set(built.map(normalize));
   const skip = new Set(exceptions.map(normalize));
@@ -42,7 +44,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === here('port-diff.mjs')) 
   const name = process.argv[2];
   const rel = JSON.parse(fs.readFileSync(here('outlines/templates.json'), 'utf8'))[name];
   if (!rel) { console.error(`unknown report ${name}`); process.exit(2); }
-  const exc = (JSON.parse(fs.readFileSync(here('src/port-exceptions.json'), 'utf8'))[name] ?? []).map((e) => e.line);
+  const exc = exceptionLines(JSON.parse(fs.readFileSync(here('src/port-exceptions.json'), 'utf8'))[name] ?? []);
   const lost = driveOnly(paragraphs(here('build/drive-ref', path.basename(rel))), paragraphs(here('../..', rel)), exc);
   for (const l of lost) console.log(l);
   console.error(`${name}: ${lost.length} Drive line(s) missing from the build`);

@@ -1,3 +1,5 @@
+![ERD overview](../../../docs/Diagrams/05_ERD/erd-overview.png "the ERD overview: the 27 main entities and their relationships (Chen notation; the columns recording who decided or created a row are left to the logical ERDs below)")
+
 ![Logical ERD of the auth tables](../../../docs/Diagrams/05_ERD/erd-auth.png)
 
 ![Logical ERD of the cfg tables](../../../docs/Diagrams/05_ERD/erd-cfg.png)

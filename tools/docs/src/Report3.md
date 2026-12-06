@@ -30,13 +30,7 @@ External actors and systems: **Google** (sign-in), **Firebase Cloud Messaging** 
 
 #### 2.2.1 Diagram(s)
 
-![Use cases of the Student](../../../docs/Diagrams/02_Use_Case/usecase-student.png)
-
-![Use cases of the Staff](../../../docs/Diagrams/02_Use_Case/usecase-staff.png)
-
-![Use cases of the Manager](../../../docs/Diagrams/02_Use_Case/usecase-manager.png)
-
-![Use cases of the Admin](../../../docs/Diagrams/02_Use_Case/usecase-admin.png)
+![Use cases of all actors](../../../docs/Diagrams/02_Use_Case/usecase.png "the use cases of the four actors: Student, Staff, Manager and Admin. A Manager can do every use case of the Staff")
 
 #### 2.2.2 Descriptions
 
