@@ -1,0 +1,31 @@
+# Defend 1.1: what goes into each upload slot
+
+This README is for the representative and is not uploaded.
+
+Council rules that apply to every file:
+- No spaces, no special characters and no group code in file names.
+- Final Thesis, Slides and Others: at most 2 GB per file.
+- Progress reports: one archive (.zip/.rar/.7z) of at most 500 MB.
+- One representative submits.
+- Download each file after upload and open it to check it.
+- Nothing changes after the supervisor approves, the secretary confirms or the deadline passes.
+
+| Portal slot | Local folder | File | Status (07/12/2026) |
+|---|---|---|---|
+| Final Thesis + Reports | `1_FinalThesis_Reports` | `Report1_Project_Introduction.docx` + `.pdf` | draft: UC-05 wording still to update |
+| | | `Report2_Project_Management_Plan.docx` + `.pdf` | draft: controller/endpoint counts still to update |
+| | | `Report2_Project_Schedule.pdf` | draft (the `.pod` is not submitted) |
+| | | `Report3_Software_Requirement_Specification.docx` + `.pdf` | draft: content pass pending |
+| | | `Report4_Software_Design_Document.docx` + `.pdf` | draft: rebuild with the new physical diagram pending |
+| | | `Report5_Test_Documentation.docx` + `.pdf`, `Report5_Test_Report.xlsx`, `Report5_Unit_Test.xls` | built from the current tests; ST-01…16 run on production pending |
+| | | `Report6_Software_User_Guides.docx` + `.pdf` | draft: screenshots pending |
+| | | `Report7_Final_Project_Report.docx` + `.pdf` | draft: last committed build; rebuild pending |
+| Slides | `2_Slides` | `Defense_Presentation.pptx` + `.pdf` | **missing**: Canva deck not made yet |
+| Others | `3_Others` | `Source_Code.zip` | `git archive` of `main` 6f63ce20; to redo at the submission commit |
+| | | `Diagrams.zip` | 115 `.drawio` + 115 `.png` |
+| | | `Postman_Collection.zip` | collection + environments |
+| | | `Database_Schema.sql` | **missing**: `pg_dump --schema-only` of a migrated database |
+| | | `CampusStay_Student.apk` | **missing**: release build pointed at production |
+| Progress reports | `4_ProgressReports` | `Progress_Reports.zip` (`Project_Weekly_Report.xlsx` + `Project_Tracking.xlsx`) | draft: final update pending |
+
+Every file here is a copy. The sources keep their template names in `docs/SEP490_Report/`, so links between documents still work. Rebuild this folder after the last report build.
