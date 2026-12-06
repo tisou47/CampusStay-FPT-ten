@@ -107,7 +107,7 @@ Rebuilding straight from the pipeline would lose them. So, before any new conten
 
 ### Images upright (user decision, 07/12/2026)
 Every image stands upright on the page, however wide or tall it is: no turned copies.
-- `md2html.mjs` stops using `<name>-r.png`, and `drawio.mjs` stops writing them. Old `-r.png` files are deleted from `docs/Diagrams` and from Drive (the only deletion, and part of this decision).
+- `md2html.mjs` stops using `<name>-r.png`, and `drawio.mjs` stops writing them. Old `-r.png` files are removed from `docs/Diagrams` and from Drive only after the user confirms the list (Drive trash, not permanent).
 - A diagram too wide to read at page width is laid out again top-to-bottom (ELK direction DOWN for generated ones; rearranged by hand for drawn ones) rather than turned.
 - Check: no `-r.png` is referenced by any built document, and every image's width fits the text width.
 
