@@ -38,15 +38,30 @@ Every diagram of this document is a draw.io file in `docs/Diagrams` (one folder 
 
 The backend is `vn.fpt.campusstay`. The four layers carry the dependencies: `controller` (63 REST controllers, one folder per feature), `service` (one folder per feature: `auth`, `setting`, `inventory`, `application`, `assignment`, `billing`, `request`, `maintenance`, `notification`, `report`, `visitor`, `assistant`), `repository` (SQL stores per feature, JPA repositories) and `entity`. The shared packages are used by every layer: `common` (audit log, exports, files, search, demo data, i18n), `dto`, `event` (the domain events), `exception` (`ApiException` and the error codes), `config` and `security` (roles, permissions, sessions, the shift gate).
 
-One dependency goes against the layers: `TermEntity.apply` takes `AdminTermService.TermValues`, a record declared in a service. It is drawn as the `entity → service` edge.
+No dependency goes against the layers: the entities use only the demo clock (`config.DemoClock`) and the roles (`security.Role`), and the values a Term is built from (`TermValues`) are a record of the `entity` package.
 
 The web application is organised by portal (`web/src/pages/<portal>`), with shared components, the API client and the translations in `web/src/components`, `api`, `lib` and `i18n`. The mobile app keeps its screens in `mobile/lib/screens`.
 
+Table: Package descriptions
+
+| No | Package | Description |
+|---|---|---|
+| 01 | controller | REST endpoints: 65 REST controllers, one folder per feature (auth, setting, inventory, application, assignment, billing, request, maintenance, notification, report, visitor, assistant, file). |
+| 02 | service | Business rules, jobs and ports, one folder per feature: auth (AUTH), setting (CFG), inventory (INV), application (APP), assignment (ASG), billing (BIL), request (REQ), maintenance (MNT), notification (NTF), report (RPT), visitor, assistant. |
+| 03 | repository | Persistence: SQL stores per feature (JdbcClient) and JPA repositories. |
+| 04 | entity | JPA entities, and `TermValues`, the values a Term is built from. |
+| 05 | event | The domain events. |
+| 06 | dto | Shared records. |
+| 07 | exception | ApiException and the error codes (ApiError, FieldErrors, ConstraintMessages). |
+| 08 | common | Audit log, exports, files, demo data, i18n, the scheduled jobs and the back-office work counts. |
+| 09 | config | Properties, the clock (real and demo), mail, push, JSON, OpenAPI, CORS. |
+| 10 | security | Roles, permissions, sessions and their cookies, the shift gate (CurrentUser, Permission, BlockScope, ShiftGate, SecurityConfig). |
+
 ## 2. Database Design
 
-The schema is created by 100 Flyway migrations (V1–V103): 118 tables and 33 views. Tables are named with the prefix of the feature that owns them. Below, first the ERD of the whole system with its 27 main entities and their relationships (Chen notation, keys only; the columns recording who decided or created a row are left to the detailed ERDs). Then the ERD of each feature, with up to eight attributes per entity, every foreign key as a relationship and the tables of other features dashed. Last, every table with its columns, keys and constraints, read from the migrated database.
+The schema is created by 146 Flyway migrations (V1–V194): 127 tables and 31 views. Tables are named with the prefix of the feature that owns them. Below, first the physical diagram of the database, then every table with its columns, keys and constraints, read from the migrated database. The ERD of the whole system and of each feature are in Report 3, section 3.1.5.
 
-@include _r4-erd.md
+![Physical diagram of the database](../../../docs/Diagrams/05_ERD/physical-diagram.png)
 
 @include _r4-db.md
 
