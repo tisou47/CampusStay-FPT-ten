@@ -24,8 +24,8 @@ Council rules that apply to every file:
 | Others | `3_Others` | `Source_Code.zip` | `git archive` of `main` 6f63ce20; to redo at the submission commit |
 | | | `Diagrams.zip` | 115 `.drawio` + 115 `.png` |
 | | | `Postman_Collection.zip` | collection + environments |
-| | | `Database_Schema.sql` | **missing**: `pg_dump --schema-only` of a migrated database |
-| | | `CampusStay_Student.apk` | **missing**: release build pointed at production |
+| | | `Database_Schema.sql` | `pg_dump --schema-only` (PostgreSQL 17) after all 146 Flyway migrations: 127 tables |
+| | | `CampusStay_Student.apk` | release build, talks to production; signed with this machine's debug key (SHA-1 75:3A:…:1F:EE); not yet installed on a phone |
 | Progress reports | `4_ProgressReports` | `Progress_Reports.zip` (`Project_Weekly_Report.xlsx` + `Project_Tracking.xlsx`) | draft: final update pending |
 
 Every file here is a copy. The sources keep their template names in `docs/SEP490_Report/`, so links between documents still work. Rebuild this folder after the last report build.
