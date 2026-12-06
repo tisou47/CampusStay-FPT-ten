@@ -12,7 +12,7 @@ import vn.fpt.campusstay.service.auth.BlockQueues;
 
 /**
  * Implements {@link BlockQueues} for Requests: agreed swaps waiting for Staff (either Bed in the Blocks) and next-Term
- * requests (extensions and ends of stay) waiting for a decision.
+ * requests waiting for a decision.
  */
 @Component
 class RequestBlockQueues implements BlockQueues {

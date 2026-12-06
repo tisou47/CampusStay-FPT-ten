@@ -11,7 +11,7 @@ import vn.fpt.campusstay.service.assignment.OpenRenewalRequests;
 
 /**
  * Implements Assignment's {@link OpenRenewalRequests} from the next-Term requests of a Term still waiting for a
- * decision: room changes, agreed swaps and extensions.
+ * decision: room changes and agreed swaps.
  * A swap invitation nobody answered yet does not count: it expires on its own.
  */
 @Component

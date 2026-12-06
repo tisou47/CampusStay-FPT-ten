@@ -398,6 +398,7 @@ Choose someone from this Block's staff. ⟶ Hãy chọn một người trong nh�
 # ---------- maintenance and inspections ----------
 This Maintenance Request does not exist. ⟶ Yêu cầu bảo trì này không tồn tại.
 You can report a problem once you have checked in to your Room. ⟶ Bạn có thể báo sự cố sau khi đã nhận phòng.
+You no longer live in this Room, so the request cannot be reopened. ⟶ Bạn không còn ở phòng này nên không thể mở lại yêu cầu.
 You can confirm the fix once the request is resolved. ⟶ Bạn có thể xác nhận đã sửa xong khi yêu cầu được xử lý.
 Give the problem a short title. ⟶ Hãy đặt tiêu đề ngắn cho sự cố.
 Keep the title under 150 characters. ⟶ Tiêu đề tối đa 150 ký tự.
