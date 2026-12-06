@@ -36,7 +36,12 @@ try {
     }
     # Cover: title line and place/date
     if ($cfg.coverDate) { Replace-All 'Hanoi, August 2019' $cfg.coverDate }
-    foreach ($pair in $cfg.replace) { Replace-All $pair[0] $pair[1] ($pair.Count -gt 2 -and $pair[2]) }
+    foreach ($pair in $cfg.replace) {
+        # A fourth item true: replace the first match of the body only (template lines that repeat, one per member).
+        if ($pair.Count -gt 3 -and $pair[3]) {
+            $null = $doc.Content.Find.Execute($pair[0], [bool]$pair[2], $false, $false, $false, $false, $true, 0, $false, $pair[1], 1)
+        } else { Replace-All $pair[0] $pair[1] ($pair.Count -gt 2 -and $pair[2]) }
+    }
 
     # Remove the template's guidance body: from the first Heading 1 that starts with "II." to the end.
     $start = $null

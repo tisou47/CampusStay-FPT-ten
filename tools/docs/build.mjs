@@ -24,7 +24,22 @@ const COVER_TITLE = ['Capstone Project Report', 'CAPSTONE PROJECT REPORT', true]
 /** Per document: where the replaced body starts, and extra cover replacements. */
 const OPTIONS = {
   // The final report's template has no Record of Changes table.
-  Report7: { bodyStart: 'Acknowledgement', replace: [['<Group Name>', 'GFA26SE104']], noRecordOfChanges: true },
+  // Its cover as the team filled it on Drive (25/11/2026); the place and date follow COVER_PLACE_DATE.
+  Report7: {
+    bodyStart: 'Acknowledgement', noRecordOfChanges: true,
+    replace: [
+      ['<Group Name>', 'GFA26SE104'],
+      ['[Project name]', 'CampusStay FPT – Dormitory Registration and Room-Scheduling Management System for FPT University\'s Tân Uyên Campus, Binh Duong'],
+      ['<Member name><RollNo><Student code >', '<Lê Thành Minh Trung><Leader>< SE183752>', true, true],
+      ['<Member name><RollNo>< Student code >', '< Nguyễn Xuân Lộc ><Member>< SE183782>', true, true],
+      ['<Member name><RollNo>< Student code >', '<Võ Minh Luân>< Member >< 182794>', true, true],
+      ['<Member name><RollNo>< Student code >', '<Trần Võ Quang Duy>< Member >< SE182146>', true, true],
+      ['<Member name><RollNo>< Student code >^p', '', true, true],
+      ['Supervisor^p^pExt Supervisor', 'Supervisor^pThân Thị Ngọc Vân^pExt Supervisor', true, true],
+      ['Capstone Project code^p ^p', 'Capstone Project code^p FA26SE260^p', true, true],
+      ['- Hanoi, <month>/<year> -', `– ${COVER_PLACE_DATE} –`, true, true],
+    ],
+  },
 }
 
 // The tables the Markdown includes (tools/docs/src/_*.md) are regenerated from the data and git first.
