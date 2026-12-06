@@ -468,6 +468,29 @@ const rawSequences = [
     msg('gate', 'act', 'ShiftGate.afterCompletion → StaffActivityService.record'),
     msg('act', 'db', 'INSERT auth_staff_activity (own transaction)'),
   ]),
+
+  seq('seq-22-self-check-out', "The student's own check-out and the Staff check afterwards", [
+    STUDENT, { id: 'cc', label: 'CheckOutFurnitureController' }, { id: 'my', label: 'MyCheckOut' },
+    { id: 'fs', label: 'CheckOutFurnitureService' }, { id: 'desk', label: 'DeskService' }, STAFF,
+    { id: 'vc', label: 'CheckOutVerificationController' }, { id: 'vs', label: 'CheckOutVerificationService' }, DB,
+  ], [
+    msg('st', 'cc', 'GET /students/me/check-out'),
+    msg('cc', 'my', 'MyCheckOut.mine: the furniture of the Bed and Room, open once the next-Term fees are due'),
+    msg('st', 'cc', 'POST /students/me/check-out/meters/photos (electricity, water)'),
+    msg('cc', 'my', 'MyCheckOut.addMyMeterPhoto'),
+    msg('st', 'cc', 'POST /students/me/check-out/submit (readings)'),
+    msg('cc', 'my', 'MyCheckOut.submitMyDeclaration: every photo and both meters required'),
+    msg('my', 'db', 'INSERT asg_check_out_declaration (final)'),
+    msg('my', 'fs', 'CheckOutFurnitureService.recordAs: damage and missing items charged'),
+    msg('my', 'desk', 'DeskService.checkOutOwn'),
+    msg('desk', 'db', 'asg_check_out COMPLETED; Allocation ENDED; the settlement and the refund (no Staff confirmation)'),
+    opt('Staff doubt the report (Rooms to visit at turnover)'),
+    msg('sf', 'vc', 'POST /check-outs/{allocationId}/flag (note)'),
+    msg('vc', 'vs', 'CheckOutVerificationService.flag: the refund is held'),
+    msg('sf', 'vc', 'POST /check-outs/{allocationId}/verification (readings, items)'),
+    msg('vc', 'vs', "CheckOutVerificationService.verify: Staff's record replaces the report; the settlement corrected by difference"),
+    end,
+  ]),
 ]
 
 // The page each actor works on in a sequence (the web route's screen, or the Android screen). An actor only talks to
@@ -493,6 +516,7 @@ const PAGES = {
   'seq-18-family-day': { mg: 'Family Days Page', st: 'Family Day Page', sf: 'Family Day Desk Page' },
   'seq-19-ai-assistant': { st: 'Assistant Chat Panel' },
   'seq-20-push-notification': {},
+  'seq-22-self-check-out': { st: 'Check-out Page', sf: 'Check-out Turnover Page' },
   'seq-21-staff-shift-gate': { sf: 'Staff Page (any change)' },
 }
 
@@ -558,6 +582,19 @@ export const activities = [
     ['i', 'apply'], ['apply', 'elig'], ['elig', 'f1', 'not eligible'], ['elig', 'dep', 'eligible'], ['dep', 'pay'], ['dep', 'exp', 'not paid in time'], ['exp', 'f3'],
     ['pay', 'conf'], ['conf', 'submit', 'yes'], ['conf', 'rej', 'no'], ['rej', 'pay'], ['submit', 'review'], ['review', 'f2', 'rejected'], ['review', 'run', 'approved'],
     ['run', 'alloc', 'Bed found'], ['run', 'wait', 'no Bed'], ['alloc', 'f4'], ['wait', 'f4'],
+  ]),
+
+  activity('act-two-rounds', 'Two assignment rounds: Round 1, then Round 2 or a refund', [['st', 'Student'], ['mg', 'Manager'], ['sys', 'System']], [
+    ['i', 'mg'], ['run1', 'mg', 'Run Round 1, review each Block, commit'], ['pub1', 'mg', 'Publish Round 1'],
+    ['bed1', 'sys', 'Bed held for the Application?', 'decision'], ['alloc', 'sys', 'Allocation and Balance Invoice'],
+    ['np', 'sys', 'Not placed (reason sent)'], ['choose', 'st', 'Round 2 or a refund?', 'decision'],
+    ['r2', 'st', 'Move to Round 2 (Room Type, Room Class, preferences)'], ['wd', 'st', 'Withdraw: whole Deposit refunded'],
+    ['run2', 'mg', 'Run Round 2, review, commit'], ['pub2', 'mg', 'Publish Round 2'], ['bed2', 'sys', 'Bed held?', 'decision'],
+    ['cancel', 'sys', 'Cancelled: no Bed left, whole Deposit refunded'], ['f1', 'sys'], ['f2', 'st'], ['f3', 'sys'],
+  ], [
+    ['i', 'run1'], ['run1', 'pub1'], ['pub1', 'bed1'], ['bed1', 'alloc', 'yes'], ['bed1', 'np', 'no'], ['alloc', 'f1'], ['np', 'choose'],
+    ['choose', 'r2', 'Round 2'], ['choose', 'wd', 'refund'], ['wd', 'f2'], ['r2', 'run2'], ['run2', 'pub2'], ['pub2', 'bed2'],
+    ['bed2', 'alloc', 'yes'], ['bed2', 'cancel', 'no'], ['cancel', 'f3'],
   ]),
 
   activity('act-term-opening', 'Opening a Term', [['mg', 'Manager'], ['ad', 'Admin']], [
