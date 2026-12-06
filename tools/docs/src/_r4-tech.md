@@ -28,6 +28,7 @@
 | Web | react | ^19.3.1 | runtime |
 | Web | react-dom | ^19.3.1 | runtime |
 | Web | react-router | ^8.4.0 | runtime |
+| Web | @playwright/test | 1.65.0 | build |
 | Web | @tailwindcss/vite | ^4.3.3 | build |
 | Web | @vitejs/plugin-react | ^6.1.2 | build |
 | Web | tailwindcss | ^4.3.3 | build |
@@ -36,8 +37,11 @@
 | Mobile | file_picker | ^13.3.3 | package |
 | Mobile | firebase_core | ^5.1.0 | package |
 | Mobile | firebase_messaging | ^17.0.1 | package |
+| Mobile | flutter_localizations |  | package |
+| Mobile | flutter_secure_storage | ^11.2.0 | package |
 | Mobile | google_sign_in | ^7.2.0 | package |
 | Mobile | http | ^1.6.0 | package |
+| Mobile | image_picker | ^1.2.4 | package |
 | Mobile | open_filex | ^5.0.0 | package |
 | Mobile | path_provider | ^2.1.6 | package |
 | Mobile | qr_flutter | ^4.1.0 | package |

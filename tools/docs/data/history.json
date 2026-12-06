@@ -1724,6 +1724,14 @@
     },
     {
      "date": "2026-11-22",
+     "author": "Trần Võ Quang Duy",
+     "subject": "fix(web): the check-in inventory buttons stay reachable on short screens",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-22",
      "author": "Nguyễn Xuân Lộc",
      "subject": "fix(staff-ui): pass query and live callbacks to FurnitureConditions",
      "areas": [
@@ -1759,6 +1767,15 @@
      "author": "Võ Minh Luân",
      "subject": "fix(web): npm test runs the test files instead of failing on a directory",
      "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-22",
+     "author": "Trần Võ Quang Duy",
+     "subject": "feat(web): clearer student, staff and manager screens",
+     "areas": [
+      "backend",
       "web"
      ]
     },
@@ -3510,6 +3527,1354 @@
    "week": 12,
    "commits": [
     {
+     "date": "2026-11-29",
+     "author": "Lê Thành Minh Trung",
+     "subject": "docs: demo clock design and implementation plan",
+     "areas": [
+      "docs"
+     ]
+    },
+    {
+     "date": "2026-11-29",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix: QA report (29/11/2026): Balance deadline, review start, run guard, link check, texts and layout",
+     "areas": [
+      "backend",
+      "mobile",
+      "tools",
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-29",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(mobile): same money and words as the web: utility deposit line, Vietnamese API texts, day count, leaver's check-out step",
+     "areas": [
+      "mobile"
+     ]
+    },
+    {
+     "date": "2026-11-29",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(web): UI review, stages and English: check-out as a leaver's next step, door-code actions fit, admin and registration pages stack on phones",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-29",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(web): UI review recheck: sign-in language switch position, 40px copy and small buttons on phones, shorter empty KPI note",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-29",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(web): UI review: utility deposit line on Balance, room hero on phones, payments order, touch sizes, work inbox ranking",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-29",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(mobile): skeleton loading, 320 dp + large-text layouts without overflow",
+     "areas": [
+      "mobile"
+     ]
+    },
+    {
+     "date": "2026-11-29",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(web): student audit: pages grow instead of nested scroll, VI texts, unsaved-edit guard",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-29",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(web): staff Today: one list of work, filter pills, no nested scroll areas",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-29",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(web): staff Today: one list of work, filter pills, no nested scroll areas",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-29",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(web): staff audit: check-in desk on phones, unsaved readings guard, office labels",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-27",
+     "author": "Nguyễn Xuân Lộc",
+     "subject": "feat(staff,student): refine staff & student UI, check-in desk sync, inspection reports drilldown, and maintenance detail fix",
+     "areas": [
+      "backend",
+      "tools",
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-27",
+     "author": "Võ Minh Luân",
+     "subject": "fix(web): manager overview: the bottom cards hold their content",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-27",
+     "author": "Võ Minh Luân",
+     "subject": "fix(ast): a streamed answer ends cleanly; the chat never locks behind one",
+     "areas": [
+      "backend",
+      "infra",
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-27",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(web): stabilize manager dashboard card row height",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-26",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(web): manager audit: phone layouts, wrapping actions, unsaved-edit guard",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-26",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(web,mobile): My applications shows \"Stay ended\" once the stay is over",
+     "areas": [
+      "mobile",
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-26",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(web): Manager's notes on a term request: tint and icon, no side stripe",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-26",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(web): admin audit: two crashes, unsaved-edit guard, skeletons, phone layout, VI texts",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-26",
+     "author": "Võ Minh Luân",
+     "subject": "feat(demo): stage E loads Family Days ready to show",
+     "areas": [
+      "backend",
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-26",
+     "author": "Võ Minh Luân",
+     "subject": "fix(ast): a slow streamed answer is no longer cut into a \"NetworkError\"",
+     "areas": [
+      "backend",
+      "infra"
+     ]
+    },
+    {
+     "date": "2026-11-26",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(app,bil): backend issues found during the redesign (BE-1…BE-4)",
+     "areas": [
+      "backend",
+      "postman",
+      "tools",
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-26",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(web,mobile): \"FPT desk\" redesign: solid FPT band, floor plan, timetable",
+     "areas": [
+      ".impeccable",
+      "DESIGN.md",
+      "mobile",
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-26",
+     "author": "Lê Thành Minh Trung",
+     "subject": "refactor(backend): break the common<->exception package cycle; entities stop importing services",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-11-26",
+     "author": "Nguyễn Xuân Lộc",
+     "subject": "fix(mnt): pausing a schedule holds its open run and tells the inspector; notify residents reaches a run already open",
+     "areas": [
+      "backend",
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-26",
+     "author": "Nguyễn Xuân Lộc",
+     "subject": "feat(asg): check-in desk reminds students to file the check-in inventory; Rooms and beds shows each student's reports under their Bed and filters rooms",
+     "areas": [
+      "backend",
+      "tools",
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-26",
+     "author": "Nguyễn Xuân Lộc",
+     "subject": "feat(web): Final reports split into student reports and dormitory reports",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-26",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(web): check-out meter readings refuse unreadable text instead of sending 0 (WEB-OPS-17)",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(asg): a Manager decides shared damage the student declined; work inbox counts check-out charges and unassigned requests",
+     "areas": [
+      "backend",
+      "mobile",
+      "tools",
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Nguyễn Xuân Lộc",
+     "subject": "fix(web): Admin inspection checklists no longer crash when switching checklists",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Nguyễn Xuân Lộc",
+     "subject": "feat(mnt): no \"not reachable\" room; stage D has an unfinished report 1 run and empty student drafts",
+     "areas": [
+      "backend",
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(rpt): work inbox for Staff, Managers and the Admin",
+     "areas": [
+      "backend",
+      "tools",
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Nguyễn Xuân Lộc",
+     "subject": "feat(web): reports by configured checklist, room reports on the Room hub, searchable inventories",
+     "areas": [
+      "backend",
+      "tools",
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(web,mobile): the door code shows on the check-in inventory screen; texts give the filing deadline instead of 48 hours (owner decision 25/11/2026)",
+     "areas": [
+      "mobile",
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(asg): the door code is released when check-in opens; the inventory is due by the last check-in day, else the Room's record is final and Utility counts from the release (owner decision 25/11/2026)",
+     "areas": [
+      "backend",
+      "tools"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Nguyễn Xuân Lộc",
+     "subject": "feat(asg): report 2 due at the end of check-in; report 1 follows its repairs; stage D demo for the new flow",
+     "areas": [
+      "backend",
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Nguyễn Xuân Lộc",
+     "subject": "feat(asg): door code on the check-in day opens report 2; inspection reports kept with each Room",
+     "areas": [
+      "backend",
+      "tools",
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Võ Minh Luân",
+     "subject": "fix(web): Payments figure strips drop their icons and the Collections search shows its whole hint",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Võ Minh Luân",
+     "subject": "fix(web): the announcements list counts its pages in Vietnamese",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Võ Minh Luân",
+     "subject": "feat(bil): Payments keep short lists with details, and Collections and refunds search by student",
+     "areas": [
+      "backend",
+      "tools",
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "test(web): E2E specs wait for the shift question or the next screen, whichever comes first; step waits time out in 20 s",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(bil): bulk confirm and reject lock Invoices in a stable order, so two Managers cannot deadlock (TC-BIL-606)",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "test(bil): enable TC-BIL-606 now that bulk decisions lock in a stable order",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(web): Managers apply a custom refund rule when approving a refund (BE-3RD-10)",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "test(web): end-to-end check-out at the desk with final readings and the settlement (Q4 flow 2)",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(i18n): drop a duplicate Vietnamese line",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix: backend cleanup (BE-ASG-15, 16, 19, 22, 23, BE-APP-BIL-07, 16, BE-PLT-14, 15, BE-3RD-11, 18)",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix: backend cleanup (BE-PLT-17, BE-AUTH-11, BE-APP-BIL-09, BE-APP-BIL-14, BE-OPS-11, 13, 16, 18, BE-PLT-19, BE-3RD-15)",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(ast): stream the assistant's answer over SSE (POST /students/me/assistant/chat/stream)",
+     "areas": [
+      "backend",
+      "tools"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "perf(asg): scope, filter and page in SQL; no per-row queries in queues, lists, engine loading and the escalation scan",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "perf(mnt): drop ix_mnt_sla_due, a duplicate of ix_mnt_sla (BE-PLT-21)",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "perf(plt): index the foreign keys read by student and list screens (BE-PLT-22)",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(cfg): read damage due days, inventory reminders and Round-2 options from cfg_parameter; expose submitHours and rejectionsToCancel",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "docs(contract): B8 limits in the screens' data (rejectionsToCancel, submitHours, stay.maxTerms)",
+     "areas": [
+      "tools"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(bil): keep the even check-out split (BE-APP-BIL-11 reverted: the time split undercharged short stays); DeskIT counts the Room's residents (BE-ASG-25 fills started Rooms)",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Võ Minh Luân",
+     "subject": "fix(web): the visit window reads the campus time through lib/format",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Nguyễn Xuân Lộc",
+     "subject": "feat(mnt): room residents follow inspection repairs; Staff see only their own requests",
+     "areas": [
+      "backend",
+      "mobile",
+      "tools",
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Võ Minh Luân",
+     "subject": "docs: bring back the Family Day time helper",
+     "areas": [
+      "docs",
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Nguyễn Xuân Lộc",
+     "subject": " sửa dashborad , phòng và giường , và các coponent chung",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Võ Minh Luân",
+     "subject": "feat(web): Family Days show what matters at each stage of the day",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Nguyễn Xuân Lộc",
+     "subject": "feat(web): the out-of-shift confirmation holds for the sign-in",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "test(web): the wizard spec waits for each step to change before saving the next one",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "chore(web): drop the old permission label (split into refunds and late check-ins)",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(bil): the refund-account retention runs under the job lock (D1)",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(auth): personal data under Decree 13/2023: privacy notice consent, export, erasure requests, refund account retention (W3-D3)",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix: four-digit birth years, kept semester and birth date on edit, Term dashboard residents and open requests (BE-3RD-19, 20, 13, 17)",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(mnt): inspection schedule states, closed requests, auto-close; lock Family Day on register",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(req): temporary Bed really moves the student; room change refuses the same Room",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(asg): shared damage charged once, one utility formula, Block-less waitlist, late check-ins follow moves",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(bil): custom refund rules apply, refund VietQR, claim view explains rejections",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "docs(contract): wave 3 business endpoints (refund rules, refund QR, privacy, claim view, temporary Bed)",
+     "areas": [
+      "tools"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "test(web): Playwright end-to-end specs against a local stack: apply → claim → confirm, Term wizard (Q4)",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(web): Stop text in the shared file",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(web): the assistant writes its answer as it streams in and can be stopped; /chat when the server has no stream (D6, G4)",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(web): refund VietQR in the mark-paid dialog (D4, G3)",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(web): privacy notice at verification, My data (download, erasure request), Managers' erasure queue (D3, G2)",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(web): Admin › System › System health (D2, G1)",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "test(ntf): the outbox test runs one pass without the job lock, so a scheduled run cannot skip it",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Võ Minh Luân",
+     "subject": "fix(web): shift chips stay inside their day cell on Work schedule",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Võ Minh Luân",
+     "subject": "featBE(auth): staff shifts cannot overlap and the days already past keep theirs",
+     "areas": [
+      "backend",
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "test: StaticRegressionIT runs jobs through the advisory lock mock",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "chore(mobile): ignore the Android build output",
+     "areas": [
+      "mobile"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Võ Minh Luân",
+     "subject": "featBE(auth): reassigning work says who can take it",
+     "areas": [
+      "backend",
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Võ Minh Luân",
+     "subject": "feat(web): shifts are edited in one place, Work schedule, with week and default views",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Võ Minh Luân",
+     "subject": "fix(web): the application status filter names its default choice in the user's language",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Nguyễn Xuân Lộc",
+     "subject": "feat(web): Staff Today as one work queue with filter tiles, today's timeline and the Block's floors",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Nguyễn Xuân Lộc",
+     "subject": "feat(mnt): inspection requests go to the inspector; Staff only take requests for themselves",
+     "areas": [
+      "backend",
+      "tools",
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Nguyễn Xuân Lộc",
+     "subject": "feat(web): Rooms and beds as a room table beside a large room profile",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Nguyễn Xuân Lộc",
+     "subject": "feat(web): Staff page descriptions move into the title's help tooltip",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(web): limits from the API on the payment, check-in inventory and stay steps (WEB-STU-09, 27, 07; G3 rejection)",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "perf(web): Vietnamese screen texts split per portal and loaded with it (WEB-ADM-32)",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "docs(mobile): README endpoints (no Room Class change), privacy, streaming assistant, offline My Room, API per build mode, release signing (MOB-10, MOB-13, N4)",
+     "areas": [
+      "mobile"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "docs(ops): runbook steps after the defense and wave 3 settings",
+     "areas": [
+      "infra"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(ops): scheduled jobs take a Postgres advisory lock and record their runs; Admin system health",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(ops): sign-in and assistant limits kept in the database",
+     "areas": [
+      "backend",
+      "tools"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(mobile): the assistant writes its answer as it streams in (SSE) and can be stopped; /chat when the server has no stream (D6, N3)",
+     "areas": [
+      "mobile"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(web): accessibility of shared components (WEB-ADM-30)",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(web): check photo type and size before upload (WEB-STU-20)",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(mobile): privacy notice accepted on the verification form, My data with download and erasure request (D3, N3)",
+     "areas": [
+      "mobile"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(web): admin cleanup (WEB-ADM-10, 12, 14, 20, 26)",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(mobile): My Room and the check-in pass work offline at the desk, marked with the time of the copy (MOB-22, N1)",
+     "areas": [
+      "mobile"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(web): back-office cleanup (WEB-OPS-32, 34, 36, 37, 38, 39)",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(mobile): pause payment polling in the background, rejection reason with new deadline and rejections left, push language follows the phone (MOB-23, D4, MOB-19)",
+     "areas": [
+      "mobile"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(auth): sign-in lock after password, device rebinding, sandboxed files, prod default profile, docs off",
+     "areas": [
+      "backend",
+      "infra"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(auth): default deny for student tokens; permissions on maintenance, room-change and swap queues",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(ntf): notification listeners run after commit; forfeit waits, duplicate termination is quiet",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(web): one tested meter-reading parser for every meter input (WEB-OPS-17, WEB-OPS-14, WEB-OPS-13)",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(web): student cleanup (WEB-STU-08, 12, 13, 15, 17, 19, 25, 26, 30, 31, 33)",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "chore(mobile): flutter analyze clean, unused widgets removed (MOB-26, MOB-27)",
+     "areas": [
+      "mobile"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(mobile): Staff sign-in ends its session, Google account cleared on sign-out, verification refreshed on resume and push, requests?kind=room-changes link (MOB-12, MOB-21, MOB-32, MOB-16)",
+     "areas": [
+      "mobile"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(mobile): Room Class without price not selectable, refund and swap-board load errors, registration top bar, mounted checks (MOB-31, MOB-33, MOB-34, MOB-35)",
+     "areas": [
+      "mobile"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(mobile): check-in inventory refuses unreadable readings, saves before a photo inside error handling, labels in Vietnamese, shows load errors (MOB-29, MOB-14, MOB-28, MOB-33)",
+     "areas": [
+      "mobile"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(mobile): FLAG_SECURE while the door code shows; door code and late check-in say when they fail; extension limit from stay.maxTerms; meter readings with a decimal comma (MOB-17, MOB-18, MOB-30, MOB-29)",
+     "areas": [
+      "mobile"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(mobile): release signing from key.properties, versionCode per build, production URL for release builds only; a vanished picked file is an ApiException (MOB-13, N4, MOB-15)",
+     "areas": [
+      "mobile"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(mobile): token in flutter_secure_storage with a one-time move from prefs; session, 401 and sign-out tests (MOB-11, MOB-20)",
+     "areas": [
+      "mobile"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "ci: mobile checks, gitleaks secret scan, backend PRs for infra/prod (REPO-16)",
+     "areas": [
+      ".github",
+      ".gitleaks.toml"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(web): sign out on 401 downloads, refresh the board, Family Day places and assistant turns (WEB-STU-14, WEB-ADM-15, WEB-STU-35, 36, 37)",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "test(web): every in-app link matches a route of router.jsx (WEB-ADM-19)",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(web): texts that stayed in English or showed raw values (WEB-STU-16, 28, 29, 34, WEB-ADM-28, 31)",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "chore: untrack the ignored Postman workspace file, drop personal paths (REPO-14)",
+     "areas": [
+      ".postman",
+      "CLAUDE.md",
+      "infra"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "test: load tests for the assignment run (6,200 Applications) and 37 payment confirmations",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "test: Wave 3 QA gaps: demo tools off, renewed check-out, refund approver, assistant prompt",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "test(asg): engine keeps genders and Blocks apart (BE-ASG-24)",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(web): confirm one-tap actions and stop double sends (WEB-STU-10, 11, 32, WEB-ADM-27, WEB-OPS-40)",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(web): counts, labels and paging that told the wrong story (WEB-OPS-30, 31, 33, 35, WEB-ADM-13, 29)",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(web): remove client calls and exports with no caller (WEB-OPS-15, WEB-OPS-41, WEB-ADM-16, WEB-ADM-17)",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(web): drop 641 unused Vietnamese entries, 6 stale plural forms and BOMs (WEB-OPS-16, WEB-STU-18)",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Nguyễn Xuân Lộc",
+     "subject": "feat(staff-ui): door codes priority tabs and aligned table, plus pending staff UI work",
+     "areas": [
+      "backend",
+      "build",
+      "docs",
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Võ Minh Luân",
+     "subject": "featBE(web): Maintenance holds the overdue requests and assigns only the request's Block staff",
+     "areas": [
+      "backend",
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "docs(contract): wave 3 security changes: student URL rule, health endpoint, device and sign-in answers",
+     "areas": [
+      "tools"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(web): sign-in photo as a 1920 px JPEG, 4.3 MB to 0.4 MB (REPO-12)",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(web): strict Content-Security-Policy and HSTS (S3)",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-25",
+     "author": "Nguyễn Xuân Lộc",
+     "subject": "feat(web): redesign shared Pagination and page-size dropdown",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-24",
+     "author": "Võ Minh Luân",
+     "subject": "fixBE(rpt): the Manager overview counts overdue requests of the chosen term",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-11-24",
+     "author": "Võ Minh Luân",
+     "subject": "feat(web): Manager forms open in the middle and filters show their whole text",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-24",
+     "author": "Lê Thành Minh Trung",
+     "subject": "docs: formulas, business rule matrix, traceability, exception scenarios, system tests, AI and personal data sections",
+     "areas": [
+      "docs",
+      "tools"
+     ]
+    },
+    {
+     "date": "2026-11-24",
+     "author": "Võ Minh Luân",
+     "subject": "feat(web): Manager pages drop the term trail and their subtitles",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-24",
+     "author": "Lê Thành Minh Trung",
+     "subject": "docs: diagrams to UML notation, captions and lists of figures/tables, internal references removed (mentor handbook)",
+     "areas": [
+      "docs",
+      "tools"
+     ]
+    },
+    {
+     "date": "2026-11-24",
+     "author": "Võ Minh Luân",
+     "subject": "fix(web): the Family Day desk says why its camera does not open",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-24",
+     "author": "Võ Minh Luân",
+     "subject": "feat(web): the Manager overview fits one screen with a chart per question",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-24",
+     "author": "Lê Thành Minh Trung",
+     "subject": "docs: record of the decisions made while rebuilding the documents",
+     "areas": [
+      "tools"
+     ]
+    },
+    {
+     "date": "2026-11-24",
+     "author": "Lê Thành Minh Trung",
+     "subject": "docs: final review fixes (template base, all test ids, unverified BM04 results, CI wording)",
+     "areas": [
+      "docs",
+      "tools"
+     ]
+    },
+    {
+     "date": "2026-11-24",
+     "author": "Lê Thành Minh Trung",
+     "subject": "docs: consistency check, checklist, Reports 2–5 rebuilt with their Defense 1.1 rows",
+     "areas": [
+      "docs",
+      "tools"
+     ]
+    },
+    {
+     "date": "2026-11-24",
+     "author": "Lê Thành Minh Trung",
+     "subject": "docs: Review 2 forms filled from the code; topic form checked",
+     "areas": [
+      "docs",
+      "tools"
+     ]
+    },
+    {
+     "date": "2026-11-24",
+     "author": "Lê Thành Minh Trung",
+     "subject": "docs: Report 7 (final report)",
+     "areas": [
+      "docs",
+      "tools"
+     ]
+    },
+    {
+     "date": "2026-11-23",
+     "author": "Lê Thành Minh Trung",
+     "subject": "docs: Report 6 (user guides)",
+     "areas": [
+      "docs",
+      "tools"
+     ]
+    },
+    {
+     "date": "2026-11-23",
+     "author": "Lê Thành Minh Trung",
+     "subject": "docs: Report 5 and the test workbooks from the test suites",
+     "areas": [
+      "backend",
+      "docs",
+      "tools"
+     ]
+    },
+    {
+     "date": "2026-11-23",
+     "author": "Lê Thành Minh Trung",
+     "subject": "docs: Report 4 (SDD) rebuilt from the code",
+     "areas": [
+      "docs",
+      "tools"
+     ]
+    },
+    {
+     "date": "2026-11-23",
+     "author": "Lê Thành Minh Trung",
+     "subject": "docs: Report 3 (SRS) rebuilt from the code",
+     "areas": [
+      "docs",
+      "tools"
+     ]
+    },
+    {
+     "date": "2026-11-23",
+     "author": "Lê Thành Minh Trung",
+     "subject": "docs: Report 2, project tracking, weekly report and schedule from the history",
+     "areas": [
+      "docs",
+      "tools"
+     ]
+    },
+    {
+     "date": "2026-11-23",
+     "author": "Lê Thành Minh Trung",
+     "subject": "docs: Report 1 rebuilt from the code",
+     "areas": [
+      "docs",
+      "tools"
+     ]
+    },
+    {
+     "date": "2026-11-23",
+     "author": "Lê Thành Minh Trung",
+     "subject": "docs: research note — HCM campus not served by OCD; OCD booking steps left out",
+     "areas": [
+      "tools"
+     ]
+    },
+    {
+     "date": "2026-11-23",
+     "author": "Lê Thành Minh Trung",
+     "subject": "docs: Report 1 §3 source notes — dormitory comparison checked at the sources",
+     "areas": [
+      "tools"
+     ]
+    },
+    {
+     "date": "2026-11-23",
+     "author": "Lê Thành Minh Trung",
+     "subject": "docs: complete diagram set from the code, one folder per diagram type",
+     "areas": [
+      "docs",
+      "tools"
+     ]
+    },
+    {
+     "date": "2026-11-23",
+     "author": "Lê Thành Minh Trung",
+     "subject": "docs: drawn diagrams (21 sequences, 8 swimlane activities, context, architecture), class and package diagrams from the code",
+     "areas": [
+      "tools"
+     ]
+    },
+    {
+     "date": "2026-11-23",
+     "author": "Lê Thành Minh Trung",
+     "subject": "docs: diagrams — rows start at their INSERT, listener events named, use cases, screen flows and packages from the code",
+     "areas": [
+      "tools"
+     ]
+    },
+    {
+     "date": "2026-11-23",
+     "author": "Lê Thành Minh Trung",
+     "subject": "docs: state machines read from the code, parser fixes",
+     "areas": [
+      "tools"
+     ]
+    },
+    {
+     "date": "2026-11-23",
+     "author": "Trần Võ Quang Duy",
+     "subject": "feat(web): Student Home around the board, My room by tabs, block staff to assign",
+     "areas": [
+      "backend",
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-23",
+     "author": "Lê Thành Minh Trung",
+     "subject": "docs: data — test results and facts",
+     "areas": [
+      "tools"
+     ]
+    },
+    {
+     "date": "2026-11-23",
+     "author": "Lê Thành Minh Trung",
+     "subject": "docs: tools/docs — generators that read the code, and the Word/Excel pipeline",
+     "areas": [
+      ".gitignore",
+      "tools"
+     ]
+    },
+    {
      "date": "2026-11-23",
      "author": "Lê Thành Minh Trung",
      "subject": "fix: final review of wave 2 — released inspections, pre-deploy backups",
@@ -3577,9 +4942,3653 @@
      ]
     }
    ]
+  },
+  {
+   "week": 13,
+   "commits": [
+    {
+     "date": "2026-12-06",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(mnt): only a resident may reopen a Maintenance Request; drop stale extension wording",
+     "areas": [
+      "backend",
+      "web"
+     ]
+    },
+    {
+     "date": "2026-12-06",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(asg): My Room tells a checked-out student they left the Bed",
+     "areas": [
+      "backend",
+      "mobile",
+      "tools",
+      "web"
+     ]
+    },
+    {
+     "date": "2026-12-06",
+     "author": "Lê Thành Minh Trung",
+     "subject": "test(ntf): no scheduled dispatch races TC-NTF-048",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-12-06",
+     "author": "Lê Thành Minh Trung",
+     "subject": "build(test): seed the test database once per JVM and run integration tests in three JVMs",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-12-06",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(asg): leavers keep their Term after check-out; self check-out wording; faster debtors list",
+     "areas": [
+      "backend",
+      "mobile",
+      "tools",
+      "web"
+     ]
+    },
+    {
+     "date": "2026-12-06",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(checkout): keep cards alive on scroll; desk compares the right readings",
+     "areas": [
+      "backend",
+      "mobile",
+      "tools",
+      "web"
+     ]
+    },
+    {
+     "date": "2026-12-06",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(web): the Managers' debt card has its own 'Could not end the next-term stay' text",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-12-06",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(web): one Vietnamese text for 'Could not end the stay'",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-12-06",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(asg,bil,web,mobile): ending a stay for debt refunds a paid fee and waits for claims",
+     "areas": [
+      "backend",
+      "mobile",
+      "web"
+     ]
+    },
+    {
+     "date": "2026-12-06",
+     "author": "Lê Thành Minh Trung",
+     "subject": "docs(ast): the assistant knows that debt blocks requests and the pay-by date",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-12-06",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(asg,ntf,web): Managers see, remind and may release next-Term debtors",
+     "areas": [
+      "backend",
+      "tools",
+      "web"
+     ]
+    },
+    {
+     "date": "2026-12-06",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(app,req): debt always blocks Applications, room changes and swaps",
+     "areas": [
+      "backend",
+      "docs",
+      "web"
+     ]
+    },
+    {
+     "date": "2026-12-06",
+     "author": "Lê Thành Minh Trung",
+     "subject": "docs: plan for debt (R10)",
+     "areas": [
+      "docs"
+     ]
+    },
+    {
+     "date": "2026-12-06",
+     "author": "Lê Thành Minh Trung",
+     "subject": "docs(contract): late check-in requests are refused once their last day passed",
+     "areas": [
+      "tools"
+     ]
+    },
+    {
+     "date": "2026-12-06",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(asg): a late check-in shows the rule's day and is refused once it passed",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-12-06",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(asg,web,mobile): an approved late check-in runs to the check-in end plus the allowed days",
+     "areas": [
+      "backend",
+      "docs",
+      "mobile",
+      "tools",
+      "web"
+     ]
+    },
+    {
+     "date": "2026-12-06",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(asg,mnt,inv): charge damage to who made it, once, from the newest record",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-12-06",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(mnt,asg,web): a repair is charged only when the student damaged the item",
+     "areas": [
+      "backend",
+      "web"
+     ]
+    },
+    {
+     "date": "2026-12-06",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(asg,web): a major difference gets its Room visit date by itself",
+     "areas": [
+      "backend",
+      "web"
+     ]
+    },
+    {
+     "date": "2026-12-06",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(asg,bil): a verified check-in report charges the earlier occupants",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-12-06",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(asg): shared damage is split among everyone who held a Bed in the Room that Term",
+     "areas": [
+      "backend",
+      "docs"
+     ]
+    },
+    {
+     "date": "2026-12-06",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(asg,bil): movers after review: terminated students, cancelled moves, corrections, both Rooms, turnover",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-12-06",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(web,mobile): movers check out of their old Room",
+     "areas": [
+      "backend",
+      "mobile",
+      "tools",
+      "web"
+     ]
+    },
+    {
+     "date": "2026-12-06",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(asg): a mover who did not check out leaves the old Room at the deadline",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-12-06",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(asg,bil): movers check out of the old Room, damage only",
+     "areas": [
+      "backend",
+      "docs"
+     ]
+    },
+    {
+     "date": "2026-12-06",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(asg,bil): verifying a check-out without a reading corrects the furniture only",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-12-06",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(asg): the Room record takes its time from app_now()",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-12-06",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(asg): Room record asks for one Block, stays inside each report's window and keeps Staff's notes",
+     "areas": [
+      "backend",
+      "web"
+     ]
+    },
+    {
+     "date": "2026-12-06",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(web,mobile): flagged check-out reports and Staff's verification",
+     "areas": [
+      "backend",
+      "mobile",
+      "web"
+     ]
+    },
+    {
+     "date": "2026-12-06",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(asg,bil): Staff's verification and Room record correct the settlement by difference",
+     "areas": [
+      "backend",
+      "docs"
+     ]
+    },
+    {
+     "date": "2026-12-06",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(asg): Staff flag a check-out report",
+     "areas": [
+      "backend",
+      "docs"
+     ]
+    },
+    {
+     "date": "2026-12-06",
+     "author": "Nguyễn Xuân Lộc",
+     "subject": "fix(asg,demo): late check-in back to the fixed limit; remove demo stage D",
+     "areas": [
+      "backend",
+      "web"
+     ]
+    },
+    {
+     "date": "2026-12-06",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(asg): no-check-out tables take their time from app_now()",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-12-06",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(bil): a later close settles a stay ended in a month already closed",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-12-06",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(bil): the close settles a student who did not check out",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-12-06",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(asg): a student who did not check out leaves at the deadline",
+     "areas": [
+      "backend",
+      "docs"
+     ]
+    },
+    {
+     "date": "2026-12-06",
+     "author": "Lê Thành Minh Trung",
+     "subject": "test(web): the desk e2e presses the renamed check-out button",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-12-06",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(asg): self check-out window, next-Term holders and Staff's furniture record",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-12-06",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(web,mobile): check-out by the student alone",
+     "areas": [
+      "backend",
+      "mobile",
+      "web"
+     ]
+    },
+    {
+     "date": "2026-12-06",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(bil): a check-out refund is paid from its release day",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-12-06",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(asg): the student's check-out declaration checks them out",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-12-06",
+     "author": "Lê Thành Minh Trung",
+     "subject": "docs: plan for the self-service check-out submit",
+     "areas": [
+      "docs"
+     ]
+    },
+    {
+     "date": "2026-12-06",
+     "author": "Trần Võ Quang Duy",
+     "subject": "feat(asg): check-out by meter photos, settled when Staff confirm",
+     "areas": [
+      "backend",
+      "mobile",
+      "web"
+     ]
+    },
+    {
+     "date": "2026-12-06",
+     "author": "Lê Thành Minh Trung",
+     "subject": "test(bil): the check-out allowance test follows the time split",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-12-06",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(bil): a check-out settles every stay of the leaver in the Room",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-12-06",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(bil): check-out utility share split by time like the monthly close",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-12-06",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(bil): free utility allowance follows the days lived over more than a month",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-12-06",
+     "author": "Lê Thành Minh Trung",
+     "subject": "docs: plan for the check-out utility split fix",
+     "areas": [
+      "docs"
+     ]
+    },
+    {
+     "date": "2026-12-06",
+     "author": "Lê Thành Minh Trung",
+     "subject": "docs: self-service check-out, damage and debt design",
+     "areas": [
+      "docs"
+     ]
+    },
+    {
+     "date": "2026-12-06",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(asg): demo room change of S12 goes to a Bed of the kind asked for",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-12-06",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(asg): demo moves end the old next-Term Allocation as the app does",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-12-06",
+     "author": "Trần Võ Quang Duy",
+     "subject": "feat(asg): check-out by meter photos, settled when Staff confirm",
+     "areas": [
+      "backend",
+      "mobile",
+      "web"
+     ]
+    },
+    {
+     "date": "2026-12-06",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(web): one Vietnamese text for \"Room changes and swaps\"",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-12-06",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(asg): a moved next-Term Allocation shows why it ended",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-12-05",
+     "author": "Lê Thành Minh Trung",
+     "subject": "chore(web): drop what operational moves and stay requests left behind",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-12-05",
+     "author": "Lê Thành Minh Trung",
+     "subject": "refactor(req): one room change or swap per term, no swap board",
+     "areas": [
+      "backend",
+      "mobile",
+      "postman",
+      "tools",
+      "web"
+     ]
+    },
+    {
+     "date": "2026-12-05",
+     "author": "Lê Thành Minh Trung",
+     "subject": "test(mobile): no extension button and no stay length in the screen tests",
+     "areas": [
+      "mobile"
+     ]
+    },
+    {
+     "date": "2026-12-05",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(rpt): term dashboard no longer reads the dropped stay requests",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-12-05",
+     "author": "Lê Thành Minh Trung",
+     "subject": "refactor(asg): no extension, no end of stay, no stay length",
+     "areas": [
+      "backend",
+      "mobile",
+      "postman",
+      "tools",
+      "web"
+     ]
+    },
+    {
+     "date": "2026-12-05",
+     "author": "Lê Thành Minh Trung",
+     "subject": "refactor(asg): Staff and Managers no longer move residents",
+     "areas": [
+      "backend",
+      "postman",
+      "tools",
+      "web"
+     ]
+    },
+    {
+     "date": "2026-12-05",
+     "author": "Lê Thành Minh Trung",
+     "subject": "refactor(cfg): every Term uses every Room",
+     "areas": [
+      "backend",
+      "docs",
+      "postman",
+      "tools",
+      "web"
+     ]
+    },
+    {
+     "date": "2026-12-05",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(asg): demo B and C show the floor-9 resident released at M3",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-12-05",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(asg): demo stages leave nothing for the jobs right after a reset",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-12-05",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(app): registration close ends the round; runs wait for settled Applications; students cancel only while open",
+     "areas": [
+      "backend",
+      "docs",
+      "mobile",
+      "tools",
+      "web"
+     ]
+    },
+    {
+     "date": "2026-12-05",
+     "author": "Lê Thành Minh Trung",
+     "subject": "test(demo): the demo route has 17 steps",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-12-05",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(demo): demo stages follow the two rounds",
+     "areas": [
+      "backend",
+      "mobile",
+      "web"
+     ]
+    },
+    {
+     "date": "2026-12-05",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(mobile): Not-placed students choose Round 2 or a refund",
+     "areas": [
+      "mobile",
+      "web"
+     ]
+    },
+    {
+     "date": "2026-12-05",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(web): Manager screens speak of Not placed, not the waitlist",
+     "areas": [
+      "backend",
+      "web"
+     ]
+    },
+    {
+     "date": "2026-12-05",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(web): Not-placed students choose Round 2 or a refund",
+     "areas": [
+      "backend",
+      "web"
+     ]
+    },
+    {
+     "date": "2026-12-05",
+     "author": "Lê Thành Minh Trung",
+     "subject": "docs: plan for two-round PR 4 (screens and demo)",
+     "areas": [
+      "docs"
+     ]
+    },
+    {
+     "date": "2026-12-05",
+     "author": "Lê Thành Minh Trung",
+     "subject": "test(sec): the role sweep knows the student's Round-2 choice route",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-12-05",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat: two-round jobs — Not-placed deadline, reminders, Managers' warning",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-12-05",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(app): Not-placed students choose Round 2 or a refund",
+     "areas": [
+      "backend",
+      "tools"
+     ]
+    },
+    {
+     "date": "2026-12-05",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(app): Round-2 registration for new students",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-12-05",
+     "author": "Lê Thành Minh Trung",
+     "subject": "docs: plan for two-round PR 3 (student choice, Round-2 registration, jobs)",
+     "areas": [
+      "docs"
+     ]
+    },
+    {
+     "date": "2026-12-05",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(web): run and publish assignment rounds",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-12-05",
+     "author": "Lê Thành Minh Trung",
+     "subject": "refactor(asg): retire Round-2 offers at commit; tests use the two rounds",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-12-05",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(asg): publish a round — Balances, Not placed, Round-2 refunds",
+     "areas": [
+      "backend",
+      "tools"
+     ]
+    },
+    {
+     "date": "2026-12-05",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(asg): runs by round; a commit holds its Beds until publication",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-12-05",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(asg): Round 2 fills free Beds first, then empty Rooms",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-12-05",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(asg): Round 1 places full groups in empty Rooms only",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-12-05",
+     "author": "Lê Thành Minh Trung",
+     "subject": "docs: plan for two-round assignment part 2 (engine and publication)",
+     "areas": [
+      "docs"
+     ]
+    },
+    {
+     "date": "2026-12-04",
+     "author": "Lê Thành Minh Trung",
+     "subject": "test(web): term wizard e2e fills the Round 2 milestones; gitleaks allows their field names",
+     "areas": [
+      ".gitleaks.toml",
+      "web"
+     ]
+    },
+    {
+     "date": "2026-12-04",
+     "author": "Lê Thành Minh Trung",
+     "subject": "test(cfg): regression timeline carries the Round 2 milestones",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-12-04",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(web): Round-2 milestones in the Term form and journey",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-12-04",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(set): Round-2 milestones on the demo clock",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-12-04",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(set): Round-2 milestones in the Term timeline, wizard and Term summary",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-12-04",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(app): Round-2 milestones and the Not placed status (V177)",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-12-04",
+     "author": "Lê Thành Minh Trung",
+     "subject": "docs: plan for two-round assignment PR 1 (milestones and data)",
+     "areas": [
+      "docs"
+     ]
+    },
+    {
+     "date": "2026-12-04",
+     "author": "Lê Thành Minh Trung",
+     "subject": "docs: two-round assignment design (workflow 4 redesign)",
+     "areas": [
+      "docs"
+     ]
+    },
+    {
+     "date": "2026-12-04",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(asg): Balance minimum time to pay, Round 2 offer closed on rejection, Block commits serialized",
+     "areas": [
+      "backend",
+      "web"
+     ]
+    },
+    {
+     "date": "2026-12-04",
+     "author": "Nguyễn Xuân Lộc",
+     "subject": "test(mnt): a worn item in an inspection opens a repair too",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-12-04",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(web): payment claims page used a removed variable in the confirm dialog",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-12-04",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(bil): bank simulator switch for the demo",
+     "areas": [
+      "backend",
+      "mobile",
+      "web"
+     ]
+    },
+    {
+     "date": "2026-12-04",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(bil): payment workflow audit fixes",
+     "areas": [
+      "backend",
+      "web"
+     ]
+    },
+    {
+     "date": "2026-12-04",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(bil): bulk confirmation without a transfer receipt",
+     "areas": [
+      "backend",
+      "web"
+     ]
+    },
+    {
+     "date": "2026-12-04",
+     "author": "Lê Thành Minh Trung",
+     "subject": "docs: plan for the payments workflow audit",
+     "areas": [
+      "docs"
+     ]
+    },
+    {
+     "date": "2026-12-04",
+     "author": "Lê Thành Minh Trung",
+     "subject": "docs: workflow bug audit design",
+     "areas": [
+      "docs"
+     ]
+    },
+    {
+     "date": "2026-12-04",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(ntf): push messages sign their Google request with real time, not the demo clock",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-12-04",
+     "author": "Lê Thành Minh Trung",
+     "subject": "test(web): the Term wizard test follows the step marked as current",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-12-04",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(ops): a slow mail server no longer stops every request (virtual thread carriers)",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-12-04",
+     "author": "Lê Thành Minh Trung",
+     "subject": "test(web): the Term wizard test waits for the review; two Vietnamese texts",
+     "areas": [
+      ".github",
+      "web"
+     ]
+    },
+    {
+     "date": "2026-12-04",
+     "author": "Lê Thành Minh Trung",
+     "subject": "style(mobile): keep the repository's line width",
+     "areas": [
+      "mobile"
+     ]
+    },
+    {
+     "date": "2026-12-04",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix: faults found on production: health signed in to the mail server, Maintenance student notices, push message over buttons",
+     "areas": [
+      ".github",
+      "backend",
+      "mobile",
+      "web"
+     ]
+    },
+    {
+     "date": "2026-12-04",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(web): an empty Applications page says which Term has Applications to review",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-12-04",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(mobile): large text no longer cuts bar titles and the My Room tab",
+     "areas": [
+      "mobile"
+     ]
+    },
+    {
+     "date": "2026-12-04",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(mobile): screen readers name the notifications bell and the add-photo button",
+     "areas": [
+      "mobile"
+     ]
+    },
+    {
+     "date": "2026-12-04",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(mobile): screen readers name the notifications bell and the add-photo button",
+     "areas": [
+      "mobile"
+     ]
+    },
+    {
+     "date": "2026-12-04",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(web): the bulk decision reason has the API's limit",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-12-04",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(web): Vietnamese of the meter reading limits",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-12-04",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(web): API codes shown as words stay in the common back-office texts",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-12-04",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(web): sign in with the HttpOnly cookie; more end-to-end flows, run on pull requests",
+     "areas": [
+      ".github",
+      "web"
+     ]
+    },
+    {
+     "date": "2026-12-04",
+     "author": "Lê Thành Minh Trung",
+     "subject": "perf(web): Vietnamese texts per role, one floor call on the Staff home",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-12-04",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(mnt): an empty number of days of an inspection schedule is refused, not a server error",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-12-04",
+     "author": "Lê Thành Minh Trung",
+     "subject": "docs: test report of the final run",
+     "areas": [
+      "tools"
+     ]
+    },
+    {
+     "date": "2026-12-04",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(mnt): an empty number of days of an inspection schedule is refused, not a server error",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-12-04",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(req): the reason of a bulk decision fits where it is kept; more assignment and request rules under test",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-12-04",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(web): the bulk decision reason has the API's limit",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-12-04",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(req): the reason of a bulk decision fits where it is kept; more assignment and request rules under test",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-12-04",
+     "author": "Lê Thành Minh Trung",
+     "subject": "docs: report tables regenerated from the code",
+     "areas": [
+      "tools"
+     ]
+    },
+    {
+     "date": "2026-12-04",
+     "author": "Lê Thành Minh Trung",
+     "subject": "docs: meter limits (ADR-33), Postman collection and exceptions regenerated",
+     "areas": [
+      "docs",
+      "postman",
+      "tools"
+     ]
+    },
+    {
+     "date": "2026-12-04",
+     "author": "Lê Thành Minh Trung",
+     "subject": "test: chained endpoint fuzzing and the less travelled decision rules; meter readings have an upper limit",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-12-04",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(infra): daily backups can be copied to an Azure Blob container",
+     "areas": [
+      "infra"
+     ]
+    },
+    {
+     "date": "2026-12-04",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(mobile): check-out keeps a photo taken before Android ends the app, unclear meter readings and unsaved readings",
+     "areas": [
+      "mobile"
+     ]
+    },
+    {
+     "date": "2026-12-04",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix: lists with null items, a Term ending before it starts and mistyped meter readings are refused properly",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-12-04",
+     "author": "Lê Thành Minh Trung",
+     "subject": "ci: a deploy holds requests while the API restarts instead of failing them",
+     "areas": [
+      ".github",
+      "infra"
+     ]
+    },
+    {
+     "date": "2026-12-04",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(auth): a browser keeps ten sign-in cookies",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-12-04",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(inv): every floor of a Block in one answer",
+     "areas": [
+      "backend",
+      "tools"
+     ]
+    },
+    {
+     "date": "2026-12-04",
+     "author": "Lê Thành Minh Trung",
+     "subject": "refactor: split the five largest services by use case (no behaviour change)",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-12-04",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(auth): sessions in an HttpOnly cookie for the web (ADR-32)",
+     "areas": [
+      "backend",
+      "docs",
+      "tools"
+     ]
+    },
+    {
+     "date": "2026-12-04",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(mobile): a field with a new error scrolls into view",
+     "areas": [
+      "mobile"
+     ]
+    },
+    {
+     "date": "2026-12-04",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(ast): send the stream's headers on the request thread; two threads writing them broke an answer now and then",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-12-04",
+     "author": "Lê Thành Minh Trung",
+     "subject": "docs(r3): the rules of R1-R18 and the meter limits",
+     "areas": [
+      "tools"
+     ]
+    },
+    {
+     "date": "2026-12-04",
+     "author": "Lê Thành Minh Trung",
+     "subject": "docs: meter limits (ADR-33), Postman collection and exceptions regenerated",
+     "areas": [
+      "docs",
+      "postman",
+      "tools"
+     ]
+    },
+    {
+     "date": "2026-12-04",
+     "author": "Lê Thành Minh Trung",
+     "subject": "test: chained endpoint fuzzing and the less travelled decision rules; meter readings have an upper limit",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-12-04",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(infra): daily backups can be copied to an Azure Blob container",
+     "areas": [
+      "infra"
+     ]
+    },
+    {
+     "date": "2026-12-04",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(web): Vietnamese of the meter reading limits",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-12-04",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(mobile): check-out keeps a photo taken before Android ends the app, unclear meter readings and unsaved readings",
+     "areas": [
+      "mobile"
+     ]
+    },
+    {
+     "date": "2026-12-04",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix: lists with null items, a Term ending before it starts and mistyped meter readings are refused properly",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-12-04",
+     "author": "Lê Thành Minh Trung",
+     "subject": "ci: a deploy holds requests while the API restarts instead of failing them",
+     "areas": [
+      ".github",
+      "infra"
+     ]
+    },
+    {
+     "date": "2026-12-04",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(web): API codes shown as words stay in the common back-office texts",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-12-04",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(web): sign in with the HttpOnly cookie; more end-to-end flows, run on pull requests",
+     "areas": [
+      ".github",
+      "web"
+     ]
+    },
+    {
+     "date": "2026-12-04",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(auth): a browser keeps ten sign-in cookies",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-12-04",
+     "author": "Lê Thành Minh Trung",
+     "subject": "perf(web): Vietnamese texts per role, one floor call on the Staff home",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-12-04",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(inv): every floor of a Block in one answer",
+     "areas": [
+      "backend",
+      "tools"
+     ]
+    },
+    {
+     "date": "2026-12-04",
+     "author": "Lê Thành Minh Trung",
+     "subject": "refactor: split the five largest services by use case (no behaviour change)",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-12-04",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(auth): sessions in an HttpOnly cookie for the web (ADR-32)",
+     "areas": [
+      "backend",
+      "docs",
+      "tools"
+     ]
+    },
+    {
+     "date": "2026-12-04",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(mobile): a field with a new error scrolls into view",
+     "areas": [
+      "mobile"
+     ]
+    },
+    {
+     "date": "2026-12-04",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(ast): send the stream's headers on the request thread; two threads writing them broke an answer now and then",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-12-04",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(asg): next-Term fees can be issued after check-in opened, due 72 hours later (R1)",
+     "areas": [
+      "backend",
+      "docs",
+      "tools"
+     ]
+    },
+    {
+     "date": "2026-12-04",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(asg): milestone, money and Bed rules of the master plan (R1-R18)",
+     "areas": [
+      "backend",
+      "docs"
+     ]
+    },
+    {
+     "date": "2026-12-04",
+     "author": "Lê Thành Minh Trung",
+     "subject": "chore(ops): health check, managed database dump, Node 24",
+     "areas": [
+      ".github",
+      "infra"
+     ]
+    },
+    {
+     "date": "2026-12-04",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(web): stale forms, silent errors, paging and accessibility; end-to-end tests wait for the demo load",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-12-04",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(mobile): Vietnamese labels, unsaved-form guard, lost photo recovery and QR sharing",
+     "areas": [
+      "mobile",
+      "tools"
+     ]
+    },
+    {
+     "date": "2026-12-04",
+     "author": "Lê Thành Minh Trung",
+     "subject": "docs(postman): regenerate the collection from the current API",
+     "areas": [
+      "postman",
+      "tools"
+     ]
+    },
+    {
+     "date": "2026-12-03",
+     "author": "Nguyễn Xuân Lộc",
+     "subject": "feat(demo): load the check-in demo data when the clock passes its milestone",
+     "areas": [
+      "backend",
+      "docs"
+     ]
+    },
+    {
+     "date": "2026-12-03",
+     "author": "Nguyễn Xuân Lộc",
+     "subject": "feat(demo): follow the timeline from stage A with a demo crowd (ADR-37)",
+     "areas": [
+      "backend",
+      "docs"
+     ]
+    },
+    {
+     "date": "2026-12-03",
+     "author": "Nguyễn Xuân Lộc",
+     "subject": "fix(asg): close every check-in inventory by its deadline",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-12-03",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(web): the run steps keep every step visible in a narrow card",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-12-03",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(web): Assignment run review explains the issues and the way to Round 2",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-12-03",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(web): Vietnamese for two Send email recipient groups",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-12-03",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(mobile): end items stay at the end, no repeated status, one check-out story",
+     "areas": [
+      "mobile"
+     ]
+    },
+    {
+     "date": "2026-12-03",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(mobile): Home bar shows the given name and code; demo clock without the shift text",
+     "areas": [
+      "mobile"
+     ]
+    },
+    {
+     "date": "2026-12-03",
+     "author": "Lê Thành Minh Trung",
+     "subject": "build(mobile): Android Gradle Plugin 9.1.1, the minimum of Flutter 3.50",
+     "areas": [
+      "mobile"
+     ]
+    },
+    {
+     "date": "2026-12-03",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(mobile): review on a Galaxy A12: check-out wording, Home keeps its scroll, less repeated info",
+     "areas": [
+      "mobile"
+     ]
+    },
+    {
+     "date": "2026-12-03",
+     "author": "Nguyễn Xuân Lộc",
+     "subject": "feat(asg,mnt): replace from the store, item status follows requests, staff own their requests",
+     "areas": [
+      "backend",
+      "docs",
+      "tools",
+      "web"
+     ]
+    },
+    {
+     "date": "2026-12-03",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(plt): count the jobs' failures once, not again for every run of the week",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-12-03",
+     "author": "Nguyễn Xuân Lộc",
+     "subject": "fix(inv): furniture types page sorted lookups by a missing column",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-12-03",
+     "author": "Nguyễn Xuân Lộc",
+     "subject": "feat(mnt): maintenance form by category, check-in report codes, late check-in fixes",
+     "areas": [
+      "backend",
+      "docs",
+      "mobile",
+      "tools",
+      "web"
+     ]
+    },
+    {
+     "date": "2026-12-02",
+     "author": "Nguyễn Xuân Lộc",
+     "subject": "feat(mnt): configurable maintenance levels, inspection and check-in fixes",
+     "areas": [
+      "backend",
+      "docs",
+      "tools",
+      "web"
+     ]
+    },
+    {
+     "date": "2026-12-02",
+     "author": "Trần Võ Quang Duy",
+     "subject": "feat(web): student campus map in 3D",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-12-02",
+     "author": "Trần Võ Quang Duy",
+     "subject": "feat(inv): GET /campus/blocks for the student campus map",
+     "areas": [
+      "backend",
+      "tools"
+     ]
+    },
+    {
+     "date": "2026-12-01",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(ntf): on a demo server only the scenario accounts get emails",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-12-01",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(ntf): push messages go out two at a time",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-12-01",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(plt): scheduled jobs of one server run one at a time",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-12-01",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(web): one account menu on every band; lighter student header",
+     "areas": [
+      "DESIGN.md",
+      "web"
+     ]
+    },
+    {
+     "date": "2026-12-01",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(auth): a demo reset puts real accounts back to their first sign-in",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-12-01",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(web): Term dashboard follows the Term picked in the top bar",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-12-01",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(web): the top bar Block drives every Manager list; no second Block picker",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-12-01",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(web): one page title style, attribute filters as dropdowns, unused UI parts removed",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-12-01",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(web): dress rehearsal: one menu entry per job, API texts in Vietnamese",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-12-01",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(demo): demo Utility usage and invoices follow the free allowance",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-12-01",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(bil): usage under the free allowance costs exactly 0",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-12-01",
+     "author": "Lê Thành Minh Trung",
+     "subject": "docs: record the Utility free allowance decision (ADR-30)",
+     "areas": [
+      "docs"
+     ]
+    },
+    {
+     "date": "2026-12-01",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(mobile): show the free Utility allowance on the invoice breakdown",
+     "areas": [
+      "mobile"
+     ]
+    },
+    {
+     "date": "2026-12-01",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(web): show the free Utility allowance in settings, invoices and check-out",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-12-01",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(bil): check-out settlement deducts the prorated Utility allowance",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-12-01",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(bil): Utility Invoices show the free allowance and charged usage",
+     "areas": [
+      "backend",
+      "tools"
+     ]
+    },
+    {
+     "date": "2026-12-01",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(bil): net each resident's free Utility allowance in the monthly split",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-12-01",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(cfg): free electricity and water per person in the Utility policy",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-12-01",
+     "author": "Lê Thành Minh Trung",
+     "subject": "docs(mobile): Google sign-in against a local backend",
+     "areas": [
+      "mobile"
+     ]
+    },
+    {
+     "date": "2026-12-01",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(mobile): built-in Google client id so the sign-in button always shows",
+     "areas": [
+      "docs",
+      "mobile"
+     ]
+    },
+    {
+     "date": "2026-12-01",
+     "author": "Trần Võ Quang Duy",
+     "subject": "feat(mobile): Google sign-in like the web, for every developer's build",
+     "areas": [
+      "backend",
+      "mobile"
+     ]
+    },
+    {
+     "date": "2026-12-01",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(cfg): load a demo stage in the background with its progress, then clean the database up",
+     "areas": [
+      "backend",
+      "web"
+     ]
+    },
+    {
+     "date": "2026-12-01",
+     "author": "Lê Thành Minh Trung",
+     "subject": "test(cfg): two jumps to one milestone: the second is refused either way",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-12-01",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(req): an end of stay is approved when filed, also in the demo data",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-11-30",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(cfg): demo page minors left by the final review",
+     "areas": [
+      "backend",
+      "docs",
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-30",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(cfg): demo route reads every scenario account, only demo students, fresh RESET confirmation",
+     "areas": [
+      "backend",
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-30",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(web): Demo data in tabs; scenario accounts and stage loads inside the route",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-30",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(cfg): live states of the demo scenario accounts",
+     "areas": [
+      "backend",
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-30",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(web): group the demo scenarios by route step",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-30",
+     "author": "Lê Thành Minh Trung",
+     "subject": "docs: demo page tabs implementation plan",
+     "areas": [
+      "docs"
+     ]
+    },
+    {
+     "date": "2026-11-30",
+     "author": "Lê Thành Minh Trung",
+     "subject": "docs: demo page tabs and live scenario states design",
+     "areas": [
+      "docs"
+     ]
+    },
+    {
+     "date": "2026-11-30",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(rpt): remove the back-office search (GET /search and every SearchSource): hardly used, its top-bar place went to the system clock",
+     "areas": [
+      "backend",
+      "docs",
+      "postman",
+      "tools"
+     ]
+    },
+    {
+     "date": "2026-11-30",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(web): drop the back-office quick search; the system clock takes its place in the top bar",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-30",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(plt,web): demo page review: a RUNNING row left by a failed end no longer blocks the clock, a jump during a reset says so, reset waits for a running jump, a short jump still refreshes and shows its step",
+     "areas": [
+      "backend",
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-30",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(web,plt): demo page checked in the browser: Term N stays on the route after its check-out, a jump's results show on the last step it reached, timeline spacing, modal icon, compact chip on the student bar",
+     "areas": [
+      "backend",
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-30",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(plt): demo route and Term timeline on the demo clock status",
+     "areas": [
+      "backend",
+      "docs",
+      "tools"
+     ]
+    },
+    {
+     "date": "2026-11-30",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(plt): demo clock jumps run in the background with progress and a jump log",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-11-30",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(mobile): system clock chip on every screen of a demo server",
+     "areas": [
+      "mobile"
+     ]
+    },
+    {
+     "date": "2026-11-30",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(web): Demo data page with the Term timeline, demo route, live jump progress and jump log",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-30",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(web): system clock chip on every top bar of a demo server",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-30",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(plt): demo offset header whenever the demo tools are on; demo jump log table",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-11-30",
+     "author": "Lê Thành Minh Trung",
+     "subject": "docs: demo page redesign implementation plan",
+     "areas": [
+      "docs"
+     ]
+    },
+    {
+     "date": "2026-11-30",
+     "author": "Lê Thành Minh Trung",
+     "subject": "docs: demo page redesign design",
+     "areas": [
+      "docs"
+     ]
+    },
+    {
+     "date": "2026-11-30",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(plt): demo clock follow-ups: offset header on refused requests, Audit Log in real time, updated_at in demo time, Date instanceof across the switch",
+     "areas": [
+      "backend",
+      "docs",
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-30",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(plt): demo clock review: reset waits for a jump, catch-up waits for running jobs, sessions and job runs keep real time",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-11-30",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(bil): the scheduled refund-account retention runs in a transaction",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-11-30",
+     "author": "Lê Thành Minh Trung",
+     "subject": "docs: exception catalogue and a full-Term demo route",
+     "areas": [
+      "docs",
+      "tools"
+     ]
+    },
+    {
+     "date": "2026-11-30",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(mobile): the app follows the demo clock",
+     "areas": [
+      "mobile"
+     ]
+    },
+    {
+     "date": "2026-11-30",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(web): demo clock banner and milestone jumps on Demo data",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-30",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(web): the browser follows the demo clock",
+     "areas": [
+      "web"
+     ]
+    },
+    {
+     "date": "2026-11-30",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(bil): jobs catch up across days skipped by the demo clock",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-11-30",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(plt): jump the demo clock to a Term milestone and catch the jobs up",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-11-30",
+     "author": "Lê Thành Minh Trung",
+     "subject": "fix(plt): business timestamps come from the app clock, not the database",
+     "areas": [
+      "backend"
+     ]
+    },
+    {
+     "date": "2026-11-30",
+     "author": "Lê Thành Minh Trung",
+     "subject": "feat(plt): demo clock with an offset; sessions and security keep real time",
+     "areas": [
+      "backend"
+     ]
+    }
+   ]
+  },
+  {
+   "week": 14,
+   "commits": [
+    {
+     "date": "2026-12-07",
+     "author": "Lê Thành Minh Trung",
+     "subject": "docs: port-diff lists Drive lines a rebuild would lose",
+     "areas": [
+      "tools"
+     ]
+    },
+    {
+     "date": "2026-12-07",
+     "author": "Lê Thành Minh Trung",
+     "subject": "docs: Drive ids of the diagrams; diagrams hand-edited on Drive taken as the base",
+     "areas": [
+      "docs",
+      "tools"
+     ]
+    },
+    {
+     "date": "2026-12-07",
+     "author": "Lê Thành Minh Trung",
+     "subject": "docs: final submission implementation plan",
+     "areas": [
+      "docs"
+     ]
+    },
+    {
+     "date": "2026-12-07",
+     "author": "Lê Thành Minh Trung",
+     "subject": "docs: final submission design — port the Drive hand edits, images upright",
+     "areas": [
+      "docs"
+     ]
+    },
+    {
+     "date": "2026-12-07",
+     "author": "Lê Thành Minh Trung",
+     "subject": "docs: design of the final council submission",
+     "areas": [
+      "docs"
+     ]
+    },
+    {
+     "date": "2026-12-07",
+     "author": "Lê Thành Minh Trung",
+     "subject": "test: race tests for bed approvals, door-code confirms and Term publishing; assistant guide after check-out",
+     "areas": [
+      "backend"
+     ]
+    }
+   ]
   }
  ],
  "docChanges": [
+  {
+   "date": "2026-12-07",
+   "author": "Lê Thành Minh Trung",
+   "subject": "docs: Drive ids of the diagrams; diagrams hand-edited on Drive taken as the base",
+   "paths": [
+    "docs/Diagrams/01_Context/context.drawio",
+    "docs/Diagrams/01_Context/context.png",
+    "docs/Diagrams/02_Use_Case/usecase.drawio",
+    "docs/Diagrams/02_Use_Case/usecase.png",
+    "docs/Diagrams/03_Architecture/architecture.drawio",
+    "docs/Diagrams/03_Architecture/architecture.png",
+    "docs/Diagrams/04_Package/packages.drawio",
+    "docs/Diagrams/04_Package/packages.png",
+    "docs/Diagrams/05_ERD/erd-overview.drawio",
+    "docs/Diagrams/05_ERD/erd-overview.png",
+    "docs/Diagrams/05_ERD/physical-diagram.png",
+    "docs/Diagrams/09_Activity/act-01-registration-r.png",
+    "docs/Diagrams/09_Activity/act-01-registration.drawio",
+    "docs/Diagrams/09_Activity/act-01-registration.png",
+    "docs/Diagrams/09_Activity/act-02-term-opening.drawio",
+    "docs/Diagrams/09_Activity/act-02-term-opening.png",
+    "docs/Diagrams/09_Activity/act-03-term-transition-r.png",
+    "docs/Diagrams/09_Activity/act-03-term-transition.drawio",
+    "docs/Diagrams/09_Activity/act-03-term-transition.png",
+    "docs/Diagrams/09_Activity/act-04-maintenance-r.png",
+    "docs/Diagrams/09_Activity/act-04-maintenance.drawio",
+    "docs/Diagrams/09_Activity/act-04-maintenance.png",
+    "docs/Diagrams/09_Activity/act-05-utility-billing.drawio",
+    "docs/Diagrams/09_Activity/act-05-utility-billing.png",
+    "docs/Diagrams/09_Activity/act-06-check-in-out.drawio",
+    "docs/Diagrams/09_Activity/act-06-check-in-out.png",
+    "docs/Diagrams/09_Activity/act-07-family-day.drawio",
+    "docs/Diagrams/09_Activity/act-07-family-day.png",
+    "docs/Diagrams/09_Activity/act-08-staff-week.drawio",
+    "docs/Diagrams/09_Activity/act-08-staff-week.png",
+    "docs/Diagrams/09_Activity/act-checkin.drawio",
+    "docs/Diagrams/09_Activity/act-checkin.png",
+    "docs/Diagrams/09_Activity/act-family-day.drawio",
+    "docs/Diagrams/09_Activity/act-family-day.png",
+    "docs/Diagrams/09_Activity/act-maintenance.drawio",
+    "docs/Diagrams/09_Activity/act-maintenance.png",
+    "docs/Diagrams/09_Activity/act-registration.drawio",
+    "docs/Diagrams/09_Activity/act-registration.png",
+    "docs/Diagrams/09_Activity/act-staff-week.drawio",
+    "docs/Diagrams/09_Activity/act-staff-week.png",
+    "docs/Diagrams/09_Activity/act-term-opening.drawio",
+    "docs/Diagrams/09_Activity/act-term-opening.drawio.png",
+    "docs/Diagrams/09_Activity/act-term-transition.drawio",
+    "docs/Diagrams/09_Activity/act-term-transition.png",
+    "docs/Diagrams/09_Activity/act-utility.drawio",
+    "docs/Diagrams/09_Activity/act-utility.png",
+    "docs/Diagrams/11_Feature_Tree/feature-tree.drawio",
+    "docs/Diagrams/11_Feature_Tree/feature-tree.png"
+   ]
+  },
+  {
+   "date": "2026-12-07",
+   "author": "Lê Thành Minh Trung",
+   "subject": "docs: final submission implementation plan",
+   "paths": [
+    "docs/superpowers/plans/2026-12-07-final-submission.md",
+    "docs/superpowers/specs/2026-12-07-final-submission-design.md"
+   ]
+  },
+  {
+   "date": "2026-12-07",
+   "author": "Lê Thành Minh Trung",
+   "subject": "docs: final submission design — port the Drive hand edits, images upright",
+   "paths": [
+    "docs/superpowers/specs/2026-12-07-final-submission-design.md"
+   ]
+  },
+  {
+   "date": "2026-12-07",
+   "author": "Lê Thành Minh Trung",
+   "subject": "docs: design of the final council submission",
+   "paths": [
+    "docs/superpowers/specs/2026-12-07-final-submission-design.md"
+   ]
+  },
+  {
+   "date": "2026-12-07",
+   "author": "Lê Thành Minh Trung",
+   "subject": "test: race tests for bed approvals, door-code confirms and Term publishing; assistant guide after check-out",
+   "paths": [
+    "backend/src/main/resources/assistant/guide_en.md",
+    "backend/src/main/resources/assistant/guide_vi.md"
+   ]
+  },
+  {
+   "date": "2026-12-06",
+   "author": "Lê Thành Minh Trung",
+   "subject": "fix(asg): My Room tells a checked-out student they left the Bed",
+   "paths": [
+    "tools/postman/api-contract.md"
+   ]
+  },
+  {
+   "date": "2026-12-06",
+   "author": "Lê Thành Minh Trung",
+   "subject": "build(test): seed the test database once per JVM and run integration tests in three JVMs",
+   "paths": [
+    "backend/CLAUDE.md"
+   ]
+  },
+  {
+   "date": "2026-12-06",
+   "author": "Lê Thành Minh Trung",
+   "subject": "fix(asg): leavers keep their Term after check-out; self check-out wording; faster debtors list",
+   "paths": [
+    "tools/postman/api-contract.md"
+   ]
+  },
+  {
+   "date": "2026-12-06",
+   "author": "Lê Thành Minh Trung",
+   "subject": "fix(checkout): keep cards alive on scroll; desk compares the right readings",
+   "paths": [
+    "tools/postman/api-contract.md"
+   ]
+  },
+  {
+   "date": "2026-12-06",
+   "author": "Lê Thành Minh Trung",
+   "subject": "docs(ast): the assistant knows that debt blocks requests and the pay-by date",
+   "paths": [
+    "backend/src/main/resources/assistant/guide_en.md",
+    "backend/src/main/resources/assistant/guide_vi.md"
+   ]
+  },
+  {
+   "date": "2026-12-06",
+   "author": "Lê Thành Minh Trung",
+   "subject": "feat(asg,ntf,web): Managers see, remind and may release next-Term debtors",
+   "paths": [
+    "tools/postman/api-contract.md"
+   ]
+  },
+  {
+   "date": "2026-12-06",
+   "author": "Lê Thành Minh Trung",
+   "subject": "feat(app,req): debt always blocks Applications, room changes and swaps",
+   "paths": [
+    "docs/superpowers/plans/2026-12-06-debt.md"
+   ]
+  },
+  {
+   "date": "2026-12-06",
+   "author": "Lê Thành Minh Trung",
+   "subject": "docs: plan for debt (R10)",
+   "paths": [
+    "docs/superpowers/plans/2026-12-06-debt.md"
+   ]
+  },
+  {
+   "date": "2026-12-06",
+   "author": "Lê Thành Minh Trung",
+   "subject": "docs(contract): late check-in requests are refused once their last day passed",
+   "paths": [
+    "tools/postman/api-contract.md"
+   ]
+  },
+  {
+   "date": "2026-12-06",
+   "author": "Lê Thành Minh Trung",
+   "subject": "feat(asg,web,mobile): an approved late check-in runs to the check-in end plus the allowed days",
+   "paths": [
+    "backend/src/main/resources/assistant/guide_en.md",
+    "backend/src/main/resources/assistant/guide_vi.md",
+    "docs/superpowers/plans/2026-12-06-late-check-in.md",
+    "tools/postman/api-contract.md"
+   ]
+  },
+  {
+   "date": "2026-12-06",
+   "author": "Lê Thành Minh Trung",
+   "subject": "feat(asg): shared damage is split among everyone who held a Bed in the Room that Term",
+   "paths": [
+    "docs/superpowers/plans/2026-12-06-check-in-damage.md"
+   ]
+  },
+  {
+   "date": "2026-12-06",
+   "author": "Lê Thành Minh Trung",
+   "subject": "feat(web,mobile): movers check out of their old Room",
+   "paths": [
+    "backend/src/main/resources/assistant/guide_en.md",
+    "backend/src/main/resources/assistant/guide_vi.md",
+    "tools/postman/api-contract.md"
+   ]
+  },
+  {
+   "date": "2026-12-06",
+   "author": "Lê Thành Minh Trung",
+   "subject": "feat(asg,bil): movers check out of the old Room, damage only",
+   "paths": [
+    "docs/superpowers/plans/2026-12-06-mover-check-out.md"
+   ]
+  },
+  {
+   "date": "2026-12-06",
+   "author": "Lê Thành Minh Trung",
+   "subject": "feat(web,mobile): flagged check-out reports and Staff's verification",
+   "paths": [
+    "backend/src/main/resources/assistant/guide_en.md",
+    "backend/src/main/resources/assistant/guide_vi.md"
+   ]
+  },
+  {
+   "date": "2026-12-06",
+   "author": "Lê Thành Minh Trung",
+   "subject": "feat(asg,bil): Staff's verification and Room record correct the settlement by difference",
+   "paths": [
+    "docs/superpowers/plans/2026-12-06-check-out-verification.md"
+   ]
+  },
+  {
+   "date": "2026-12-06",
+   "author": "Lê Thành Minh Trung",
+   "subject": "feat(asg): Staff flag a check-out report",
+   "paths": [
+    "docs/superpowers/plans/2026-12-06-check-out-verification.md"
+   ]
+  },
+  {
+   "date": "2026-12-06",
+   "author": "Lê Thành Minh Trung",
+   "subject": "feat(asg): a student who did not check out leaves at the deadline",
+   "paths": [
+    "docs/superpowers/plans/2026-12-06-no-check-out.md"
+   ]
+  },
+  {
+   "date": "2026-12-06",
+   "author": "Lê Thành Minh Trung",
+   "subject": "feat(web,mobile): check-out by the student alone",
+   "paths": [
+    "backend/src/main/resources/assistant/guide_en.md",
+    "backend/src/main/resources/assistant/guide_vi.md"
+   ]
+  },
+  {
+   "date": "2026-12-06",
+   "author": "Lê Thành Minh Trung",
+   "subject": "docs: plan for the self-service check-out submit",
+   "paths": [
+    "docs/superpowers/plans/2026-12-06-self-check-out-submit.md"
+   ]
+  },
+  {
+   "date": "2026-12-06",
+   "author": "Lê Thành Minh Trung",
+   "subject": "docs: plan for the check-out utility split fix",
+   "paths": [
+    "docs/superpowers/plans/2026-12-06-checkout-utility-split.md"
+   ]
+  },
+  {
+   "date": "2026-12-06",
+   "author": "Lê Thành Minh Trung",
+   "subject": "docs: self-service check-out, damage and debt design",
+   "paths": [
+    "docs/superpowers/specs/2026-12-06-self-service-check-out-design.md"
+   ]
+  },
+  {
+   "date": "2026-12-05",
+   "author": "Lê Thành Minh Trung",
+   "subject": "refactor(req): one room change or swap per term, no swap board",
+   "paths": [
+    "backend/CLAUDE.md",
+    "backend/src/main/resources/assistant/guide_en.md",
+    "backend/src/main/resources/assistant/guide_vi.md",
+    "mobile/README.md",
+    "tools/postman/api-contract.md"
+   ]
+  },
+  {
+   "date": "2026-12-05",
+   "author": "Lê Thành Minh Trung",
+   "subject": "refactor(asg): no extension, no end of stay, no stay length",
+   "paths": [
+    "backend/CLAUDE.md",
+    "backend/src/main/resources/assistant/guide_en.md",
+    "backend/src/main/resources/assistant/guide_vi.md",
+    "mobile/README.md",
+    "tools/postman/api-contract.md"
+   ]
+  },
+  {
+   "date": "2026-12-05",
+   "author": "Lê Thành Minh Trung",
+   "subject": "refactor(asg): Staff and Managers no longer move residents",
+   "paths": [
+    "backend/CLAUDE.md",
+    "tools/postman/api-contract.md"
+   ]
+  },
+  {
+   "date": "2026-12-05",
+   "author": "Lê Thành Minh Trung",
+   "subject": "refactor(cfg): every Term uses every Room",
+   "paths": [
+    "backend/CLAUDE.md",
+    "docs/CHANGELOG.md",
+    "docs/superpowers/specs/2026-12-05-next-term-simplification-design.md",
+    "tools/postman/api-contract.md"
+   ]
+  },
+  {
+   "date": "2026-12-05",
+   "author": "Lê Thành Minh Trung",
+   "subject": "fix(app): registration close ends the round; runs wait for settled Applications; students cancel only while open",
+   "paths": [
+    "docs/superpowers/specs/2026-12-04-two-round-assignment-design.md",
+    "tools/postman/api-contract.md"
+   ]
+  },
+  {
+   "date": "2026-12-05",
+   "author": "Lê Thành Minh Trung",
+   "subject": "docs: plan for two-round PR 4 (screens and demo)",
+   "paths": [
+    "docs/superpowers/plans/2026-12-05-two-round-pr4-screens-demo.md"
+   ]
+  },
+  {
+   "date": "2026-12-05",
+   "author": "Lê Thành Minh Trung",
+   "subject": "feat(app): Not-placed students choose Round 2 or a refund",
+   "paths": [
+    "tools/postman/api-contract.md"
+   ]
+  },
+  {
+   "date": "2026-12-05",
+   "author": "Lê Thành Minh Trung",
+   "subject": "docs: plan for two-round PR 3 (student choice, Round-2 registration, jobs)",
+   "paths": [
+    "docs/superpowers/plans/2026-12-05-two-round-pr3-student-choice-jobs.md"
+   ]
+  },
+  {
+   "date": "2026-12-05",
+   "author": "Lê Thành Minh Trung",
+   "subject": "feat(asg): publish a round — Balances, Not placed, Round-2 refunds",
+   "paths": [
+    "tools/postman/api-contract.md"
+   ]
+  },
+  {
+   "date": "2026-12-05",
+   "author": "Lê Thành Minh Trung",
+   "subject": "docs: plan for two-round assignment part 2 (engine and publication)",
+   "paths": [
+    "docs/superpowers/plans/2026-12-05-two-round-pr2-engine-publication.md"
+   ]
+  },
+  {
+   "date": "2026-12-04",
+   "author": "Lê Thành Minh Trung",
+   "subject": "docs: plan for two-round assignment PR 1 (milestones and data)",
+   "paths": [
+    "docs/superpowers/plans/2026-12-04-two-round-pr1-milestones.md"
+   ]
+  },
+  {
+   "date": "2026-12-04",
+   "author": "Lê Thành Minh Trung",
+   "subject": "docs: two-round assignment design (workflow 4 redesign)",
+   "paths": [
+    "docs/superpowers/specs/2026-12-04-two-round-assignment-design.md"
+   ]
+  },
+  {
+   "date": "2026-12-04",
+   "author": "Lê Thành Minh Trung",
+   "subject": "docs: plan for the payments workflow audit",
+   "paths": [
+    "docs/superpowers/plans/2026-12-04-audit-w5-payments.md"
+   ]
+  },
+  {
+   "date": "2026-12-04",
+   "author": "Lê Thành Minh Trung",
+   "subject": "docs: workflow bug audit design",
+   "paths": [
+    "docs/superpowers/specs/2026-12-04-workflow-bug-audit-design.md"
+   ]
+  },
+  {
+   "date": "2026-12-04",
+   "author": "Lê Thành Minh Trung",
+   "subject": "docs: test report of the final run",
+   "paths": [
+    "tools/docs/src/_r3-brmatrix.md",
+    "tools/docs/src/_r5-cases.md",
+    "tools/docs/src/_r5-levels.md",
+    "tools/docs/src/_r5-results.md",
+    "tools/docs/src/_r5-scope.md",
+    "tools/docs/src/_r5-trace.md"
+   ]
+  },
+  {
+   "date": "2026-12-04",
+   "author": "Lê Thành Minh Trung",
+   "subject": "docs: report tables regenerated from the code",
+   "paths": [
+    "tools/docs/src/_r3-actors.md",
+    "tools/docs/src/_r3-authz.md",
+    "tools/docs/src/_r3-brmatrix.md",
+    "tools/docs/src/_r3-features.md",
+    "tools/docs/src/_r3-messages.md",
+    "tools/docs/src/_r3-nonscreen.md",
+    "tools/docs/src/_r3-permissions.md",
+    "tools/docs/src/_r3-screens.md",
+    "tools/docs/src/_r5-cases.md",
+    "tools/docs/src/_r5-coverage.md",
+    "tools/docs/src/_r5-exceptions.md",
+    "tools/docs/src/_r5-levels.md",
+    "tools/docs/src/_r5-results.md",
+    "tools/docs/src/_r5-scope.md",
+    "tools/docs/src/_r5-trace.md",
+    "tools/docs/src/_r5-units.md"
+   ]
+  },
+  {
+   "date": "2026-12-04",
+   "author": "Lê Thành Minh Trung",
+   "subject": "docs: meter limits (ADR-33), Postman collection and exceptions regenerated",
+   "paths": [
+    "docs/CHANGELOG.md",
+    "docs/demo/exceptions.md",
+    "tools/postman/api-contract.md"
+   ]
+  },
+  {
+   "date": "2026-12-04",
+   "author": "Lê Thành Minh Trung",
+   "subject": "feat(infra): daily backups can be copied to an Azure Blob container",
+   "paths": [
+    "infra/prod/README.md"
+   ]
+  },
+  {
+   "date": "2026-12-04",
+   "author": "Lê Thành Minh Trung",
+   "subject": "ci: a deploy holds requests while the API restarts instead of failing them",
+   "paths": [
+    "infra/prod/README.md"
+   ]
+  },
+  {
+   "date": "2026-12-04",
+   "author": "Lê Thành Minh Trung",
+   "subject": "feat(inv): every floor of a Block in one answer",
+   "paths": [
+    "tools/postman/api-contract.md"
+   ]
+  },
+  {
+   "date": "2026-12-04",
+   "author": "Lê Thành Minh Trung",
+   "subject": "feat(auth): sessions in an HttpOnly cookie for the web (ADR-32)",
+   "paths": [
+    "docs/CHANGELOG.md",
+    "tools/postman/api-contract.md"
+   ]
+  },
+  {
+   "date": "2026-12-04",
+   "author": "Lê Thành Minh Trung",
+   "subject": "docs(r3): the rules of R1-R18 and the meter limits",
+   "paths": [
+    "tools/docs/src/Report3.md",
+    "tools/docs/src/_r3-rules-r18.md"
+   ]
+  },
+  {
+   "date": "2026-12-04",
+   "author": "Lê Thành Minh Trung",
+   "subject": "docs: meter limits (ADR-33), Postman collection and exceptions regenerated",
+   "paths": [
+    "docs/CHANGELOG.md",
+    "docs/demo/exceptions.md",
+    "tools/postman/api-contract.md"
+   ]
+  },
+  {
+   "date": "2026-12-04",
+   "author": "Lê Thành Minh Trung",
+   "subject": "feat(infra): daily backups can be copied to an Azure Blob container",
+   "paths": [
+    "infra/prod/README.md"
+   ]
+  },
+  {
+   "date": "2026-12-04",
+   "author": "Lê Thành Minh Trung",
+   "subject": "ci: a deploy holds requests while the API restarts instead of failing them",
+   "paths": [
+    "infra/prod/README.md"
+   ]
+  },
+  {
+   "date": "2026-12-04",
+   "author": "Lê Thành Minh Trung",
+   "subject": "feat(inv): every floor of a Block in one answer",
+   "paths": [
+    "tools/postman/api-contract.md"
+   ]
+  },
+  {
+   "date": "2026-12-04",
+   "author": "Lê Thành Minh Trung",
+   "subject": "feat(auth): sessions in an HttpOnly cookie for the web (ADR-32)",
+   "paths": [
+    "docs/CHANGELOG.md",
+    "tools/postman/api-contract.md"
+   ]
+  },
+  {
+   "date": "2026-12-04",
+   "author": "Lê Thành Minh Trung",
+   "subject": "fix(asg): next-Term fees can be issued after check-in opened, due 72 hours later (R1)",
+   "paths": [
+    "docs/CHANGELOG.md",
+    "tools/postman/api-contract.md"
+   ]
+  },
+  {
+   "date": "2026-12-04",
+   "author": "Lê Thành Minh Trung",
+   "subject": "fix(asg): milestone, money and Bed rules of the master plan (R1-R18)",
+   "paths": [
+    "docs/CHANGELOG.md",
+    "docs/demo/exceptions.md"
+   ]
+  },
+  {
+   "date": "2026-12-04",
+   "author": "Lê Thành Minh Trung",
+   "subject": "chore(ops): health check, managed database dump, Node 24",
+   "paths": [
+    "infra/prod/README.md"
+   ]
+  },
+  {
+   "date": "2026-12-04",
+   "author": "Lê Thành Minh Trung",
+   "subject": "docs(postman): regenerate the collection from the current API",
+   "paths": [
+    "tools/postman/api-contract.md"
+   ]
+  },
+  {
+   "date": "2026-12-03",
+   "author": "Nguyễn Xuân Lộc",
+   "subject": "feat(demo): load the check-in demo data when the clock passes its milestone",
+   "paths": [
+    "docs/CHANGELOG.md",
+    "docs/demo/kich-ban-demo-4-phan.md"
+   ]
+  },
+  {
+   "date": "2026-12-03",
+   "author": "Nguyễn Xuân Lộc",
+   "subject": "feat(demo): follow the timeline from stage A with a demo crowd (ADR-37)",
+   "paths": [
+    "docs/CHANGELOG.md",
+    "docs/demo/kich-ban-demo-4-phan.md"
+   ]
+  },
+  {
+   "date": "2026-12-03",
+   "author": "Nguyễn Xuân Lộc",
+   "subject": "feat(asg,mnt): replace from the store, item status follows requests, staff own their requests",
+   "paths": [
+    "docs/CHANGELOG.md",
+    "tools/postman/api-contract.md"
+   ]
+  },
+  {
+   "date": "2026-12-03",
+   "author": "Nguyễn Xuân Lộc",
+   "subject": "feat(mnt): maintenance form by category, check-in report codes, late check-in fixes",
+   "paths": [
+    "docs/CHANGELOG.md",
+    "tools/postman/api-contract.md"
+   ]
+  },
+  {
+   "date": "2026-12-02",
+   "author": "Nguyễn Xuân Lộc",
+   "subject": "feat(mnt): configurable maintenance levels, inspection and check-in fixes",
+   "paths": [
+    "docs/CHANGELOG.md",
+    "tools/postman/api-contract.md"
+   ]
+  },
+  {
+   "date": "2026-12-02",
+   "author": "Trần Võ Quang Duy",
+   "subject": "feat(inv): GET /campus/blocks for the student campus map",
+   "paths": [
+    "tools/postman/api-contract.md"
+   ]
+  },
+  {
+   "date": "2026-12-01",
+   "author": "Lê Thành Minh Trung",
+   "subject": "fix(ntf): on a demo server only the scenario accounts get emails",
+   "paths": [
+    "backend/CLAUDE.md"
+   ]
+  },
+  {
+   "date": "2026-12-01",
+   "author": "Lê Thành Minh Trung",
+   "subject": "feat(web): one account menu on every band; lighter student header",
+   "paths": [
+    "DESIGN.md"
+   ]
+  },
+  {
+   "date": "2026-12-01",
+   "author": "Lê Thành Minh Trung",
+   "subject": "feat(auth): a demo reset puts real accounts back to their first sign-in",
+   "paths": [
+    "backend/CLAUDE.md"
+   ]
+  },
+  {
+   "date": "2026-12-01",
+   "author": "Lê Thành Minh Trung",
+   "subject": "docs: record the Utility free allowance decision (ADR-30)",
+   "paths": [
+    "docs/CHANGELOG.md"
+   ]
+  },
+  {
+   "date": "2026-12-01",
+   "author": "Lê Thành Minh Trung",
+   "subject": "feat(bil): Utility Invoices show the free allowance and charged usage",
+   "paths": [
+    "tools/postman/api-contract.md"
+   ]
+  },
+  {
+   "date": "2026-12-01",
+   "author": "Lê Thành Minh Trung",
+   "subject": "docs(mobile): Google sign-in against a local backend",
+   "paths": [
+    "mobile/README.md"
+   ]
+  },
+  {
+   "date": "2026-12-01",
+   "author": "Lê Thành Minh Trung",
+   "subject": "feat(mobile): built-in Google client id so the sign-in button always shows",
+   "paths": [
+    "docs/superpowers/plans/2026-12-01-mobile-google-sign-in.md",
+    "docs/superpowers/specs/2026-12-01-mobile-google-sign-in-design.md",
+    "mobile/README.md"
+   ]
+  },
+  {
+   "date": "2026-12-01",
+   "author": "Trần Võ Quang Duy",
+   "subject": "feat(mobile): Google sign-in like the web, for every developer's build",
+   "paths": [
+    "mobile/README.md"
+   ]
+  },
+  {
+   "date": "2026-12-01",
+   "author": "Lê Thành Minh Trung",
+   "subject": "feat(cfg): load a demo stage in the background with its progress, then clean the database up",
+   "paths": [
+    "backend/CLAUDE.md"
+   ]
+  },
+  {
+   "date": "2026-11-30",
+   "author": "Lê Thành Minh Trung",
+   "subject": "fix(cfg): demo page minors left by the final review",
+   "paths": [
+    "docs/superpowers/specs/2026-11-30-demo-page-tabs-design.md"
+   ]
+  },
+  {
+   "date": "2026-11-30",
+   "author": "Lê Thành Minh Trung",
+   "subject": "docs: demo page tabs implementation plan",
+   "paths": [
+    "docs/superpowers/plans/2026-11-30-demo-page-tabs.md"
+   ]
+  },
+  {
+   "date": "2026-11-30",
+   "author": "Lê Thành Minh Trung",
+   "subject": "docs: demo page tabs and live scenario states design",
+   "paths": [
+    "docs/superpowers/specs/2026-11-30-demo-page-tabs-design.md"
+   ]
+  },
+  {
+   "date": "2026-11-30",
+   "author": "Lê Thành Minh Trung",
+   "subject": "feat(rpt): remove the back-office search (GET /search and every SearchSource): hardly used, its top-bar place went to the system clock",
+   "paths": [
+    "backend/CLAUDE.md",
+    "docs/demo/exceptions.md",
+    "tools/postman/api-contract.md"
+   ]
+  },
+  {
+   "date": "2026-11-30",
+   "author": "Lê Thành Minh Trung",
+   "subject": "feat(plt): demo route and Term timeline on the demo clock status",
+   "paths": [
+    "docs/demo/exceptions.md",
+    "tools/demo/demo-route.md"
+   ]
+  },
+  {
+   "date": "2026-11-30",
+   "author": "Lê Thành Minh Trung",
+   "subject": "docs: demo page redesign implementation plan",
+   "paths": [
+    "docs/superpowers/plans/2026-11-30-demo-page-redesign.md"
+   ]
+  },
+  {
+   "date": "2026-11-30",
+   "author": "Lê Thành Minh Trung",
+   "subject": "docs: demo page redesign design",
+   "paths": [
+    "docs/superpowers/specs/2026-11-30-demo-page-redesign-design.md"
+   ]
+  },
+  {
+   "date": "2026-11-30",
+   "author": "Lê Thành Minh Trung",
+   "subject": "fix(plt): demo clock follow-ups: offset header on refused requests, Audit Log in real time, updated_at in demo time, Date instanceof across the switch",
+   "paths": [
+    "docs/superpowers/specs/2026-11-29-demo-clock-design.md"
+   ]
+  },
+  {
+   "date": "2026-11-30",
+   "author": "Lê Thành Minh Trung",
+   "subject": "docs: exception catalogue and a full-Term demo route",
+   "paths": [
+    "docs/demo/exceptions.md",
+    "tools/demo/demo-route.md"
+   ]
+  },
+  {
+   "date": "2026-11-29",
+   "author": "Lê Thành Minh Trung",
+   "subject": "docs: demo clock design and implementation plan",
+   "paths": [
+    "docs/superpowers/plans/2026-11-29-demo-clock.md",
+    "docs/superpowers/specs/2026-11-29-demo-clock-design.md"
+   ]
+  },
+  {
+   "date": "2026-11-29",
+   "author": "Lê Thành Minh Trung",
+   "subject": "fix: QA report (29/11/2026): Balance deadline, review start, run guard, link check, texts and layout",
+   "paths": [
+    "backend/README.md",
+    "tools/postman/api-contract.md"
+   ]
+  },
+  {
+   "date": "2026-11-27",
+   "author": "Nguyễn Xuân Lộc",
+   "subject": "feat(staff,student): refine staff & student UI, check-in desk sync, inspection reports drilldown, and maintenance detail fix",
+   "paths": [
+    "tools/postman/api-contract.md"
+   ]
+  },
+  {
+   "date": "2026-11-27",
+   "author": "Võ Minh Luân",
+   "subject": "fix(ast): a streamed answer ends cleanly; the chat never locks behind one",
+   "paths": [
+    "infra/assistant/README.md"
+   ]
+  },
+  {
+   "date": "2026-11-26",
+   "author": "Võ Minh Luân",
+   "subject": "feat(demo): stage E loads Family Days ready to show",
+   "paths": [
+    "backend/CLAUDE.md"
+   ]
+  },
+  {
+   "date": "2026-11-26",
+   "author": "Võ Minh Luân",
+   "subject": "fix(ast): a slow streamed answer is no longer cut into a \"NetworkError\"",
+   "paths": [
+    "infra/assistant/README.md"
+   ]
+  },
+  {
+   "date": "2026-11-26",
+   "author": "Lê Thành Minh Trung",
+   "subject": "fix(app,bil): backend issues found during the redesign (BE-1…BE-4)",
+   "paths": [
+    "backend/CLAUDE.md",
+    "tools/postman/api-contract.md"
+   ]
+  },
+  {
+   "date": "2026-11-26",
+   "author": "Lê Thành Minh Trung",
+   "subject": "feat(web,mobile): \"FPT desk\" redesign: solid FPT band, floor plan, timetable",
+   "paths": [
+    ".impeccable/surfaces/web-src-index-css.md",
+    "DESIGN.md"
+   ]
+  },
+  {
+   "date": "2026-11-26",
+   "author": "Nguyễn Xuân Lộc",
+   "subject": "feat(asg): check-in desk reminds students to file the check-in inventory; Rooms and beds shows each student's reports under their Bed and filters rooms",
+   "paths": [
+    "tools/postman/api-contract.md"
+   ]
+  },
+  {
+   "date": "2026-11-25",
+   "author": "Lê Thành Minh Trung",
+   "subject": "feat(asg): a Manager decides shared damage the student declined; work inbox counts check-out charges and unassigned requests",
+   "paths": [
+    "backend/src/main/resources/assistant/guide_en.md",
+    "backend/src/main/resources/assistant/guide_vi.md",
+    "tools/postman/api-contract.md"
+   ]
+  },
+  {
+   "date": "2026-11-25",
+   "author": "Lê Thành Minh Trung",
+   "subject": "feat(rpt): work inbox for Staff, Managers and the Admin",
+   "paths": [
+    "tools/postman/api-contract.md"
+   ]
+  },
+  {
+   "date": "2026-11-25",
+   "author": "Nguyễn Xuân Lộc",
+   "subject": "feat(web): reports by configured checklist, room reports on the Room hub, searchable inventories",
+   "paths": [
+    "tools/postman/api-contract.md"
+   ]
+  },
+  {
+   "date": "2026-11-25",
+   "author": "Lê Thành Minh Trung",
+   "subject": "feat(asg): the door code is released when check-in opens; the inventory is due by the last check-in day, else the Room's record is final and Utility counts from the release (owner decision 25/11/2026)",
+   "paths": [
+    "backend/src/main/resources/assistant/guide_en.md",
+    "backend/src/main/resources/assistant/guide_vi.md",
+    "tools/postman/api-contract.md"
+   ]
+  },
+  {
+   "date": "2026-11-25",
+   "author": "Nguyễn Xuân Lộc",
+   "subject": "feat(asg): door code on the check-in day opens report 2; inspection reports kept with each Room",
+   "paths": [
+    "backend/src/main/resources/assistant/guide_en.md",
+    "backend/src/main/resources/assistant/guide_vi.md",
+    "tools/postman/api-contract.md"
+   ]
+  },
+  {
+   "date": "2026-11-25",
+   "author": "Võ Minh Luân",
+   "subject": "feat(bil): Payments keep short lists with details, and Collections and refunds search by student",
+   "paths": [
+    "tools/postman/api-contract.md"
+   ]
+  },
+  {
+   "date": "2026-11-25",
+   "author": "Lê Thành Minh Trung",
+   "subject": "feat(ast): stream the assistant's answer over SSE (POST /students/me/assistant/chat/stream)",
+   "paths": [
+    "tools/postman/api-contract.md"
+   ]
+  },
+  {
+   "date": "2026-11-25",
+   "author": "Lê Thành Minh Trung",
+   "subject": "docs(contract): B8 limits in the screens' data (rejectionsToCancel, submitHours, stay.maxTerms)",
+   "paths": [
+    "tools/postman/api-contract.md"
+   ]
+  },
+  {
+   "date": "2026-11-25",
+   "author": "Nguyễn Xuân Lộc",
+   "subject": "feat(mnt): room residents follow inspection repairs; Staff see only their own requests",
+   "paths": [
+    "tools/postman/api-contract.md"
+   ]
+  },
+  {
+   "date": "2026-11-25",
+   "author": "Võ Minh Luân",
+   "subject": "docs: bring back the Family Day time helper",
+   "paths": [
+    "docs/tools/family-day-time.ps1"
+   ]
+  },
+  {
+   "date": "2026-11-25",
+   "author": "Lê Thành Minh Trung",
+   "subject": "docs(contract): wave 3 business endpoints (refund rules, refund QR, privacy, claim view, temporary Bed)",
+   "paths": [
+    "tools/postman/api-contract.md"
+   ]
+  },
+  {
+   "date": "2026-11-25",
+   "author": "Nguyễn Xuân Lộc",
+   "subject": "feat(mnt): inspection requests go to the inspector; Staff only take requests for themselves",
+   "paths": [
+    "tools/postman/api-contract.md"
+   ]
+  },
+  {
+   "date": "2026-11-25",
+   "author": "Lê Thành Minh Trung",
+   "subject": "perf(web): Vietnamese screen texts split per portal and loaded with it (WEB-ADM-32)",
+   "paths": [
+    "web/src/i18n/glossary.md"
+   ]
+  },
+  {
+   "date": "2026-11-25",
+   "author": "Lê Thành Minh Trung",
+   "subject": "docs(mobile): README endpoints (no Room Class change), privacy, streaming assistant, offline My Room, API per build mode, release signing (MOB-10, MOB-13, N4)",
+   "paths": [
+    "mobile/README.md"
+   ]
+  },
+  {
+   "date": "2026-11-25",
+   "author": "Lê Thành Minh Trung",
+   "subject": "docs(ops): runbook steps after the defense and wave 3 settings",
+   "paths": [
+    "infra/prod/README.md"
+   ]
+  },
+  {
+   "date": "2026-11-25",
+   "author": "Lê Thành Minh Trung",
+   "subject": "feat(ops): sign-in and assistant limits kept in the database",
+   "paths": [
+    "backend/CLAUDE.md",
+    "tools/postman/api-contract.md"
+   ]
+  },
+  {
+   "date": "2026-11-25",
+   "author": "Lê Thành Minh Trung",
+   "subject": "fix(auth): sign-in lock after password, device rebinding, sandboxed files, prod default profile, docs off",
+   "paths": [
+    "backend/CLAUDE.md",
+    "backend/README.md"
+   ]
+  },
+  {
+   "date": "2026-11-25",
+   "author": "Lê Thành Minh Trung",
+   "subject": "chore: untrack the ignored Postman workspace file, drop personal paths (REPO-14)",
+   "paths": [
+    "CLAUDE.md",
+    "infra/prod/README.md"
+   ]
+  },
+  {
+   "date": "2026-11-25",
+   "author": "Lê Thành Minh Trung",
+   "subject": "fix(web): drop 641 unused Vietnamese entries, 6 stale plural forms and BOMs (WEB-OPS-16, WEB-STU-18)",
+   "paths": [
+    "web/src/i18n/glossary.md"
+   ]
+  },
+  {
+   "date": "2026-11-25",
+   "author": "Nguyễn Xuân Lộc",
+   "subject": "feat(staff-ui): door codes priority tabs and aligned table, plus pending staff UI work",
+   "paths": [
+    "docs/api-contract.md"
+   ]
+  },
+  {
+   "date": "2026-11-25",
+   "author": "Lê Thành Minh Trung",
+   "subject": "docs(contract): wave 3 security changes: student URL rule, health endpoint, device and sign-in answers",
+   "paths": [
+    "tools/postman/api-contract.md"
+   ]
+  },
+  {
+   "date": "2026-11-25",
+   "author": "Lê Thành Minh Trung",
+   "subject": "fix(web): strict Content-Security-Policy and HSTS (S3)",
+   "paths": [
+    "web/README.md"
+   ]
+  },
+  {
+   "date": "2026-11-24",
+   "author": "Lê Thành Minh Trung",
+   "subject": "docs: formulas, business rule matrix, traceability, exception scenarios, system tests, AI and personal data sections",
+   "paths": [
+    "docs/SEP490_Report/CHECKLIST.md",
+    "docs/SEP490_Report/Report3_Software Requirement Specification.docx",
+    "docs/SEP490_Report/Report3_Software Requirement Specification.pdf",
+    "docs/SEP490_Report/Report5_Test Documentation.docx",
+    "docs/SEP490_Report/Report5_Test Documentation.pdf",
+    "docs/SEP490_Report/Report5_Test Report.xlsx",
+    "docs/SEP490_Report/Report5_Unit Test.xls",
+    "docs/SEP490_Report/Report7_Final Project Report.docx",
+    "docs/SEP490_Report/Report7_Final Project Report.pdf",
+    "docs/SEP490_Report/TEAM-TODO.md",
+    "tools/docs/src/Report3.md",
+    "tools/docs/src/Report5.md",
+    "tools/docs/src/_r3-brmatrix.md",
+    "tools/docs/src/_r5-cases.md",
+    "tools/docs/src/_r5-exceptions.md",
+    "tools/docs/src/_r5-results.md",
+    "tools/docs/src/_r5-scope.md",
+    "tools/docs/src/_r5-trace.md"
+   ]
+  },
+  {
+   "date": "2026-11-24",
+   "author": "Lê Thành Minh Trung",
+   "subject": "docs: diagrams to UML notation, captions and lists of figures/tables, internal references removed (mentor handbook)",
+   "paths": [
+    "docs/Diagrams/01_Context/context-r.png",
+    "docs/Diagrams/01_Context/context.drawio",
+    "docs/Diagrams/01_Context/context.png",
+    "docs/Diagrams/03_Architecture/architecture-r.png",
+    "docs/Diagrams/03_Architecture/architecture.drawio",
+    "docs/Diagrams/03_Architecture/architecture.png",
+    "docs/Diagrams/05_ERD/erd-overview-r.png",
+    "docs/Diagrams/05_ERD/erd-overview.drawio",
+    "docs/Diagrams/05_ERD/erd-overview.png",
+    "docs/Diagrams/07_Sequence/seq-01-google-sign-in-r.png",
+    "docs/Diagrams/07_Sequence/seq-01-google-sign-in.drawio",
+    "docs/Diagrams/07_Sequence/seq-01-google-sign-in.png",
+    "docs/Diagrams/07_Sequence/seq-02-apply-with-deposit-r.png",
+    "docs/Diagrams/07_Sequence/seq-02-apply-with-deposit.drawio",
+    "docs/Diagrams/07_Sequence/seq-02-apply-with-deposit.png",
+    "docs/Diagrams/07_Sequence/seq-03-roommate-invitation-r.png",
+    "docs/Diagrams/07_Sequence/seq-03-roommate-invitation.drawio",
+    "docs/Diagrams/07_Sequence/seq-03-roommate-invitation.png",
+    "docs/Diagrams/07_Sequence/seq-04-payment-claim-r.png",
+    "docs/Diagrams/07_Sequence/seq-04-payment-claim.drawio",
+    "docs/Diagrams/07_Sequence/seq-04-payment-claim.png",
+    "docs/Diagrams/07_Sequence/seq-05-assignment-run.drawio",
+    "docs/Diagrams/07_Sequence/seq-05-assignment-run.png",
+    "docs/Diagrams/07_Sequence/seq-06-round2-offer-r.png",
+    "docs/Diagrams/07_Sequence/seq-06-round2-offer.drawio",
+    "docs/Diagrams/07_Sequence/seq-06-round2-offer.png",
+    "docs/Diagrams/07_Sequence/seq-07-check-in-handover-r.png",
+    "docs/Diagrams/07_Sequence/seq-07-check-in-handover.drawio",
+    "docs/Diagrams/07_Sequence/seq-07-check-in-handover.png",
+    "docs/Diagrams/07_Sequence/seq-08-door-code-release-r.png",
+    "docs/Diagrams/07_Sequence/seq-08-door-code-release.drawio",
+    "docs/Diagrams/07_Sequence/seq-08-door-code-release.png",
+    "docs/Diagrams/07_Sequence/seq-09-maintenance-routing-sla-r.png",
+    "docs/Diagrams/07_Sequence/seq-09-maintenance-routing-sla.drawio",
+    "docs/Diagrams/07_Sequence/seq-09-maintenance-routing-sla.png",
+    "docs/Diagrams/07_Sequence/seq-10-inspection-run-r.png",
+    "docs/Diagrams/07_Sequence/seq-10-inspection-run.drawio",
+    "docs/Diagrams/07_Sequence/seq-10-inspection-run.png",
+    "docs/Diagrams/07_Sequence/seq-11-room-change-r.png",
+    "docs/Diagrams/07_Sequence/seq-11-room-change.drawio",
+    "docs/Diagrams/07_Sequence/seq-11-room-change.png",
+    "docs/Diagrams/07_Sequence/seq-12-swap-r.png",
+    "docs/Diagrams/07_Sequence/seq-12-swap.drawio",
+    "docs/Diagrams/07_Sequence/seq-12-swap.png",
+    "docs/Diagrams/07_Sequence/seq-13-term-wizard-publish-r.png",
+    "docs/Diagrams/07_Sequence/seq-13-term-wizard-publish.drawio",
+    "docs/Diagrams/07_Sequence/seq-13-term-wizard-publish.png",
+    "docs/Diagrams/07_Sequence/seq-14-renewal-next-term-fee-r.png",
+    "docs/Diagrams/07_Sequence/seq-14-renewal-next-term-fee.drawio",
+    "docs/Diagrams/07_Sequence/seq-14-renewal-next-term-fee.png",
+    "docs/Diagrams/07_Sequence/seq-15-utility-meter-invoice-r.png",
+    "docs/Diagrams/07_Sequence/seq-15-utility-meter-invoice.drawio",
+    "docs/Diagrams/07_Sequence/seq-15-utility-meter-invoice.png",
+    "docs/Diagrams/07_Sequence/seq-16-termination-r.png",
+    "docs/Diagrams/07_Sequence/seq-16-termination.drawio",
+    "docs/Diagrams/07_Sequence/seq-16-termination.png",
+    "docs/Diagrams/07_Sequence/seq-17-reconciliation-r.png",
+    "docs/Diagrams/07_Sequence/seq-17-reconciliation.drawio",
+    "docs/Diagrams/07_Sequence/seq-17-reconciliation.png",
+    "docs/Diagrams/07_Sequence/seq-18-family-day-r.png",
+    "docs/Diagrams/07_Sequence/seq-18-family-day.drawio",
+    "docs/Diagrams/07_Sequence/seq-18-family-day.png",
+    "docs/Diagrams/07_Sequence/seq-19-ai-assistant.drawio",
+    "docs/Diagrams/07_Sequence/seq-19-ai-assistant.png",
+    "docs/Diagrams/07_Sequence/seq-20-push-notification-r.png",
+    "docs/Diagrams/07_Sequence/seq-20-push-notification.drawio",
+    "docs/Diagrams/07_Sequence/seq-20-push-notification.png",
+    "docs/Diagrams/07_Sequence/seq-21-staff-shift-gate-r.png",
+    "docs/Diagrams/07_Sequence/seq-21-staff-shift-gate.drawio",
+    "docs/Diagrams/07_Sequence/seq-21-staff-shift-gate.png",
+    "docs/Diagrams/11_Feature_Tree/feature-tree.drawio",
+    "docs/Diagrams/11_Feature_Tree/feature-tree.png",
+    "docs/SEP490_Report/Report1_Project Introduction.docx",
+    "docs/SEP490_Report/Report1_Project Introduction.pdf",
+    "docs/SEP490_Report/Report2_Project Management Plan.docx",
+    "docs/SEP490_Report/Report2_Project Management Plan.pdf",
+    "docs/SEP490_Report/Report3_Software Requirement Specification.docx",
+    "docs/SEP490_Report/Report3_Software Requirement Specification.pdf",
+    "docs/SEP490_Report/Report4_Software Design Document.docx",
+    "docs/SEP490_Report/Report4_Software Design Document.pdf",
+    "docs/SEP490_Report/Report5_Test Documentation.docx",
+    "docs/SEP490_Report/Report5_Test Documentation.pdf",
+    "docs/SEP490_Report/Report5_Test Report.xlsx",
+    "docs/SEP490_Report/Report5_Unit Test.xls",
+    "docs/SEP490_Report/Report6_Software User Guides.docx",
+    "docs/SEP490_Report/Report6_Software User Guides.pdf",
+    "docs/SEP490_Report/Report7_Final Project Report.docx",
+    "docs/SEP490_Report/Report7_Final Project Report.pdf",
+    "tools/docs/src/Report1.md",
+    "tools/docs/src/Report4.md",
+    "tools/docs/src/Report6.md",
+    "tools/docs/src/Report7.md",
+    "tools/docs/src/_r3-features.md",
+    "tools/docs/src/_r4-db.md",
+    "tools/docs/src/_r4-detailed.md",
+    "tools/docs/src/_r4-erd.md",
+    "tools/docs/src/_r5-cases.md"
+   ]
+  },
+  {
+   "date": "2026-11-24",
+   "author": "Lê Thành Minh Trung",
+   "subject": "docs: record of the decisions made while rebuilding the documents",
+   "paths": [
+    "tools/docs/DECISIONS.md"
+   ]
+  },
+  {
+   "date": "2026-11-24",
+   "author": "Lê Thành Minh Trung",
+   "subject": "docs: final review fixes (template base, all test ids, unverified BM04 results, CI wording)",
+   "paths": [
+    "docs/SEP490_R2_BM04_Review2-Document/SWP490_R2_BM01_Design_Brief_1.docx",
+    "docs/SEP490_R2_BM04_Review2-Document/SWP490_R2_BM01_Design_Brief_1.pdf",
+    "docs/SEP490_R2_BM04_Review2-Document/SWP490_R2_BM04_Review2_Commitment_1.docx",
+    "docs/SEP490_R2_BM04_Review2-Document/SWP490_R2_BM04_Review2_Commitment_1.pdf",
+    "docs/SEP490_Report/CHECKLIST.md",
+    "docs/SEP490_Report/Report2_Project Management Plan.docx",
+    "docs/SEP490_Report/Report2_Project Management Plan.pdf",
+    "docs/SEP490_Report/Report5_Test Documentation.docx",
+    "docs/SEP490_Report/Report5_Test Documentation.pdf",
+    "docs/SEP490_Report/Report5_Test Report.xlsx",
+    "docs/SEP490_Report/Report5_Unit Test.xls",
+    "docs/SEP490_Report/Report7_Final Project Report.docx",
+    "docs/SEP490_Report/Report7_Final Project Report.pdf",
+    "docs/SEP490_Report/TEAM-TODO.md",
+    "tools/docs/src/Report5.md",
+    "tools/docs/src/_r5-cases.md",
+    "tools/docs/src/_r5-results.md",
+    "tools/docs/src/_r5-scope.md",
+    "tools/docs/src/_scope.md"
+   ]
+  },
+  {
+   "date": "2026-11-24",
+   "author": "Lê Thành Minh Trung",
+   "subject": "docs: consistency check, checklist, Reports 2–5 rebuilt with their Defense 1.1 rows",
+   "paths": [
+    "docs/SEP490_Report/CHECKLIST.md",
+    "docs/SEP490_Report/Report2_Project Management Plan.docx",
+    "docs/SEP490_Report/Report2_Project Management Plan.pdf",
+    "docs/SEP490_Report/Report3_Software Requirement Specification.docx",
+    "docs/SEP490_Report/Report3_Software Requirement Specification.pdf",
+    "docs/SEP490_Report/Report4_Software Design Document.docx",
+    "docs/SEP490_Report/Report4_Software Design Document.pdf",
+    "docs/SEP490_Report/Report5_Test Documentation.docx",
+    "docs/SEP490_Report/Report5_Test Documentation.pdf",
+    "docs/SEP490_Report/Report5_Test Report.xlsx",
+    "docs/SEP490_Report/Report5_Unit Test.xls"
+   ]
+  },
+  {
+   "date": "2026-11-24",
+   "author": "Lê Thành Minh Trung",
+   "subject": "docs: Review 2 forms filled from the code; topic form checked",
+   "paths": [
+    "docs/SEP490_R2_BM04_Review2-Document/SWP490_R2_BM01_Design_Brief_1.docx",
+    "docs/SEP490_R2_BM04_Review2-Document/SWP490_R2_BM01_Design_Brief_1.pdf",
+    "docs/SEP490_R2_BM04_Review2-Document/SWP490_R2_BM02_Self_Review_Report_1.docx",
+    "docs/SEP490_R2_BM04_Review2-Document/SWP490_R2_BM02_Self_Review_Report_1.pdf",
+    "docs/SEP490_R2_BM04_Review2-Document/SWP490_R2_BM03_Record_of_Changes_1.docx",
+    "docs/SEP490_R2_BM04_Review2-Document/SWP490_R2_BM03_Record_of_Changes_1.pdf",
+    "docs/SEP490_R2_BM04_Review2-Document/SWP490_R2_BM04_Review2_Commitment_1.docx",
+    "docs/SEP490_R2_BM04_Review2-Document/SWP490_R2_BM04_Review2_Commitment_1.pdf",
+    "docs/SEP490_Report/TEAM-TODO.md",
+    "docs/Topic/TOPIC-CHECK.md"
+   ]
+  },
+  {
+   "date": "2026-11-24",
+   "author": "Lê Thành Minh Trung",
+   "subject": "docs: Report 7 (final report)",
+   "paths": [
+    "docs/SEP490_Report/Report7_Final Project Report.docx",
+    "docs/SEP490_Report/Report7_Final Project Report.pdf",
+    "tools/docs/src/Report7.md"
+   ]
+  },
+  {
+   "date": "2026-11-23",
+   "author": "Lê Thành Minh Trung",
+   "subject": "docs: Report 6 (user guides)",
+   "paths": [
+    "docs/SEP490_Report/Report6_Software User Guides.docx",
+    "docs/SEP490_Report/Report6_Software User Guides.pdf",
+    "docs/SEP490_Report/TEAM-TODO.md",
+    "docs/Screenshots/home-admin.png",
+    "docs/Screenshots/home-manager.png",
+    "docs/Screenshots/home-staff.png",
+    "docs/Screenshots/home-student.png",
+    "docs/Screenshots/signin.png",
+    "docs/Screenshots/w1-manager-applications.png",
+    "docs/Screenshots/w1-manager-assignment.png",
+    "docs/Screenshots/w1-manager-payment-claims.png",
+    "docs/Screenshots/w1-student-apply-room.png",
+    "docs/Screenshots/w1-student-invoices.png",
+    "docs/Screenshots/w2-admin-fees.png",
+    "docs/Screenshots/w2-admin-term-wizard.png",
+    "docs/Screenshots/w2-manager-term-requests.png",
+    "docs/Screenshots/w3-manager-next-term.png",
+    "docs/Screenshots/w3-manager-reconciliation.png",
+    "docs/Screenshots/w3-student-requests.png",
+    "docs/Screenshots/w4-manager-escalations.png",
+    "docs/Screenshots/w4-staff-maintenance.png",
+    "docs/Screenshots/w4-student-maintenance-new.png",
+    "docs/Screenshots/w5-manager-finance.png",
+    "docs/Screenshots/w5-staff-meter-readings.png",
+    "docs/Screenshots/w5-student-utility-invoices.png",
+    "docs/Screenshots/w6-staff-check-in-inventories.png",
+    "docs/Screenshots/w6-staff-check-out.png",
+    "docs/Screenshots/w6-student-check-in-inventory.png",
+    "docs/Screenshots/w7-manager-family-days.png",
+    "docs/Screenshots/w7-student-family-days.png",
+    "docs/Screenshots/w8-manager-staff-schedule.png",
+    "docs/Screenshots/w8-manager-staff.png",
+    "docs/Screenshots/w8-staff-schedule.png",
+    "tools/docs/src/Report6.md"
+   ]
+  },
+  {
+   "date": "2026-11-23",
+   "author": "Lê Thành Minh Trung",
+   "subject": "docs: Report 5 and the test workbooks from the test suites",
+   "paths": [
+    "docs/SEP490_Report/Report5_Test Documentation.docx",
+    "docs/SEP490_Report/Report5_Test Documentation.pdf",
+    "docs/SEP490_Report/Report5_Test Report.xlsx",
+    "docs/SEP490_Report/Report5_Unit Test.xls",
+    "docs/SEP490_Report/TEAM-TODO.md",
+    "tools/docs/src/Report5.md",
+    "tools/docs/src/_r5-cases.md",
+    "tools/docs/src/_r5-coverage.md",
+    "tools/docs/src/_r5-levels.md",
+    "tools/docs/src/_r5-results.md",
+    "tools/docs/src/_r5-scope.md",
+    "tools/docs/src/_r5-units.md",
+    "tools/docs/src/_scope.md"
+   ]
+  },
+  {
+   "date": "2026-11-23",
+   "author": "Lê Thành Minh Trung",
+   "subject": "docs: Report 4 (SDD) rebuilt from the code",
+   "paths": [
+    "docs/SEP490_Report/Report2_Project Management Plan.docx",
+    "docs/SEP490_Report/Report2_Project Management Plan.pdf",
+    "docs/SEP490_Report/Report4_Software Design Document.docx",
+    "docs/SEP490_Report/Report4_Software Design Document.pdf",
+    "tools/docs/src/Report2.md",
+    "tools/docs/src/Report4.md",
+    "tools/docs/src/_r4-db.md",
+    "tools/docs/src/_r4-detailed.md",
+    "tools/docs/src/_r4-erd.md",
+    "tools/docs/src/_r4-tech.md"
+   ]
+  },
+  {
+   "date": "2026-11-23",
+   "author": "Lê Thành Minh Trung",
+   "subject": "docs: Report 3 (SRS) rebuilt from the code",
+   "paths": [
+    "docs/SEP490_Report/Report3_Software Requirement Specification.docx",
+    "docs/SEP490_Report/Report3_Software Requirement Specification.pdf",
+    "tools/docs/src/Report1.md",
+    "tools/docs/src/Report2.md",
+    "tools/docs/src/Report3.md",
+    "tools/docs/src/_r3-actors.md",
+    "tools/docs/src/_r3-authz.md",
+    "tools/docs/src/_r3-erd.md",
+    "tools/docs/src/_r3-features.md",
+    "tools/docs/src/_r3-messages.md",
+    "tools/docs/src/_r3-nonscreen.md",
+    "tools/docs/src/_r3-permissions.md",
+    "tools/docs/src/_r3-rules.md",
+    "tools/docs/src/_r3-screens.md",
+    "tools/docs/src/_r3-states.md",
+    "tools/docs/src/_r3-usecases.md"
+   ]
+  },
+  {
+   "date": "2026-11-23",
+   "author": "Lê Thành Minh Trung",
+   "subject": "docs: Report 2, project tracking, weekly report and schedule from the history",
+   "paths": [
+    "docs/SEP490_Report/Project Weekly Report_GroupName.xlsx",
+    "docs/SEP490_Report/Report1_Project Introduction.docx",
+    "docs/SEP490_Report/Report1_Project Introduction.pdf",
+    "docs/SEP490_Report/Report2_Project Management Plan.docx",
+    "docs/SEP490_Report/Report2_Project Management Plan.pdf",
+    "docs/SEP490_Report/Report2_Sample Project Schedule.pdf",
+    "docs/SEP490_Report/Report3_Project Tracking.xlsx",
+    "docs/SEP490_Report/TEAM-TODO.md",
+    "tools/docs/src/Report2.md",
+    "tools/docs/src/_levels.md",
+    "tools/docs/src/_members.md",
+    "tools/docs/src/_ownership.md",
+    "tools/docs/src/_scope.md",
+    "tools/docs/src/_weeks.md"
+   ]
+  },
+  {
+   "date": "2026-11-23",
+   "author": "Lê Thành Minh Trung",
+   "subject": "docs: Report 1 rebuilt from the code",
+   "paths": [
+    "docs/SEP490_Report/Report1_Project Introduction.docx",
+    "docs/SEP490_Report/Report1_Project Introduction.pdf",
+    "tools/docs/src/Report1.md"
+   ]
+  },
+  {
+   "date": "2026-11-23",
+   "author": "Lê Thành Minh Trung",
+   "subject": "docs: research note — HCM campus not served by OCD; OCD booking steps left out",
+   "paths": [
+    "tools/docs/src/research/dormitory-comparison.md"
+   ]
+  },
+  {
+   "date": "2026-11-23",
+   "author": "Lê Thành Minh Trung",
+   "subject": "docs: Report 1 §3 source notes — dormitory comparison checked at the sources",
+   "paths": [
+    "tools/docs/src/research/dormitory-comparison.md"
+   ]
+  },
+  {
+   "date": "2026-11-23",
+   "author": "Lê Thành Minh Trung",
+   "subject": "docs: complete diagram set from the code, one folder per diagram type",
+   "paths": [
+    "docs/Diagrams/01_Context/context-r.png",
+    "docs/Diagrams/01_Context/context.drawio",
+    "docs/Diagrams/01_Context/context.png",
+    "docs/Diagrams/02_Use_Case/usecase-admin.drawio",
+    "docs/Diagrams/02_Use_Case/usecase-admin.png",
+    "docs/Diagrams/02_Use_Case/usecase-manager.drawio",
+    "docs/Diagrams/02_Use_Case/usecase-manager.png",
+    "docs/Diagrams/02_Use_Case/usecase-staff.drawio",
+    "docs/Diagrams/02_Use_Case/usecase-staff.png",
+    "docs/Diagrams/02_Use_Case/usecase-student.drawio",
+    "docs/Diagrams/02_Use_Case/usecase-student.png",
+    "docs/Diagrams/03_Architecture/architecture-r.png",
+    "docs/Diagrams/03_Architecture/architecture.drawio",
+    "docs/Diagrams/03_Architecture/architecture.png",
+    "docs/Diagrams/04_Package/packages.drawio",
+    "docs/Diagrams/04_Package/packages.png",
+    "docs/Diagrams/05_ERD/erd-app-r.png",
+    "docs/Diagrams/05_ERD/erd-app.drawio",
+    "docs/Diagrams/05_ERD/erd-app.png",
+    "docs/Diagrams/05_ERD/erd-asg-r.png",
+    "docs/Diagrams/05_ERD/erd-asg.drawio",
+    "docs/Diagrams/05_ERD/erd-asg.png",
+    "docs/Diagrams/05_ERD/erd-auth.drawio",
+    "docs/Diagrams/05_ERD/erd-auth.png",
+    "docs/Diagrams/05_ERD/erd-bil.drawio",
+    "docs/Diagrams/05_ERD/erd-bil.png",
+    "docs/Diagrams/05_ERD/erd-cfg-r.png",
+    "docs/Diagrams/05_ERD/erd-cfg.drawio",
+    "docs/Diagrams/05_ERD/erd-cfg.png",
+    "docs/Diagrams/05_ERD/erd-inv-r.png",
+    "docs/Diagrams/05_ERD/erd-inv.drawio",
+    "docs/Diagrams/05_ERD/erd-inv.png",
+    "docs/Diagrams/05_ERD/erd-mnt-r.png",
+    "docs/Diagrams/05_ERD/erd-mnt.drawio",
+    "docs/Diagrams/05_ERD/erd-mnt.png",
+    "docs/Diagrams/05_ERD/erd-ntf-r.png",
+    "docs/Diagrams/05_ERD/erd-ntf.drawio",
+    "docs/Diagrams/05_ERD/erd-ntf.png",
+    "docs/Diagrams/05_ERD/erd-req.drawio",
+    "docs/Diagrams/05_ERD/erd-req.png",
+    "docs/Diagrams/05_ERD/erd-shared.drawio",
+    "docs/Diagrams/05_ERD/erd-shared.png",
+    "docs/Diagrams/05_ERD/erd-vis-r.png",
+    "docs/Diagrams/05_ERD/erd-vis.drawio",
+    "docs/Diagrams/05_ERD/erd-vis.png",
+    "docs/Diagrams/06_Class/entities.drawio",
+    "docs/Diagrams/06_Class/entities.png",
+    "docs/Diagrams/06_Class/ports-application.drawio",
+    "docs/Diagrams/06_Class/ports-application.png",
+    "docs/Diagrams/06_Class/ports-assignment.drawio",
+    "docs/Diagrams/06_Class/ports-assignment.png",
+    "docs/Diagrams/06_Class/ports-assistant.drawio",
+    "docs/Diagrams/06_Class/ports-assistant.png",
+    "docs/Diagrams/06_Class/ports-auth-r.png",
+    "docs/Diagrams/06_Class/ports-auth.drawio",
+    "docs/Diagrams/06_Class/ports-auth.png",
+    "docs/Diagrams/06_Class/ports-billing.drawio",
+    "docs/Diagrams/06_Class/ports-billing.png",
+    "docs/Diagrams/06_Class/ports-inventory-r.png",
+    "docs/Diagrams/06_Class/ports-inventory.drawio",
+    "docs/Diagrams/06_Class/ports-inventory.png",
+    "docs/Diagrams/06_Class/ports-maintenance.drawio",
+    "docs/Diagrams/06_Class/ports-maintenance.png",
+    "docs/Diagrams/06_Class/ports-notification.drawio",
+    "docs/Diagrams/06_Class/ports-notification.png",
+    "docs/Diagrams/06_Class/ports-setting-r.png",
+    "docs/Diagrams/06_Class/ports-setting.drawio",
+    "docs/Diagrams/06_Class/ports-setting.png",
+    "docs/Diagrams/07_Sequence/seq-01-google-sign-in-r.png",
+    "docs/Diagrams/07_Sequence/seq-01-google-sign-in.drawio",
+    "docs/Diagrams/07_Sequence/seq-01-google-sign-in.png",
+    "docs/Diagrams/07_Sequence/seq-02-apply-with-deposit-r.png",
+    "docs/Diagrams/07_Sequence/seq-02-apply-with-deposit.drawio",
+    "docs/Diagrams/07_Sequence/seq-02-apply-with-deposit.png",
+    "docs/Diagrams/07_Sequence/seq-03-roommate-invitation-r.png",
+    "docs/Diagrams/07_Sequence/seq-03-roommate-invitation.drawio",
+    "docs/Diagrams/07_Sequence/seq-03-roommate-invitation.png",
+    "docs/Diagrams/07_Sequence/seq-04-payment-claim-r.png",
+    "docs/Diagrams/07_Sequence/seq-04-payment-claim.drawio",
+    "docs/Diagrams/07_Sequence/seq-04-payment-claim.png",
+    "docs/Diagrams/07_Sequence/seq-05-assignment-run.drawio",
+    "docs/Diagrams/07_Sequence/seq-05-assignment-run.png",
+    "docs/Diagrams/07_Sequence/seq-06-round2-offer-r.png",
+    "docs/Diagrams/07_Sequence/seq-06-round2-offer.drawio",
+    "docs/Diagrams/07_Sequence/seq-06-round2-offer.png",
+    "docs/Diagrams/07_Sequence/seq-07-check-in-handover-r.png",
+    "docs/Diagrams/07_Sequence/seq-07-check-in-handover.drawio",
+    "docs/Diagrams/07_Sequence/seq-07-check-in-handover.png",
+    "docs/Diagrams/07_Sequence/seq-08-door-code-release-r.png",
+    "docs/Diagrams/07_Sequence/seq-08-door-code-release.drawio",
+    "docs/Diagrams/07_Sequence/seq-08-door-code-release.png",
+    "docs/Diagrams/07_Sequence/seq-09-maintenance-routing-sla-r.png",
+    "docs/Diagrams/07_Sequence/seq-09-maintenance-routing-sla.drawio",
+    "docs/Diagrams/07_Sequence/seq-09-maintenance-routing-sla.png",
+    "docs/Diagrams/07_Sequence/seq-10-inspection-run.drawio",
+    "docs/Diagrams/07_Sequence/seq-10-inspection-run.png",
+    "docs/Diagrams/07_Sequence/seq-11-room-change.drawio",
+    "docs/Diagrams/07_Sequence/seq-11-room-change.png",
+    "docs/Diagrams/07_Sequence/seq-12-swap.drawio",
+    "docs/Diagrams/07_Sequence/seq-12-swap.png",
+    "docs/Diagrams/07_Sequence/seq-13-term-wizard-publish-r.png",
+    "docs/Diagrams/07_Sequence/seq-13-term-wizard-publish.drawio",
+    "docs/Diagrams/07_Sequence/seq-13-term-wizard-publish.png",
+    "docs/Diagrams/07_Sequence/seq-14-renewal-next-term-fee-r.png",
+    "docs/Diagrams/07_Sequence/seq-14-renewal-next-term-fee.drawio",
+    "docs/Diagrams/07_Sequence/seq-14-renewal-next-term-fee.png",
+    "docs/Diagrams/07_Sequence/seq-15-utility-meter-invoice-r.png",
+    "docs/Diagrams/07_Sequence/seq-15-utility-meter-invoice.drawio",
+    "docs/Diagrams/07_Sequence/seq-15-utility-meter-invoice.png",
+    "docs/Diagrams/07_Sequence/seq-16-termination-r.png",
+    "docs/Diagrams/07_Sequence/seq-16-termination.drawio",
+    "docs/Diagrams/07_Sequence/seq-16-termination.png",
+    "docs/Diagrams/07_Sequence/seq-17-reconciliation-r.png",
+    "docs/Diagrams/07_Sequence/seq-17-reconciliation.drawio",
+    "docs/Diagrams/07_Sequence/seq-17-reconciliation.png",
+    "docs/Diagrams/07_Sequence/seq-18-family-day-r.png",
+    "docs/Diagrams/07_Sequence/seq-18-family-day.drawio",
+    "docs/Diagrams/07_Sequence/seq-18-family-day.png",
+    "docs/Diagrams/07_Sequence/seq-19-ai-assistant.drawio",
+    "docs/Diagrams/07_Sequence/seq-19-ai-assistant.png",
+    "docs/Diagrams/07_Sequence/seq-20-push-notification-r.png",
+    "docs/Diagrams/07_Sequence/seq-20-push-notification.drawio",
+    "docs/Diagrams/07_Sequence/seq-20-push-notification.png",
+    "docs/Diagrams/07_Sequence/seq-21-staff-shift-gate-r.png",
+    "docs/Diagrams/07_Sequence/seq-21-staff-shift-gate.drawio",
+    "docs/Diagrams/07_Sequence/seq-21-staff-shift-gate.png",
+    "docs/Diagrams/08_State_Machine/state-app_application-r.png",
+    "docs/Diagrams/08_State_Machine/state-app_application.drawio",
+    "docs/Diagrams/08_State_Machine/state-app_application.png",
+    "docs/Diagrams/08_State_Machine/state-app_roommate_invitation.drawio",
+    "docs/Diagrams/08_State_Machine/state-app_roommate_invitation.png",
+    "docs/Diagrams/08_State_Machine/state-app_round2_offer.drawio",
+    "docs/Diagrams/08_State_Machine/state-app_round2_offer.png",
+    "docs/Diagrams/08_State_Machine/state-asg_allocation.drawio",
+    "docs/Diagrams/08_State_Machine/state-asg_allocation.png",
+    "docs/Diagrams/08_State_Machine/state-asg_check_out-r.png",
+    "docs/Diagrams/08_State_Machine/state-asg_check_out-refund_status.drawio",
+    "docs/Diagrams/08_State_Machine/state-asg_check_out-refund_status.png",
+    "docs/Diagrams/08_State_Machine/state-asg_check_out.drawio",
+    "docs/Diagrams/08_State_Machine/state-asg_check_out.png",
+    "docs/Diagrams/08_State_Machine/state-asg_damage_claim.drawio",
+    "docs/Diagrams/08_State_Machine/state-asg_damage_claim.png",
+    "docs/Diagrams/08_State_Machine/state-asg_handover-r.png",
+    "docs/Diagrams/08_State_Machine/state-asg_handover.drawio",
+    "docs/Diagrams/08_State_Machine/state-asg_handover.png",
+    "docs/Diagrams/08_State_Machine/state-asg_late_check_in.drawio",
+    "docs/Diagrams/08_State_Machine/state-asg_late_check_in.png",
+    "docs/Diagrams/08_State_Machine/state-asg_run-r.png",
+    "docs/Diagrams/08_State_Machine/state-asg_run.drawio",
+    "docs/Diagrams/08_State_Machine/state-asg_run.png",
+    "docs/Diagrams/08_State_Machine/state-asg_run_block-r.png",
+    "docs/Diagrams/08_State_Machine/state-asg_run_block.drawio",
+    "docs/Diagrams/08_State_Machine/state-asg_run_block.png",
+    "docs/Diagrams/08_State_Machine/state-asg_stay.drawio",
+    "docs/Diagrams/08_State_Machine/state-asg_stay.png",
+    "docs/Diagrams/08_State_Machine/state-asg_termination.drawio",
+    "docs/Diagrams/08_State_Machine/state-asg_termination.png",
+    "docs/Diagrams/08_State_Machine/state-auth_reconciliation_item.drawio",
+    "docs/Diagrams/08_State_Machine/state-auth_reconciliation_item.png",
+    "docs/Diagrams/08_State_Machine/state-auth_student-enrollment_status.drawio",
+    "docs/Diagrams/08_State_Machine/state-auth_student-enrollment_status.png",
+    "docs/Diagrams/08_State_Machine/state-auth_student_import.drawio",
+    "docs/Diagrams/08_State_Machine/state-auth_student_import.png",
+    "docs/Diagrams/08_State_Machine/state-auth_user.drawio",
+    "docs/Diagrams/08_State_Machine/state-auth_user.png",
+    "docs/Diagrams/08_State_Machine/state-bil_invoice-r.png",
+    "docs/Diagrams/08_State_Machine/state-bil_invoice.drawio",
+    "docs/Diagrams/08_State_Machine/state-bil_invoice.png",
+    "docs/Diagrams/08_State_Machine/state-bil_meter_reading.drawio",
+    "docs/Diagrams/08_State_Machine/state-bil_meter_reading.png",
+    "docs/Diagrams/08_State_Machine/state-bil_payment_claim.drawio",
+    "docs/Diagrams/08_State_Machine/state-bil_payment_claim.png",
+    "docs/Diagrams/08_State_Machine/state-bil_refund.drawio",
+    "docs/Diagrams/08_State_Machine/state-bil_refund.png",
+    "docs/Diagrams/08_State_Machine/state-cfg_room_class.drawio",
+    "docs/Diagrams/08_State_Machine/state-cfg_room_class.png",
+    "docs/Diagrams/08_State_Machine/state-cfg_room_type.drawio",
+    "docs/Diagrams/08_State_Machine/state-cfg_room_type.png",
+    "docs/Diagrams/08_State_Machine/state-cfg_term.drawio",
+    "docs/Diagrams/08_State_Machine/state-cfg_term.png",
+    "docs/Diagrams/08_State_Machine/state-cfg_term_request-r.png",
+    "docs/Diagrams/08_State_Machine/state-cfg_term_request.drawio",
+    "docs/Diagrams/08_State_Machine/state-cfg_term_request.png",
+    "docs/Diagrams/08_State_Machine/state-inv_bed.drawio",
+    "docs/Diagrams/08_State_Machine/state-inv_bed.png",
+    "docs/Diagrams/08_State_Machine/state-inv_building.drawio",
+    "docs/Diagrams/08_State_Machine/state-inv_building.png",
+    "docs/Diagrams/08_State_Machine/state-inv_door_code.drawio",
+    "docs/Diagrams/08_State_Machine/state-inv_door_code.png",
+    "docs/Diagrams/08_State_Machine/state-inv_furniture_item-r.png",
+    "docs/Diagrams/08_State_Machine/state-inv_furniture_item.drawio",
+    "docs/Diagrams/08_State_Machine/state-inv_furniture_item.png",
+    "docs/Diagrams/08_State_Machine/state-inv_furniture_move.drawio",
+    "docs/Diagrams/08_State_Machine/state-inv_furniture_move.png",
+    "docs/Diagrams/08_State_Machine/state-inv_furniture_type.drawio",
+    "docs/Diagrams/08_State_Machine/state-inv_furniture_type.png",
+    "docs/Diagrams/08_State_Machine/state-inv_room.drawio",
+    "docs/Diagrams/08_State_Machine/state-inv_room.png",
+    "docs/Diagrams/08_State_Machine/state-mnt_checklist.drawio",
+    "docs/Diagrams/08_State_Machine/state-mnt_checklist.png",
+    "docs/Diagrams/08_State_Machine/state-mnt_inspection_room.drawio",
+    "docs/Diagrams/08_State_Machine/state-mnt_inspection_room.png",
+    "docs/Diagrams/08_State_Machine/state-mnt_inspection_run.drawio",
+    "docs/Diagrams/08_State_Machine/state-mnt_inspection_run.png",
+    "docs/Diagrams/08_State_Machine/state-mnt_inspection_schedule.drawio",
+    "docs/Diagrams/08_State_Machine/state-mnt_inspection_schedule.png",
+    "docs/Diagrams/08_State_Machine/state-mnt_request.drawio",
+    "docs/Diagrams/08_State_Machine/state-mnt_request.png",
+    "docs/Diagrams/08_State_Machine/state-ntf_email_outbox.drawio",
+    "docs/Diagrams/08_State_Machine/state-ntf_email_outbox.png",
+    "docs/Diagrams/08_State_Machine/state-req_escalation.drawio",
+    "docs/Diagrams/08_State_Machine/state-req_escalation.png",
+    "docs/Diagrams/08_State_Machine/state-req_room_change.drawio",
+    "docs/Diagrams/08_State_Machine/state-req_room_change.png",
+    "docs/Diagrams/08_State_Machine/state-req_stay_request.drawio",
+    "docs/Diagrams/08_State_Machine/state-req_stay_request.png",
+    "docs/Diagrams/08_State_Machine/state-req_swap-r.png",
+    "docs/Diagrams/08_State_Machine/state-req_swap.drawio",
+    "docs/Diagrams/08_State_Machine/state-req_swap.png",
+    "docs/Diagrams/08_State_Machine/state-req_swap_post.drawio",
+    "docs/Diagrams/08_State_Machine/state-req_swap_post.png",
+    "docs/Diagrams/08_State_Machine/state-vis_family_day.drawio",
+    "docs/Diagrams/08_State_Machine/state-vis_family_day.png",
+    "docs/Diagrams/08_State_Machine/state-vis_registration.drawio",
+    "docs/Diagrams/08_State_Machine/state-vis_registration.png",
+    "docs/Diagrams/08_State_Machine/state-vis_visitor.drawio",
+    "docs/Diagrams/08_State_Machine/state-vis_visitor.png",
+    "docs/Diagrams/09_Activity/act-01-registration-r.png",
+    "docs/Diagrams/09_Activity/act-01-registration.drawio",
+    "docs/Diagrams/09_Activity/act-01-registration.png",
+    "docs/Diagrams/09_Activity/act-02-term-opening.drawio",
+    "docs/Diagrams/09_Activity/act-02-term-opening.png",
+    "docs/Diagrams/09_Activity/act-03-term-transition-r.png",
+    "docs/Diagrams/09_Activity/act-03-term-transition.drawio",
+    "docs/Diagrams/09_Activity/act-03-term-transition.png",
+    "docs/Diagrams/09_Activity/act-04-maintenance-r.png",
+    "docs/Diagrams/09_Activity/act-04-maintenance.drawio",
+    "docs/Diagrams/09_Activity/act-04-maintenance.png",
+    "docs/Diagrams/09_Activity/act-05-utility-billing.drawio",
+    "docs/Diagrams/09_Activity/act-05-utility-billing.png",
+    "docs/Diagrams/09_Activity/act-06-check-in-out.drawio",
+    "docs/Diagrams/09_Activity/act-06-check-in-out.png",
+    "docs/Diagrams/09_Activity/act-07-family-day.drawio",
+    "docs/Diagrams/09_Activity/act-07-family-day.png",
+    "docs/Diagrams/09_Activity/act-08-staff-week.drawio",
+    "docs/Diagrams/09_Activity/act-08-staff-week.png",
+    "docs/Diagrams/10_Screen_Flow/screens-admin.drawio",
+    "docs/Diagrams/10_Screen_Flow/screens-admin.png",
+    "docs/Diagrams/10_Screen_Flow/screens-manager.drawio",
+    "docs/Diagrams/10_Screen_Flow/screens-manager.png",
+    "docs/Diagrams/10_Screen_Flow/screens-mobile-r.png",
+    "docs/Diagrams/10_Screen_Flow/screens-mobile.drawio",
+    "docs/Diagrams/10_Screen_Flow/screens-mobile.png",
+    "docs/Diagrams/10_Screen_Flow/screens-public.drawio",
+    "docs/Diagrams/10_Screen_Flow/screens-public.png",
+    "docs/Diagrams/10_Screen_Flow/screens-staff.drawio",
+    "docs/Diagrams/10_Screen_Flow/screens-staff.png",
+    "docs/Diagrams/10_Screen_Flow/screens-student.drawio",
+    "docs/Diagrams/10_Screen_Flow/screens-student.png"
+   ]
+  },
+  {
+   "date": "2026-11-23",
+   "author": "Lê Thành Minh Trung",
+   "subject": "docs: tools/docs — generators that read the code, and the Word/Excel pipeline",
+   "paths": [
+    "tools/docs/README.md"
+   ]
+  },
   {
    "date": "2026-11-23",
    "author": "Lê Thành Minh Trung",

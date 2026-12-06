@@ -1,22 +1,22 @@
 [
  {
   "table": "app_application",
-  "column": "gender",
-  "constraint": "app_application_gender_check",
-  "states": [
-   "M",
-   "F"
-  ],
-  "transitions": []
- },
- {
-  "table": "app_application",
   "column": "roommate_mode",
   "constraint": "app_application_roommate_mode_check",
   "states": [
    "NONE",
    "INVITE",
    "AUTO"
+  ],
+  "transitions": []
+ },
+ {
+  "table": "app_application",
+  "column": "gender",
+  "constraint": "app_application_gender_check",
+  "states": [
+   "M",
+   "F"
   ],
   "transitions": []
  },
@@ -32,6 +32,7 @@
    "UNDER_REVIEW",
    "APPROVED",
    "WAITLISTED",
+   "NOT_PLACED",
    "ALLOCATED",
    "REJECTED",
    "CANCELLED",
@@ -52,6 +53,14 @@
     ],
     "to": "UNDER_REVIEW",
     "by": "ApplicationReviewService.startReview"
+   },
+   {
+    "table": "app_application",
+    "from": [
+     "NOT_PLACED"
+    ],
+    "to": "APPROVED",
+    "by": "ApplicationService.toRound2"
    },
    {
     "table": "app_application",
@@ -115,6 +124,14 @@
     ],
     "to": "WAITLISTED",
     "by": "JdbcApplications.waitlisted"
+   },
+   {
+    "table": "app_application",
+    "from": [
+     "APPROVED"
+    ],
+    "to": "NOT_PLACED",
+    "by": "JdbcApplications.notPlaced"
    }
   ]
  },
@@ -164,6 +181,14 @@
      "PENDING"
     ],
     "to": "WITHDRAWN",
+    "by": "ApplicationReviewService.decide"
+   },
+   {
+    "table": "app_round2_offer",
+    "from": [
+     "PENDING"
+    ],
+    "to": "WITHDRAWN",
     "by": "JdbcApplications.offerRound2"
    },
    {
@@ -176,19 +201,26 @@
  },
  {
   "table": "asg_allocation",
-  "column": "renewal",
-  "constraint": "asg_allocation_renewal_check",
+  "column": "source",
+  "constraint": "ck_alloc_source",
   "states": [
-   "AWAITING_EXTENSION",
-   "CONTINUING"
+   "ASSIGNMENT",
+   "ROUND2",
+   "ROOM_CHANGE",
+   "SWAP",
+   "TEMPORARY",
+   "MANUAL",
+   "RENEWAL",
+   "MOVE"
   ],
   "transitions": []
  },
  {
   "table": "asg_allocation",
   "column": "status",
-  "constraint": "asg_allocation_status_check",
+  "constraint": "ck_alloc_status",
   "states": [
+   "HELD",
    "ACTIVE",
    "ENDED",
    "CANCELLED"
@@ -197,10 +229,18 @@
    {
     "table": "asg_allocation",
     "from": [
+     "(created)"
+    ],
+    "to": "HELD",
+    "by": "AssignmentService.approve"
+   },
+   {
+    "table": "asg_allocation",
+    "from": [
      "ACTIVE"
     ],
     "to": "ENDED",
-    "by": "DeskService.checkOut"
+    "by": "DeskService.complete"
    },
    {
     "table": "asg_allocation",
@@ -235,8 +275,28 @@
     "from": [
      "ACTIVE"
     ],
+    "to": "ENDED",
+    "by": "NoCheckOutService.endDue"
+   },
+   {
+    "table": "asg_allocation",
+    "from": [
+     "ACTIVE"
+    ],
     "to": "CANCELLED",
     "by": "RenewalService.releaseUnlived"
+   },
+   {
+    "table": "asg_allocation",
+    "from": [],
+    "to": "CANCELLED",
+    "by": "RoundPublication.placeHeld"
+   },
+   {
+    "table": "asg_allocation",
+    "from": [],
+    "to": "ACTIVE",
+    "by": "RoundPublication.placeHeld"
    }
   ]
  },
@@ -256,36 +316,10 @@
    "FEE_NOT_PAID",
    "NOT_ENROLLED",
    "TERMINATED",
-   "MOVE"
-  ],
-  "transitions": []
- },
- {
-  "table": "asg_allocation",
-  "column": "source",
-  "constraint": "ck_alloc_source",
-  "states": [
-   "ASSIGNMENT",
-   "ROUND2",
-   "ROOM_CHANGE",
-   "SWAP",
+   "MOVE",
    "TEMPORARY",
-   "MANUAL",
-   "RENEWAL",
-   "MOVE"
-  ],
-  "transitions": []
- },
- {
-  "table": "asg_check_out",
-  "column": "refund_status",
-  "constraint": "asg_check_out_refund_status_check",
-  "states": [
-   "NONE",
-   "PENDING",
-   "APPROVED",
-   "PAID",
-   "REJECTED"
+   "NO_CHECK_OUT",
+   "DEBT"
   ],
   "transitions": []
  },
@@ -326,14 +360,15 @@
   ]
  },
  {
-  "table": "asg_check_out_damage",
-  "column": "baseline_condition",
-  "constraint": "asg_check_out_damage_baseline_condition_check",
+  "table": "asg_check_out",
+  "column": "refund_status",
+  "constraint": "asg_check_out_refund_status_check",
   "states": [
-   "GOOD",
-   "WORN",
-   "DAMAGED",
-   "MISSING"
+   "NONE",
+   "PENDING",
+   "APPROVED",
+   "PAID",
+   "REJECTED"
   ],
   "transitions": []
  },
@@ -351,12 +386,13 @@
  },
  {
   "table": "asg_check_out_damage",
-  "column": "manager_review",
-  "constraint": "asg_check_out_damage_manager_review_check",
+  "column": "baseline_condition",
+  "constraint": "asg_check_out_damage_baseline_condition_check",
   "states": [
-   "PENDING",
-   "KEPT",
-   "DROPPED"
+   "GOOD",
+   "WORN",
+   "DAMAGED",
+   "MISSING"
   ],
   "transitions": []
  },
@@ -368,6 +404,27 @@
    "PERSONAL",
    "ACKNOWLEDGED",
    "OVERRIDE"
+  ],
+  "transitions": []
+ },
+ {
+  "table": "asg_check_out_damage",
+  "column": "manager_review",
+  "constraint": "asg_check_out_damage_manager_review_check",
+  "states": [
+   "PENDING",
+   "KEPT",
+   "DROPPED"
+  ],
+  "transitions": []
+ },
+ {
+  "table": "asg_check_out_dispute",
+  "column": "status",
+  "constraint": "asg_check_out_dispute_status_check",
+  "states": [
+   "OPEN",
+   "ANSWERED"
   ],
   "transitions": []
  },
@@ -392,16 +449,17 @@
    "EXPIRED",
    "SETTLED"
   ],
-  "transitions": [
-   {
-    "table": "asg_damage_claim",
-    "from": [
-     "PENDING"
-    ],
-    "to": "EXPIRED",
-    "by": "CheckOutFurnitureService.expireClaims"
-   }
-  ]
+  "transitions": []
+ },
+ {
+  "table": "asg_damage_claim",
+  "column": "manager_review",
+  "constraint": "asg_damage_claim_manager_review_check",
+  "states": [
+   "KEPT",
+   "DROPPED"
+  ],
+  "transitions": []
  },
  {
   "table": "asg_furniture_report",
@@ -415,24 +473,12 @@
   "transitions": []
  },
  {
-  "table": "asg_handover",
-  "column": "comparison",
-  "constraint": "asg_handover_comparison_check",
+  "table": "asg_furniture_report_photo",
+  "column": "meter",
+  "constraint": "ck_asg_furniture_report_photo_meter",
   "states": [
-   "MATCHED",
-   "MINOR",
-   "MAJOR"
-  ],
-  "transitions": []
- },
- {
-  "table": "asg_handover",
-  "column": "source",
-  "constraint": "asg_handover_source_check",
-  "states": [
-   "STUDENT",
-   "VERIFIED",
-   "AUTO"
+   "ELECTRICITY",
+   "WATER"
   ],
   "transitions": []
  },
@@ -479,8 +525,48 @@
     "from": [],
     "to": "SUBMITTED",
     "by": "StudentHandoverService.submit"
+   },
+   {
+    "table": "asg_handover",
+    "from": [],
+    "to": "VERIFYING",
+    "by": "StudentHandoverService.submit"
    }
   ]
+ },
+ {
+  "table": "asg_handover",
+  "column": "source",
+  "constraint": "asg_handover_source_check",
+  "states": [
+   "STUDENT",
+   "VERIFIED",
+   "AUTO"
+  ],
+  "transitions": []
+ },
+ {
+  "table": "asg_handover",
+  "column": "comparison",
+  "constraint": "asg_handover_comparison_check",
+  "states": [
+   "MATCHED",
+   "MINOR",
+   "MAJOR"
+  ],
+  "transitions": []
+ },
+ {
+  "table": "asg_handover_item",
+  "column": "condition",
+  "constraint": "asg_handover_item_condition_check",
+  "states": [
+   "GOOD",
+   "WORN",
+   "DAMAGED",
+   "MISSING"
+  ],
+  "transitions": []
  },
  {
   "table": "asg_handover_item",
@@ -507,18 +593,6 @@
  },
  {
   "table": "asg_handover_item",
-  "column": "condition",
-  "constraint": "asg_handover_item_condition_check",
-  "states": [
-   "GOOD",
-   "WORN",
-   "DAMAGED",
-   "MISSING"
-  ],
-  "transitions": []
- },
- {
-  "table": "asg_handover_item",
   "column": "verified_condition",
   "constraint": "asg_handover_item_verified_condition_check",
   "states": [
@@ -530,12 +604,12 @@
   "transitions": []
  },
  {
-  "table": "asg_late_check_in",
+  "table": "asg_item_charge",
   "column": "source",
-  "constraint": "asg_late_check_in_source_check",
+  "constraint": "asg_item_charge_source_check",
   "states": [
-   "DESK",
-   "ONLINE"
+   "CHECK_IN",
+   "MAINTENANCE"
   ],
   "transitions": []
  },
@@ -570,13 +644,12 @@
   ]
  },
  {
-  "table": "asg_move",
-  "column": "next_term",
-  "constraint": "asg_move_next_term_check",
+  "table": "asg_late_check_in",
+  "column": "source",
+  "constraint": "asg_late_check_in_source_check",
   "states": [
-   "FOLLOWED",
-   "KEPT",
-   "NONE"
+   "DESK",
+   "ONLINE"
   ],
   "transitions": []
  },
@@ -679,17 +752,6 @@
  },
  {
   "table": "asg_stay",
-  "column": "end_kind",
-  "constraint": "asg_stay_end_kind_check",
-  "states": [
-   "COMPLETED",
-   "ENDED_EARLY",
-   "TERMINATED"
-  ],
-  "transitions": []
- },
- {
-  "table": "asg_stay",
   "column": "status",
   "constraint": "asg_stay_status_check",
   "states": [
@@ -706,6 +768,17 @@
     "by": "JdbcStays.endIfLeft"
    }
   ]
+ },
+ {
+  "table": "asg_stay",
+  "column": "end_kind",
+  "constraint": "asg_stay_end_kind_check",
+  "states": [
+   "COMPLETED",
+   "ENDED_EARLY",
+   "TERMINATED"
+  ],
+  "transitions": []
  },
  {
   "table": "asg_termination",
@@ -760,23 +833,36 @@
   "transitions": []
  },
  {
+  "table": "auth_erasure_request",
+  "column": "status",
+  "constraint": "auth_erasure_request_status_check",
+  "states": [
+   "PENDING",
+   "REJECTED",
+   "COMPLETED"
+  ],
+  "transitions": [
+   {
+    "table": "auth_erasure_request",
+    "from": [],
+    "to": "REJECTED",
+    "by": "PrivacyService.decide"
+   },
+   {
+    "table": "auth_erasure_request",
+    "from": [],
+    "to": "COMPLETED",
+    "by": "PrivacyService.decide"
+   }
+  ]
+ },
+ {
   "table": "auth_reconciliation",
   "column": "kind",
   "constraint": "auth_reconciliation_kind_check",
   "states": [
    "ENROLLED",
    "LEAVERS"
-  ],
-  "transitions": []
- },
- {
-  "table": "auth_reconciliation_item",
-  "column": "outcome",
-  "constraint": "auth_reconciliation_item_outcome_check",
-  "states": [
-   "NOT_ENROLLED",
-   "ENROLLED",
-   "SUPERSEDED"
   ],
   "transitions": []
  },
@@ -805,6 +891,17 @@
     "by": "ReconciliationService.resolve"
    }
   ]
+ },
+ {
+  "table": "auth_reconciliation_item",
+  "column": "outcome",
+  "constraint": "auth_reconciliation_item_outcome_check",
+  "states": [
+   "NOT_ENROLLED",
+   "ENROLLED",
+   "SUPERSEDED"
+  ],
+  "transitions": []
  },
  {
   "table": "auth_session",
@@ -849,14 +946,12 @@
  },
  {
   "table": "auth_student",
-  "column": "enrollment_status",
-  "constraint": "ck_student_enrollment",
+  "column": "verification",
+  "constraint": "ck_student_verification",
   "states": [
-   "ENROLLED",
-   "SUSPENDED",
-   "GRADUATED",
-   "WITHDRAWN",
-   "NOT_ENROLLED"
+   "VERIFIED",
+   "PENDING",
+   "REJECTED"
   ],
   "transitions": []
  },
@@ -873,12 +968,14 @@
  },
  {
   "table": "auth_student",
-  "column": "verification",
-  "constraint": "ck_student_verification",
+  "column": "enrollment_status",
+  "constraint": "ck_student_enrollment",
   "states": [
-   "VERIFIED",
-   "PENDING",
-   "REJECTED"
+   "ENROLLED",
+   "SUSPENDED",
+   "GRADUATED",
+   "WITHDRAWN",
+   "NOT_ENROLLED"
   ],
   "transitions": []
  },
@@ -979,20 +1076,6 @@
  },
  {
   "table": "bil_bank_transaction_archive",
-  "column": "match_status",
-  "constraint": "bil_bank_transaction_match_status_check",
-  "states": [
-   "PENDING",
-   "MATCHED",
-   "UNMATCHED",
-   "AMOUNT_MISMATCH",
-   "ALREADY_PAID",
-   "IGNORED"
-  ],
-  "transitions": []
- },
- {
-  "table": "bil_bank_transaction_archive",
   "column": "provider",
   "constraint": "bil_bank_transaction_provider_check",
   "states": [
@@ -1002,12 +1085,16 @@
   "transitions": []
  },
  {
-  "table": "bil_invoice",
-  "column": "gender",
-  "constraint": "bil_invoice_gender_check",
+  "table": "bil_bank_transaction_archive",
+  "column": "match_status",
+  "constraint": "bil_bank_transaction_match_status_check",
   "states": [
-   "M",
-   "F"
+   "PENDING",
+   "MATCHED",
+   "UNMATCHED",
+   "AMOUNT_MISMATCH",
+   "ALREADY_PAID",
+   "IGNORED"
   ],
   "transitions": []
  },
@@ -1097,6 +1184,16 @@
     "by": "PaymentClaimService.pay"
    }
   ]
+ },
+ {
+  "table": "bil_invoice",
+  "column": "gender",
+  "constraint": "bil_invoice_gender_check",
+  "states": [
+   "M",
+   "F"
+  ],
+  "transitions": []
  },
  {
   "table": "bil_invoice",
@@ -1212,16 +1309,6 @@
  },
  {
   "table": "bil_refund",
-  "column": "gender",
-  "constraint": "bil_refund_gender_check",
-  "states": [
-   "M",
-   "F"
-  ],
-  "transitions": []
- },
- {
-  "table": "bil_refund",
   "column": "status",
   "constraint": "bil_refund_status_check",
   "states": [
@@ -1247,6 +1334,16 @@
  },
  {
   "table": "bil_refund",
+  "column": "gender",
+  "constraint": "bil_refund_gender_check",
+  "states": [
+   "M",
+   "F"
+  ],
+  "transitions": []
+ },
+ {
+  "table": "bil_refund",
   "column": "source_type",
   "constraint": "ck_refund_source",
   "states": [
@@ -1262,17 +1359,6 @@
  },
  {
   "table": "bil_utility_warning",
-  "column": "closed_reason",
-  "constraint": "bil_utility_warning_closed_reason_check",
-  "states": [
-   "PAID",
-   "TERMINATED",
-   "ENDED"
-  ],
-  "transitions": []
- },
- {
-  "table": "bil_utility_warning",
   "column": "level",
   "constraint": "bil_utility_warning_level_check",
   "states": [
@@ -1282,13 +1368,13 @@
   "transitions": []
  },
  {
-  "table": "cfg_parameter",
-  "column": "settings_group",
-  "constraint": "cfg_parameter_settings_group_check",
+  "table": "bil_utility_warning",
+  "column": "closed_reason",
+  "constraint": "bil_utility_warning_closed_reason_check",
   "states": [
-   "DEADLINES",
-   "REFUNDS",
-   "STAY"
+   "PAID",
+   "TERMINATED",
+   "ENDED"
   ],
   "transitions": []
  },
@@ -1302,6 +1388,17 @@
    "BOOL",
    "TEXT",
    "CHOICE"
+  ],
+  "transitions": []
+ },
+ {
+  "table": "cfg_parameter",
+  "column": "settings_group",
+  "constraint": "cfg_parameter_settings_group_check",
+  "states": [
+   "DEADLINES",
+   "REFUNDS",
+   "STAY"
   ],
   "transitions": []
  },
@@ -1562,18 +1659,6 @@
  },
  {
   "table": "inv_furniture_item",
-  "column": "condition",
-  "constraint": "inv_furniture_item_condition_check",
-  "states": [
-   "GOOD",
-   "WORN",
-   "DAMAGED",
-   "MISSING"
-  ],
-  "transitions": []
- },
- {
-  "table": "inv_furniture_item",
   "column": "status",
   "constraint": "inv_furniture_item_status_check",
   "states": [
@@ -1591,6 +1676,18 @@
     "by": "FurnitureService.on(FurnitureDamaged)"
    }
   ]
+ },
+ {
+  "table": "inv_furniture_item",
+  "column": "condition",
+  "constraint": "inv_furniture_item_condition_check",
+  "states": [
+   "GOOD",
+   "WORN",
+   "DAMAGED",
+   "MISSING"
+  ],
+  "transitions": []
  },
  {
   "table": "inv_furniture_move",
@@ -1794,6 +1891,17 @@
  },
  {
   "table": "mnt_inspection_room_check",
+  "column": "result",
+  "constraint": "mnt_inspection_room_check_result_check",
+  "states": [
+   "PASS",
+   "FAIL",
+   "NOT_CHECKED"
+  ],
+  "transitions": []
+ },
+ {
+  "table": "mnt_inspection_room_check",
   "column": "condition",
   "constraint": "mnt_inspection_room_check_condition_check",
   "states": [
@@ -1801,17 +1909,6 @@
    "WORN",
    "DAMAGED",
    "MISSING"
-  ],
-  "transitions": []
- },
- {
-  "table": "mnt_inspection_room_check",
-  "column": "result",
-  "constraint": "mnt_inspection_room_check_result_check",
-  "states": [
-   "PASS",
-   "FAIL",
-   "NOT_CHECKED"
   ],
   "transitions": []
  },
@@ -1841,14 +1938,13 @@
  },
  {
   "table": "mnt_inspection_schedule",
-  "column": "scope",
-  "constraint": "ck_inspection_schedule_scope",
+  "column": "repeat",
+  "constraint": "mnt_inspection_schedule_repeat_check",
   "states": [
-   "ALL_ROOMS",
-   "OCCUPIED",
-   "EMPTY",
-   "FLOORS",
-   "INCOMING"
+   "ONCE",
+   "WEEKLY",
+   "MONTHLY",
+   "TERMLY"
   ],
   "transitions": []
  },
@@ -1864,13 +1960,14 @@
  },
  {
   "table": "mnt_inspection_schedule",
-  "column": "repeat",
-  "constraint": "mnt_inspection_schedule_repeat_check",
+  "column": "scope",
+  "constraint": "ck_inspection_schedule_scope",
   "states": [
-   "ONCE",
-   "WEEKLY",
-   "MONTHLY",
-   "TERMLY"
+   "ALL_ROOMS",
+   "OCCUPIED",
+   "EMPTY",
+   "FLOORS",
+   "INCOMING"
   ],
   "transitions": []
  },
@@ -1899,6 +1996,38 @@
     "by": "InspectionScheduleService.update"
    }
   ]
+ },
+ {
+  "table": "mnt_request",
+  "column": "source",
+  "constraint": "mnt_request_source_check",
+  "states": [
+   "STUDENT",
+   "STAFF",
+   "INSPECTION"
+  ],
+  "transitions": []
+ },
+ {
+  "table": "mnt_request",
+  "column": "urgency",
+  "constraint": "mnt_request_urgency_check",
+  "states": [
+   "NORMAL",
+   "URGENT"
+  ],
+  "transitions": []
+ },
+ {
+  "table": "mnt_request",
+  "column": "priority",
+  "constraint": "mnt_request_priority_check",
+  "states": [
+   "HIGH",
+   "MEDIUM",
+   "LOW"
+  ],
+  "transitions": []
  },
  {
   "table": "mnt_request",
@@ -1953,34 +2082,14 @@
   ]
  },
  {
-  "table": "mnt_request",
-  "column": "priority",
-  "constraint": "mnt_request_priority_check",
+  "table": "ntf_announcement",
+  "column": "category",
+  "constraint": "ntf_announcement_category_check",
   "states": [
-   "HIGH",
-   "MEDIUM",
-   "LOW"
-  ],
-  "transitions": []
- },
- {
-  "table": "mnt_request",
-  "column": "source",
-  "constraint": "mnt_request_source_check",
-  "states": [
-   "STUDENT",
-   "STAFF",
-   "INSPECTION"
-  ],
-  "transitions": []
- },
- {
-  "table": "mnt_request",
-  "column": "urgency",
-  "constraint": "mnt_request_urgency_check",
-  "states": [
-   "NORMAL",
-   "URGENT"
+   "REGISTRATION",
+   "FINANCE",
+   "RULES",
+   "OPERATIONS"
   ],
   "transitions": []
  },
@@ -1993,18 +2102,6 @@
    "RESIDENTS",
    "BLOCK_RESIDENTS",
    "TERM_APPLICANTS"
-  ],
-  "transitions": []
- },
- {
-  "table": "ntf_announcement",
-  "column": "category",
-  "constraint": "ntf_announcement_category_check",
-  "states": [
-   "REGISTRATION",
-   "FINANCE",
-   "RULES",
-   "OPERATIONS"
   ],
   "transitions": []
  },
@@ -2033,11 +2130,11 @@
  },
  {
   "table": "ntf_email_campaign",
-  "column": "channel",
-  "constraint": "ntf_email_campaign_channel_check",
+  "column": "mode",
+  "constraint": "ntf_email_campaign_mode_check",
   "states": [
-   "EMAIL",
-   "EMAIL_PUSH"
+   "ONE",
+   "GROUP"
   ],
   "transitions": []
  },
@@ -2053,11 +2150,11 @@
  },
  {
   "table": "ntf_email_campaign",
-  "column": "mode",
-  "constraint": "ntf_email_campaign_mode_check",
+  "column": "channel",
+  "constraint": "ntf_email_campaign_channel_check",
   "states": [
-   "ONE",
-   "GROUP"
+   "EMAIL",
+   "EMAIL_PUSH"
   ],
   "transitions": []
  },
@@ -2093,17 +2190,6 @@
  },
  {
   "table": "req_escalation",
-  "column": "handled_action",
-  "constraint": "req_escalation_handled_action_check",
-  "states": [
-   "REASSIGN",
-   "TEMPORARY_BED",
-   "CLOSED"
-  ],
-  "transitions": []
- },
- {
-  "table": "req_escalation",
   "column": "kind",
   "constraint": "req_escalation_kind_check",
   "states": [
@@ -2124,6 +2210,17 @@
    "ROOM_CHANGE",
    "SWAP",
    "APPLICATION"
+  ],
+  "transitions": []
+ },
+ {
+  "table": "req_escalation",
+  "column": "tone",
+  "constraint": "req_escalation_tone_check",
+  "states": [
+   "INFO",
+   "WARNING",
+   "DANGER"
   ],
   "transitions": []
  },
@@ -2154,12 +2251,12 @@
  },
  {
   "table": "req_escalation",
-  "column": "tone",
-  "constraint": "req_escalation_tone_check",
+  "column": "handled_action",
+  "constraint": "req_escalation_handled_action_check",
   "states": [
-   "INFO",
-   "WARNING",
-   "DANGER"
+   "REASSIGN",
+   "TEMPORARY_BED",
+   "CLOSED"
   ],
   "transitions": []
  },
@@ -2186,6 +2283,12 @@
    "CANCELLED"
   ],
   "transitions": [
+   {
+    "table": "req_room_change",
+    "from": [],
+    "to": "CANCELLED",
+    "by": "RoomChangeService.cancel"
+   },
    {
     "table": "req_room_change",
     "from": [],
@@ -2276,49 +2379,6 @@
   "transitions": []
  },
  {
-  "table": "req_stay_request",
-  "column": "kind",
-  "constraint": "req_stay_request_kind_check",
-  "states": [
-   "EXTENSION",
-   "END_OF_STAY"
-  ],
-  "transitions": []
- },
- {
-  "table": "req_stay_request",
-  "column": "status",
-  "constraint": "req_stay_request_status_check",
-  "states": [
-   "SUBMITTED",
-   "APPROVED",
-   "REJECTED",
-   "CANCELLED"
-  ],
-  "transitions": [
-   {
-    "table": "req_stay_request",
-    "from": [],
-    "to": "REJECTED",
-    "by": "StayRequestService.decide"
-   },
-   {
-    "table": "req_stay_request",
-    "from": [
-     "SUBMITTED"
-    ],
-    "to": "CANCELLED",
-    "by": "StayRequestService.allocationCancelled"
-   },
-   {
-    "table": "req_stay_request",
-    "from": [],
-    "to": "APPROVED",
-    "by": "StayRequestService.decided"
-   }
-  ]
- },
- {
   "table": "req_swap",
   "column": "status",
   "constraint": "ck_swap_status",
@@ -2333,6 +2393,18 @@
    "CANCELLED"
   ],
   "transitions": [
+   {
+    "table": "req_swap",
+    "from": [],
+    "to": "CANCELLED",
+    "by": "SwapService.cancel"
+   },
+   {
+    "table": "req_swap",
+    "from": [],
+    "to": "CANCELLED",
+    "by": "SwapService.acceptedOne"
+   },
    {
     "table": "req_swap",
     "from": [],
@@ -2392,67 +2464,6 @@
   ]
  },
  {
-  "table": "req_swap",
-  "column": "kind",
-  "constraint": "req_swap_kind_check",
-  "states": [
-   "DIRECT",
-   "BOARD"
-  ],
-  "transitions": []
- },
- {
-  "table": "req_swap_post",
-  "column": "status",
-  "constraint": "req_swap_post_status_check",
-  "states": [
-   "ACTIVE",
-   "CLOSED"
-  ],
-  "transitions": [
-   {
-    "table": "req_swap_post",
-    "from": [
-     "ACTIVE"
-    ],
-    "to": "CLOSED",
-    "by": "SwapService.putMyPost"
-   },
-   {
-    "table": "req_swap_post",
-    "from": [
-     "ACTIVE"
-    ],
-    "to": "CLOSED",
-    "by": "SwapService.closeOthers"
-   },
-   {
-    "table": "req_swap_post",
-    "from": [
-     "ACTIVE"
-    ],
-    "to": "CLOSED",
-    "by": "SwapService.expire"
-   },
-   {
-    "table": "req_swap_post",
-    "from": [
-     "ACTIVE"
-    ],
-    "to": "CLOSED",
-    "by": "SwapService.allocationCancelled"
-   },
-   {
-    "table": "req_swap_post",
-    "from": [
-     "ACTIVE"
-    ],
-    "to": "CLOSED",
-    "by": "SwapService.allocationMoved"
-   }
-  ]
- },
- {
   "table": "shared_audit_log",
   "column": "tone",
   "constraint": "shared_audit_log_tone_check",
@@ -2463,6 +2474,42 @@
    "DANGER"
   ],
   "transitions": []
+ },
+ {
+  "table": "sys_demo_jump",
+  "column": "status",
+  "constraint": "sys_demo_jump_status_check",
+  "states": [
+   "RUNNING",
+   "DONE",
+   "FAILED"
+  ],
+  "transitions": [
+   {
+    "table": "sys_demo_jump",
+    "from": [
+     "RUNNING"
+    ],
+    "to": "FAILED",
+    "by": "DemoClockLoader.ready"
+   },
+   {
+    "table": "sys_demo_jump",
+    "from": [
+     "RUNNING"
+    ],
+    "to": "FAILED",
+    "by": "DemoClockService.plan"
+   },
+   {
+    "table": "sys_demo_jump",
+    "from": [
+     "(created)"
+    ],
+    "to": "RUNNING",
+    "by": "DemoClockService.plan"
+   }
+  ]
  },
  {
   "table": "vis_family_day",

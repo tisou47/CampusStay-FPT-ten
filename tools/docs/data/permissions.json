@@ -108,15 +108,7 @@
  },
  {
   "permission": "DECIDE_ROOM_CHANGES",
-  "label": "Decide next-Term requests: room changes, swaps, extensions (Staff inside their Blocks)",
-  "roles": [
-   "STAFF",
-   "MANAGER"
-  ]
- },
- {
-  "permission": "MOVE_RESIDENTS",
-  "label": "Move residents during a Term for an operational reason (Staff inside their Blocks)",
+  "label": "Decide next-Term requests: room changes and swaps (Staff inside their Blocks)",
   "roles": [
    "STAFF",
    "MANAGER"
@@ -146,13 +138,6 @@
  {
   "permission": "DECIDE_LATE_CHECK_INS",
   "label": "Decide late check-ins",
-  "roles": [
-   "MANAGER"
-  ]
- },
- {
-  "permission": "REVIEW_CHECK_OUT_CHARGES",
-  "label": "Keep or drop furniture charges a student did not accept at check-out",
   "roles": [
    "MANAGER"
   ]

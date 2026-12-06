@@ -447,7 +447,7 @@ Table: Endpoints of Term Request
 
 ### 3.4 Inventory (INV)
 
-43 endpoints in 7 controllers.
+42 endpoints in 7 controllers.
 
 #### 3.4.1 Admin Building
 
@@ -557,7 +557,6 @@ Table: Endpoints of Inventory
 | GET | `/inventory/structure` | signed in | Structure |
 | GET | `/inventory/rooms` | signed in | Rooms |
 | GET | `/inventory/floors` | signed in | Floors |
-| POST | `/inventory/room-codes` | signed in | Room Codes |
 | GET | `/inventory/rooms/{code}` | signed in | Room |
 | GET | `/inventory/rooms/{code}/details` | signed in | Details |
 | GET | `/inventory/rooms/{code}/hub` | signed in | Hub |
@@ -586,10 +585,11 @@ Table: Endpoints of Room Class
 | GET | `/inventory/room-classes` | signed in | List |
 | PUT | `/inventory/room-classes` | signed in | Set |
 
-*Rules and error conditions (code, message), 2 in total:*
+*Rules and error conditions (code, message), 3 in total:*
 
 | Code | Message |
 |---|---|
+| NO_PRICE | Room  |
 | ROOM_CLASS_LOCKED | Beds of Room  |
 | TERM_STARTED | The stay of  |
 
@@ -617,7 +617,7 @@ Table: Endpoints of Student Room
 
 ### 3.5 Applications (APP)
 
-18 endpoints in 3 controllers.
+19 endpoints in 3 controllers.
 
 #### 3.5.1 Application
 
@@ -634,12 +634,13 @@ Table: Endpoints of Application
 | POST | `/applications/{id}/start-review` | signed in | Start Review |
 | POST | `/applications/{id}/review` | signed in | Review |
 | POST | `/applications/bulk-review` | signed in | Bulk Review |
+| POST | `/applications/{id}/round2` | signed in | To Round2 |
 | POST | `/applications/{id}/cancel` | signed in | Cancel |
 | POST | `/roommate-invitations/{id}/respond` | signed in | Respond |
 
 *Validation messages:* Enter the student code. · Enter a valid student code. · Enter a phone number of 8 to 15 digits. · Enter a valid email. · Use at most 150 characters. · Keep the reason under 500 characters. · Accept or decline the invitation. · Choose Approved or Rejected. · Keep the note under 500 characters. · Select at least one Application. · Choose a decision.
 
-*Rules and error conditions (code, message), 16 in total:*
+*Rules and error conditions (code, message), 17 in total:*
 
 | Code | Message |
 |---|---|
@@ -651,10 +652,10 @@ Table: Endpoints of Application
 | INVITATION_CLOSED | This invitation is no longer open. |
 | NO_STUDENT_RECORD | Your student record was not found. Contact the dormitory office. |
 | NOT_ELIGIBLE | You cannot apply for  |
+| NOT_NOT_PLACED | Only a Not-placed Application can move to Round 2. |
 | NOT_SUBMITTED | Only a submitted application can be taken into review. |
-|  | This Application does not exist. |
 
-*+6 more in section 5.3.*
+*+7 more in section 5.3.*
 
 #### 3.5.2 Round2
 
@@ -668,13 +669,14 @@ Table: Endpoints of Round2
 | GET | `/students/me/round2-offer` | STUDENT | Mine |
 | POST | `/round2-offers/{id}/respond` | signed in | Respond |
 
-*Rules and error conditions (code, message), 3 in total:*
+*Rules and error conditions (code, message), 4 in total:*
 
 | Code | Message |
 |---|---|
 | NOT_WAITLISTED | Only an Application on the waitlist can be withdrawn. |
 |  | This offer does not exist. |
 | OFFER_CLOSED | This offer is no longer open. |
+| ROUND2_CLOSED | Round 2 registration of  |
 
 #### 3.5.3 Student
 
@@ -696,7 +698,7 @@ Table: Endpoints of Student
 
 ### 3.6 Assignment and residence (ASG)
 
-70 endpoints in 9 controllers.
+63 endpoints in 9 controllers.
 
 #### 3.6.1 Assignment
 
@@ -705,10 +707,10 @@ Assignment runs: a Manager starts a run, resolves conflicts and commits a Block'
 Table: Endpoints of Assignment
 | Method | Path | Access | Function |
 |---|---|---|---|
+| GET | `/assignment-rounds` | signed in | Rounds |
+| POST | `/assignment-rounds/{termId}/{round}/publish` | signed in | Publish |
 | GET | `/assignment-runs` | signed in | Runs |
 | POST | `/assignment-runs` | signed in | Start |
-| GET | `/round2` | signed in | Round2 |
-| POST | `/round2/run` | signed in | Run Round2 |
 | GET | `/assignment-runs/{runId}/proposal` | signed in | Proposal |
 | GET | `/assignment-runs/{runId}/conflicts/{applicationId}` | signed in | Conflict |
 | POST | `/assignment-runs/{runId}/conflicts/{applicationId}/resolve` | signed in | Resolve |
@@ -720,11 +722,10 @@ Table: Endpoints of Assignment
 
 *Validation messages:* Choose a Block. · Keep the reason under 500 characters. · Tell Staff what to change. · Keep the comment under 500 characters.
 
-*Rules and error conditions (code, message), 14 in total:*
+*Rules and error conditions (code, message), 20 in total:*
 
 | Code | Message |
 |---|---|
-| ASSIGNMENT_IN_REVIEW | A Round-1 proposal of this Term is still in review. Commit or discard it before Round 2. |
 | BLOCK_SUBMITTED | Block  |
 |  | CONFLICTS_LEFT |
 | DRY_RUN | A dry run is a preview: it cannot be changed or submitted. |
@@ -734,52 +735,64 @@ Table: Endpoints of Assignment
 |  | This run does not exist. |
 |  | This Application is not in the run. |
 |  | RENEWAL_REQUESTS_OPEN |
+|  | APPLICATIONS_OPEN |
 
-*+4 more in section 5.3.*
+*+10 more in section 5.3.*
 
 #### 3.6.2 Check Out Furniture
 
-Furniture at check-out: Staff record conditions (/check-outs/{allocationId/furniture}), attribute shared damage (/check-outs/{allocationId/damage-claims}); Managers review items a student did not accept; the student reads, agrees and answers claims (/students/me/check-out).
+Furniture at check-out: Staff record conditions (/check-outs/{allocationId/furniture}); the student reads the record, sends a photo of each meter and submits the declaration (/students/me/check-out).
 
 Table: Endpoints of Check Out Furniture
 | Method | Path | Access | Function |
 |---|---|---|---|
 | GET | `/check-outs/{allocationId}/furniture` | signed in | View |
 | PUT | `/check-outs/{allocationId}/furniture` | signed in | Record |
-| POST | `/check-outs/{allocationId}/damage-claims` | signed in | Claim |
-| GET | `/check-out-reviews` | signed in | Reviews |
-| POST | `/check-out-reviews/{allocationId}/{itemId}` | signed in | Decide |
-| POST | `/check-out-reviews/claims/{claimId}` | signed in | Decide Claim |
 | GET | `/students/me/check-out` | STUDENT | Mine |
-| PUT | `/students/me/check-out/meters` | STUDENT | Save Meters |
 | POST | `/students/me/check-out/meters/photos` | STUDENT | Add Meter Photo |
-| DELETE | `/students/me/check-out/meters/photos/{id}` | STUDENT | Remove Meter Photo |
 | POST | `/students/me/check-out/submit` | STUDENT | Submit Declaration |
-| POST | `/students/me/check-out/dispute` | STUDENT | Dispute |
-| POST | `/check-outs/{allocationId}/dispute/answer` | signed in | Answer Dispute |
-| POST | `/students/me/check-out/agree` | STUDENT | Agree |
-| POST | `/students/me/damage-claims/{id}` | STUDENT | Answer |
 
-*Validation messages:* Enter a reading of 0 or more. · Enter a valid reading. · Keep the reason under 500 characters. · Keep the answer under 500 characters. · Keep the note under 300 characters. · Keep the reason under 300 characters.
+*Validation messages:* Enter a reading of 0 or more. · Enter a valid reading.
 
-*Rules and error conditions (code, message), 13 in total:*
+*Rules and error conditions (code, message), 4 in total:*
 
 | Code | Message |
 |---|---|
-| ALREADY_AGREED | You have already agreed with these charges. |
 | ALREADY_CHECKED_OUT | This student has already checked out. |
+| CHECK_OUT_NOT_OPEN | Check-out opens on  |
 | DECLARATION_SUBMITTED | You have submitted your check-out declaration; it can no longer be changed. |
-| DISPUTE_OPEN | Staff are checking your disagreement; agree once they answer. |
-| NO_OPEN_DISPUTE | The student has no disagreement to answer. |
-| NOTHING_TO_AGREE | Staff have not recorded your check-out yet. |
-| NOTHING_TO_DISPUTE | Staff have not recorded your check-out yet. |
-| NOTHING_TO_REVIEW | This item is not waiting for a Manager. |
-|  | No check-out to review. |
-|  | This damage record does not exist. |
+| NEXT_TERM_BED_HELD | You still hold a Bed for the next Term: you move or stay, you do not check out. |
 
-*+3 more in section 5.3.*
+#### 3.6.3 Check Out Verification
 
-#### 3.6.3 Desk
+Staff flag and verify the students' check-out reports (spec 2026-12-06 R5, R6).
+
+Table: Endpoints of Check Out Verification
+| Method | Path | Access | Function |
+|---|---|---|---|
+| POST | `/check-outs/{allocationId}/flag` | signed in | Flag |
+| POST | `/check-outs/{allocationId}/verification` | signed in | Verify |
+| GET | `/check-outs/turnover` | signed in | Turnover |
+| PUT | `/check-outs/turnover/{room}` | signed in | Record Room |
+
+*Validation messages:* Write what Staff should check. · Keep the note under 500 characters. · Enter a reading of 0 or more. · Enter a valid reading. · Record the Room's furniture.
+
+*Rules and error conditions (code, message), 10 in total:*
+
+| Code | Message |
+|---|---|
+| ALREADY_CHECKED_OUT | This student has already checked out. |
+| ALREADY_FLAGGED | This report is already flagged. |
+| ALREADY_VERIFIED | This report is already verified. |
+| FLAG_WINDOW_CLOSED | This report could be flagged until  |
+| NO_TURNOVER | No Term is leaving now: the check-out window is not open. |
+| NOT_CHECKED_OUT | This student has not checked out yet. |
+| NOT_FLAGGED | Flag the report before verifying it. |
+|  | This Room does not exist. |
+| ROOM_ALREADY_RECORDED | Staff already recorded this Room. |
+| VERIFY_LIMIT_PASSED | The verification limit passed on  |
+
+#### 3.6.4 Desk
 
 The Check-in and Check-out desk (Staff and Managers of the Block).
 
@@ -808,10 +821,10 @@ Table: Endpoints of Desk
 |  | No Bed is allocated to this student. |
 |  | ALREADY_CHECKED_IN |
 |  | MANY_MATCHES |
+|  | You do not hold a Bed this Term. |
 |  | This student does not live in the Room. |
-| STUDENT_NOT_AGREED | The student has not agreed with the furniture charges yet. Ask them to agree on the app. |
 
-#### 3.6.4 Handover
+#### 3.6.5 Handover
 
 The check-in inventory: the student's own (/students/me/handover, mobile app) and Staff's review of their Blocks' inventories (/handovers, web).
 
@@ -836,7 +849,7 @@ Table: Endpoints of Handover
 
 *Validation messages:* Keep your comment under 500 characters. · Describe what you found in at most 500 characters. · Keep the reason under 500 characters. · Enter a valid reading.
 
-*Rules and error conditions (code, message), 15 in total:*
+*Rules and error conditions (code, message), 16 in total:*
 
 | Code | Message |
 |---|---|
@@ -851,9 +864,9 @@ Table: Endpoints of Handover
 | NO_INVENTORY_NEEDED | You have no Room to receive with a check-in inventory. |
 | NO_LATE_REPORT | The student sent no late report. |
 
-*+5 more in section 5.3.*
+*+6 more in section 5.3.*
 
-#### 3.6.5 Late Check In
+#### 3.6.6 Late Check In
 
 Late check-ins: students ask online, Staff record them at the desk (A-12), a Manager decides.
 
@@ -868,43 +881,19 @@ Table: Endpoints of Late Check In
 
 *Validation messages:* Keep the reason under 500 characters.
 
-*Rules and error conditions (code, message), 7 in total:*
+*Rules and error conditions (code, message), 9 in total:*
 
 | Code | Message |
 |---|---|
 | ALREADY_CHECKED_IN | You have already checked in. |
 | ALREADY_DECIDED | This late check-in was already decided. |
+| LATE_CHECK_IN_OVER | The last day for a late check-in,  |
 | LATE_REQUEST_CLOSED | The check-in period has ended. Ask the dormitory desk about a late check-in. |
 | LATE_REQUEST_EXISTS | You already asked for a late check-in this Term. |
+| NO_CHECK_IN_END | This Term has no check-in end yet. |
 |  | This student has no Bed waiting for check-in. |
 |  | You do not hold a Bed waiting for check-in. |
 |  | This late check-in does not exist. |
-
-#### 3.6.6 Operational Move
-
-Operational moves during a Term (spec §6.13): Staff inside their Blocks, Managers everywhere; nothing is charged.
-
-Table: Endpoints of Operational Move
-| Method | Path | Access | Function |
-|---|---|---|---|
-| GET | `/operational-moves/options` | signed in | Options |
-| POST | `/operational-moves` | signed in | Move |
-| GET | `/operational-moves` | signed in | List |
-
-*Validation messages:* Keep the note under 500 characters.
-
-*Rules and error conditions (code, message), 8 in total:*
-
-| Code | Message |
-|---|---|
-| BED_NOT_AVAILABLE | This Bed is not free any more. Choose another one. |
-| CLAIM_WAITING | The student said they paid the next-Term fee. Confirm or |
-| CROSS_BLOCK | A move to another Block is decided by a Manager. |
-| MANAGER_DECIDES | The next-Term fees are issued: only a Manager moves a student for the next Term now. |
-| NO_PRICE | Room  |
-|  | No student has this code. |
-|  | This student holds no Bed. |
-| PRICE_DIFFERS | The next-Term fee is paid: move this student only to a |
 
 #### 3.6.7 Renewal
 
@@ -917,15 +906,22 @@ Table: Endpoints of Renewal
 | GET | `/renewals/overview` | signed in | Overview |
 | GET | `/next-term-fees` | signed in | Preview |
 | POST | `/next-term-fees/issue` | signed in | Issue |
+| POST | `/next-term-fees/debtors/{allocationId}/remind` | signed in |  |
+| POST | `/next-term-fees/debtors/{allocationId}/end` | signed in |  |
 | GET | `/turnover` | signed in | Turnover |
 | POST | `/turnover/meter-cuts` | signed in | Meter Cut |
 
 *Validation messages:* Choose a Term.
 
-*Rules and error conditions (code, message), 4 in total:*
+*Rules and error conditions (code, message), 9 in total:*
 
 | Code | Message |
 |---|---|
+| BEFORE_PAY_BY | Wait until the pay-by date  |
+| CLAIM_WAITING | A payment of this student waits for a Manager. Confirm or reject it first. |
+| NOT_A_DEBTOR | This student owes nothing overdue. |
+| NOT_ENDED | This next-Term Bed can no longer be ended. |
+|  | This next-Term Bed does not exist. |
 |  | FEES_BLOCKED |
 |  | This Term has no requests window: it has no renewal milestones. |
 |  | No Term has a requests window yet. |
@@ -999,7 +995,7 @@ Table: Endpoints of Finance
 |  | This refund does not exist. |
 | REFUND_CLOSED | This refund no longer waits for a transfer. |
 | REFUND_NOT_APPROVED | Only an approved refund can be marked paid. |
-| REFUND_ON_HOLD | A payment claim of this student waits for a decision.  |
+| REFUND_ON_HOLD | This refund is paid from  |
 | REFUND_SAME_PERSON | The Manager who decided a refund may not pay it. Ask  |
 
 #### 3.7.2 Meter
@@ -1034,7 +1030,7 @@ Table: Endpoints of Meter
 
 #### 3.7.3 Payment Claim
 
-Payment claims (ADR-22, spec §6.7): the student's "I have transferred" and the Managers' queue, where claims are confirmed or rejected one by one or in bulk.
+Payment claims (ADR-22, spec §6.7): the student's "I have transferred" and the Managers' queue, where claims are confirmed or rejected one by one (with the transfer receipt, R-23) or in bulk (receipt optional).
 
 Table: Endpoints of Payment Claim
 | Method | Path | Access | Function |
@@ -1104,7 +1100,7 @@ Table: Endpoints of Student Invoice
 
 ### 3.8 Requests and Term transition (REQ)
 
-26 endpoints in 6 controllers.
+22 endpoints in 6 controllers.
 
 #### 3.8.1 Escalation
 
@@ -1130,54 +1126,51 @@ Table: Endpoints of Escalation
 
 #### 3.8.2 Next Term Request
 
-Next-Term requests besides room changes and swaps (spec §6.10, §6.11): extensions and the end of the stay; and every open request of a requests window in one list, decided in bulk.
+Every open next-Term request of a requests window (room changes and swaps) in one list, decided in bulk (spec §6.10, §6.11).
 
 Table: Endpoints of Next Term Request
 | Method | Path | Access | Function |
 |---|---|---|---|
-| POST | `/students/me/stay/extension` | STUDENT | Extend |
-| POST | `/students/me/stay/end` | STUDENT | End |
-| GET | `/stay-requests` | signed in | Stay Requests |
-| POST | `/stay-requests/{id}/decision` | signed in | Decide Stay Request |
 | GET | `/next-term-requests` | signed in | Open |
 | POST | `/next-term-requests/decision` | signed in | Decide |
 
-*Validation messages:* Keep the note under 1,000 characters. · Keep the reason under 500 characters. · Decide at most 200 requests at once. · Keep the reason under 1,000 characters.
+*Validation messages:* Decide at most 200 requests at once. · Keep the reason under 500 characters.
 
-*Rules and error conditions (code, message), 5 in total:*
+*Rules and error conditions (code, message), 2 in total:*
 
 | Code | Message |
 |---|---|
 | BED_NOT_AVAILABLE | No matching Bed is free for this request. |
-| NOT_AN_EXTENSION | Only an extension is decided here. |
 |  | No requests window is open. |
-|  | This request does not exist. |
-| OPEN_REQUEST | You already have an extension waiting for Staff. |
 
 #### 3.8.3 Room Change
 
-Room-Change Requests: the student asks, Staff of the Block decide.
+Room-Change Requests: the student asks (and may change or cancel it before M3), Staff of the Block decide from M3.
 
 Table: Endpoints of Room Change
 | Method | Path | Access | Function |
 |---|---|---|---|
 | GET | `/room-changes/options` | signed in | Options |
 | POST | `/room-changes` | signed in | Create |
+| PUT | `/room-changes/{id}` | signed in | Edit |
+| POST | `/room-changes/{id}/cancel` | signed in | Cancel |
 | GET | `/room-changes` | signed in | Queue |
 | GET | `/room-changes/{id}/matching-beds` | signed in | Matching Beds |
 | POST | `/room-changes/{id}/decision` | signed in | Decide |
 
 *Validation messages:* Keep the details under 1,000 characters. · Keep the message under 1,000 characters.
 
-*Rules and error conditions (code, message), 8 in total:*
+*Rules and error conditions (code, message), 10 in total:*
 
 | Code | Message |
 |---|---|
 | ALREADY_DECIDED | This request was already decided. |
-| EXTEND_FIRST | This is the last Term of your stay: ask for an extension first. |
+| CROSS_BLOCK | A move to another Block is decided by a Manager. |
+| NO_NEXT_TERM_BED | Your Bed for the next Term was released. |
+| NOT_EDITABLE | This request is decided or cancelled, so it can no longer be changed. |
+|  | ALREADY_FILED |
 |  | This Room-Change Request does not exist. |
 |  | ALLOCATION_ENDED |
-| OPEN_REQUEST | You already have an open Room-Change Request for this Term. |
 | OVERDUE_INVOICE | Pay your overdue Invoice before you ask for a room change. |
 | RESERVED_FOR_NEW_STUDENTS | The free Beds of this kind are kept for new students. |
 | SAME_ROOM | This Bed is in the student's own Room. Choose a Bed in another Room. |
@@ -1211,15 +1204,13 @@ Table: Endpoints of Student Requests
 
 #### 3.8.6 Swap
 
-Bed swaps: direct invitations, the swap board, the invited student's answer and the Staff/Manager decision.
+Bed swaps: direct invitations (cancelled by the sender until M3), the invited student's answer and the Staff/Manager decision.
 
 Table: Endpoints of Swap
 | Method | Path | Access | Function |
 |---|---|---|---|
 | POST | `/swaps` | signed in | Direct |
-| GET | `/swap-board` | signed in | Board |
-| PUT | `/swap-board/my-post` | signed in | My Post |
-| POST | `/swap-board/posts/{id}/request` | signed in | Request |
+| POST | `/swaps/{id}/cancel` | signed in | Cancel |
 | GET | `/swap-invitations/{id}` | signed in | Invitation |
 | POST | `/swap-invitations/{id}/respond` | signed in | Respond |
 | GET | `/swaps` | signed in | Queue |
@@ -1227,7 +1218,7 @@ Table: Endpoints of Swap
 
 *Validation messages:* Keep the reason under 500 characters.
 
-*Rules and error conditions (code, message), 10 in total:*
+*Rules and error conditions (code, message), 8 in total:*
 
 | Code | Message |
 |---|---|
@@ -1235,10 +1226,8 @@ Table: Endpoints of Swap
 | ALREADY_DECIDED | This swap is not waiting for a decision. |
 | INVITATION_CLOSED | This swap invitation is no longer open. |
 | MANAGER_DECIDES | A swap between Blocks is decided by a Manager. |
-| NOT_A_MATCH | Your Bed is not what this student is looking for. |
-|  | This post is no longer on the board. |
+| NOT_EDITABLE | This swap is decided or closed, so it can no longer be cancelled. |
 |  | This swap does not exist. |
-| OPEN_SWAP | You already have a swap waiting. Wait for it or let it expire. |
 | OVERDUE_INVOICE | Pay your overdue Invoice before you ask for a swap. |
 | SWAP_CHECKS_FAILED | The swap does not pass the rule check any more. |
 
@@ -1309,13 +1298,14 @@ Table: Endpoints of Maintenance
 
 *Validation messages:* Keep the comment under 500 characters. · Keep the update under 2,000 characters.
 
-*Rules and error conditions (code, message), 9 in total:*
+*Rules and error conditions (code, message), 10 in total:*
 
 | Code | Message |
 |---|---|
 | ASSIGNED_TO_SOMEONE_ELSE | This request is assigned to  |
 | FURNITURE_ITEM_FIXED | This request was created for this furniture item, which cannot change. |
 | NOT_CHECKED_IN | You can report a problem once you have checked in to your Room. |
+| NOT_RESIDENT | You no longer live in this Room, so the request cannot be reopened. |
 | NOT_RESOLVED | You can confirm the fix once the request is resolved. |
 | NOT_STARTED | Assign the request before you mark it resolved. |
 | NOT_YOUR_REQUEST | Only the student who reported it can withdraw a request. |

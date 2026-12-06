@@ -17,7 +17,9 @@ const templates = JSON.parse(fs.readFileSync(here('outlines/templates.json'), 'u
 const changesFile = here('src/changes.json')
 const changes = fs.existsSync(changesFile) ? JSON.parse(fs.readFileSync(changesFile, 'utf8')) : {}
 const base = TEMPLATE_BASE
-const COVER_PLACE_DATE = 'Ho Chi Minh City, November 2026'
+const COVER_PLACE_DATE = 'Ho Chi Minh City, December 2026'
+// The cover title in capitals, as the team set it on Drive (third item: match case)
+const COVER_TITLE = ['Capstone Project Report', 'CAPSTONE PROJECT REPORT', true]
 
 /** Per document: where the replaced body starts, and extra cover replacements. */
 const OPTIONS = {
@@ -64,7 +66,7 @@ for (const name of names) {
     out,
     coverDate: COVER_PLACE_DATE,
     bodyStart: opt.bodyStart ?? 'II.',
-    replace: opt.replace ?? [],
+    replace: [COVER_TITLE, ...(opt.replace ?? [])],
     changes: changes[name] ?? [],
   }, null, 1))
   execFileSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', here('pipeline/build-report.ps1'), '-Config', cfg], { stdio: 'inherit' })

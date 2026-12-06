@@ -969,20 +969,6 @@ function layoutSequence(model) {
 }
 
 // ---------------------------------------------------------------- export with draw.io
-function turnIfWide(canvas) {
-  const w = canvas.width / 2;
-  const h = canvas.height / 2;
-  const upright = Math.min(16 / w, 23 / h);
-  if ((14 * upright) / 0.0353 >= 6.5 || Math.min(23 / w, 16 / h) <= 1.25 * upright) return null;
-  const rc = document.createElement('canvas');
-  rc.width = canvas.height;
-  rc.height = canvas.width;
-  const g = rc.getContext('2d');
-  g.translate(0, rc.height);
-  g.rotate(-Math.PI / 2);
-  g.drawImage(canvas, 0, 0);
-  return rc;
-}
 const toBlob = (c) => new Promise((ok) => c.toBlob(ok, 'image/png'));
 async function exportAll(files) {
   const frame = document.createElement('iframe');
@@ -1031,9 +1017,7 @@ async function exportAll(files) {
       g.fillRect(0, 0, c.width, c.height);
       g.drawImage(img, 0, 0);
       await fetch(`/save?name=${encodeURIComponent(f.name)}&ext=png`, { method: 'POST', body: await toBlob(c) });
-      const rc = turnIfWide(c);
-      if (rc) await fetch(`/save?name=${encodeURIComponent(f.name)}-r&ext=png`, { method: 'POST', body: await toBlob(rc) });
-      log(`exported ${f.name} ${c.width}x${c.height}${rc ? ' (+turned)' : ''}`);
+      log(`exported ${f.name} ${c.width}x${c.height}`);
     } catch (e) {
       failed++;
       log(`FAIL ${f.name}: ${e.message || e}`);

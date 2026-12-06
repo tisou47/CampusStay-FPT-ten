@@ -4,7 +4,7 @@
 //       lays out diagram models with ELK and writes docs/Diagrams/<model.name>.drawio (name = "<folder>/<file>")
 //   node tools/docs/pipeline/drawio.mjs export [filter]
 //       opens every .drawio under docs/Diagrams in draw.io (embed.diagrams.net) and saves the PNG draw.io exports
-//       beside it (wide diagrams also <name>-r.png, turned to fill a portrait page)
+//       beside it (always upright: the reports never turn a picture)
 //
 // Both run in a browser: open http://localhost:4318/ and wait for "done" (drawio-page.js does the work).
 import fs from 'node:fs';
@@ -61,8 +61,6 @@ http.createServer(async (req, res) => {
     const data = await body(req);
     const file = path.join(dir, `${name}.${ext}`);
     fs.mkdirSync(path.dirname(file), { recursive: true });
-    // A new upright picture replaces the turned copy of an older export.
-    if (ext === 'png' && !name.endsWith('-r')) fs.rmSync(path.join(dir, `${name}-r.png`), { force: true });
     fs.writeFileSync(file, data);
     count++;
     return res.end();

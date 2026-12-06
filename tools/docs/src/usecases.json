@@ -45,13 +45,13 @@
     "endpoints": ["POST /assignment-runs", "GET /assignment-runs/{runId}/proposal", "POST /assignment-runs/{runId}/conflicts/{applicationId}/resolve", "POST /assignment-runs/{runId}/commit", "POST /assignment-runs/{runId}/approve", "POST /assignment-runs/{runId}/return"]
   },
   {
-    "id": "UC-06", "name": "Answer a Round 2 offer", "actors": ["Manager", "Student"], "feature": "ASG", "diagram": "07_Sequence/seq-06-round2-offer",
-    "trigger": "A Manager runs Round 2 for waitlisted students, or a student opens their offer.",
-    "pre": ["The student is waitlisted and free Beds exist."],
-    "flow": ["The Manager runs Round 2: the system creates an offer with held options.", "The student opens the offer and accepts one option, or declines.", "Accepting places the student in the Bed (Allocation and Balance Invoice).", "Declining cancels the Application and the Deposit is refunded in full."],
-    "alt": ["The offer expires: the Beds are released and the Application is cancelled with a full refund."],
-    "rules": ["A waitlisted student who is not placed gets the whole Deposit back."],
-    "endpoints": ["POST /round2/run", "GET /students/me/round2-offer", "POST /round2-offers/{id}/respond"]
+    "id": "UC-06", "name": "Choose Round 2 or a refund after Round 1", "actors": ["Manager", "Student"], "feature": "ASG", "diagram": "07_Sequence/seq-06-round2-offer",
+    "trigger": "A Manager publishes Round 1 and the student was not placed.",
+    "pre": ["The student paid the Deposit and Round 1 did not place them (Not placed)."],
+    "flow": ["A Manager publishes Round 1: placed students get an Allocation and a Balance Invoice, the others are Not placed.", "A Not-placed student chooses Round 2 with a Room Type, Room Class and preferences; the paid Deposit carries over.", "Or the student withdraws: the Application is cancelled and the whole Deposit is refunded once a Manager approves.", "A Manager publishes Round 2: placed students get an Allocation and a Balance Invoice."],
+    "alt": ["No choice before Round 2 registration closes: the Application is cancelled with a full refund.", "Not placed in Round 2 either: the Application is cancelled and the whole Deposit refunded.", "An invited roommate pair is broken when either student moves to Round 2."],
+    "rules": ["A student who is not placed gets the whole Deposit back.", "A round may be published after its results deadline; Managers are warned before it."],
+    "endpoints": ["POST /assignment-rounds/{termId}/{round}/publish", "POST /applications/{id}/round2", "POST /applications/{id}/withdraw"]
   },
   {
     "id": "UC-07", "name": "Check in with the hand-over report", "actors": ["Student", "Staff"], "feature": "ASG", "diagram": "07_Sequence/seq-07-check-in-handover",
@@ -100,12 +100,12 @@
   },
   {
     "id": "UC-12", "name": "Swap Beds with another student", "actors": ["Student", "Staff", "Manager"], "feature": "REQ", "diagram": "07_Sequence/seq-12-swap",
-    "trigger": "A student invites another student to swap, or answers a post on the swap board.",
-    "pre": ["The requests window is open; both students have a next-Term Allocation."],
-    "flow": ["A student invites a known student, or posts a wish on the swap board and another student asks.", "The other student accepts or declines.", "Staff decide; if the Beds are in different Blocks the request goes to a Manager.", "Approving swaps the two next-Term Allocations."],
-    "alt": ["An invitation expires.", "Other open requests of the two students are closed when the swap is approved."],
-    "rules": ["A swap needs both students' agreement and an approver."],
-    "endpoints": ["POST /swaps", "PUT /swap-board/my-post", "POST /swap-board/posts/{id}/request", "POST /swap-invitations/{id}/respond", "POST /swaps/{id}/decision"]
+    "trigger": "A student invites another resident to swap Beds for the next Term.",
+    "pre": ["The requests window is open (M2 to M3); both students have a next-Term Allocation and no other live request."],
+    "flow": ["A student invites another resident by student code.", "The other student accepts or declines; a student holds one accepted invitation at a time.", "From M3 until the next-Term fees are issued, Staff decide; if the Beds are in different Blocks a Manager decides.", "Approving swaps the two next-Term Allocations."],
+    "alt": ["The sender cancels the invitation before it is answered.", "The invitation expires."],
+    "rules": ["One room change or swap per student and Term, never both live together.", "A swap needs both students' agreement and an approver."],
+    "endpoints": ["POST /swaps", "POST /swap-invitations/{id}/respond", "POST /swaps/{id}/cancel", "POST /swaps/{id}/decision"]
   },
   {
     "id": "UC-13", "name": "Open a registration period", "actors": ["Manager", "Admin"], "feature": "CFG", "diagram": "07_Sequence/seq-13-term-wizard-publish",
@@ -117,13 +117,13 @@
     "endpoints": ["POST /term-requests", "POST /term-requests/{id}/decision", "POST /admin/terms/drafts", "PUT /admin/terms/{id}/wizard/{step}", "POST /admin/terms/{id}/publish"]
   },
   {
-    "id": "UC-14", "name": "Renew a stay and pay the next-Term fee", "actors": ["Student", "Manager", "System"], "feature": "ASG", "diagram": "07_Sequence/seq-14-renewal-next-term-fee",
+    "id": "UC-14", "name": "Keep the Bed and pay the next-Term fee", "actors": ["Student", "Manager", "System"], "feature": "ASG", "diagram": "07_Sequence/seq-14-renewal-next-term-fee",
     "trigger": "The requests window of a Term opens (milestone M2).",
-    "pre": ["The student lives in a Bed and has not chosen to leave."],
-    "flow": ["The job gives every resident not leaving an Allocation on the same Bed for the next Term.", "Students may ask to extend, end their stay, change Room or swap.", "At M3 the filing closes; Managers decide the open requests.", "A Manager issues the next-Term fees; each live Allocation gets one Invoice.", "A student who has not paid by M7 loses the Bed."],
-    "alt": ["A student no longer enrolled loses the next-Term Allocation after the reconciliation (UC-17)."],
-    "rules": ["The Term's milestones (M1 onward) are checked against each other when the Term is built."],
-    "endpoints": ["POST /students/me/stay/extension", "POST /students/me/stay/end", "POST /next-term-requests/decision", "POST /next-term-fees/issue"]
+    "pre": ["The student lives in a Bed of the current Term."],
+    "flow": ["At M2 the job gives every resident an Allocation on the same Bed for the next Term.", "From M2 to M3 a student may file one room change or one swap (UC-11, UC-12).", "From M3 until the fees are issued, Staff and Managers decide the open requests.", "A Manager issues the next-Term fees; each live Allocation gets one Invoice, due by M7.", "A resident who owes an overdue Invoice is listed as a debtor: a Manager reminds them, or after the pay-by date ends their next-Term stay."],
+    "alt": ["The fee is still unpaid after M7: the next-Term Allocation is cancelled, the student leaves at the end of the Term and the Bed goes to Round 2.", "A student no longer enrolled loses the next-Term Allocation after the reconciliation (UC-17)."],
+    "rules": ["Leaving at the end of the Term is the only way to leave; there is no extension and no early end of stay.", "The Term's milestones (M1 onward) are checked against each other when the Term is built."],
+    "endpoints": ["POST /next-term-requests/decision", "POST /next-term-fees/issue", "POST /next-term-fees/debtors/{allocationId}/remind", "POST /next-term-fees/debtors/{allocationId}/end"]
   },
   {
     "id": "UC-15", "name": "Bill utilities", "actors": ["Staff", "System", "Student"], "feature": "BIL", "diagram": "07_Sequence/seq-15-utility-meter-invoice",

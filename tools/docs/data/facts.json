@@ -1,26 +1,26 @@
 {
- "endpoints": 353,
- "controllers": 63,
- "migrations": 100,
- "lastMigration": "V103",
- "tables": 118,
- "views": 33,
- "webPages": 133,
- "mobileScreens": 30,
- "permissions": 37,
+ "endpoints": 369,
+ "controllers": 65,
+ "migrations": 146,
+ "lastMigration": "V194",
+ "tables": 127,
+ "views": 31,
+ "webPages": 138,
+ "mobileScreens": 32,
+ "permissions": 36,
  "statusMachines": 134,
- "messages": 323,
- "tcIds": 385,
+ "messages": 369,
+ "tcIds": 727,
  "tests": {
-  "backendUnit": 46,
-  "backendIt": 343,
-  "web": 7,
-  "mobile": 30
+  "backendUnit": 85,
+  "backendIt": 549,
+  "web": 33,
+  "mobile": 71
  },
  "loc": {
-  "java": 60171,
-  "js": 50221,
-  "dart": 11014
+  "java": 66838,
+  "js": 61754,
+  "dart": 18038
  },
- "generatedFrom": "623cdfe"
+ "generatedFrom": "1954a653"
 }

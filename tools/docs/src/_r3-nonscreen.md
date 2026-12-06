@@ -1,4 +1,4 @@
-**Scheduled jobs** (16)
+**Scheduled jobs** (17)
 
 | Class | Method | Schedule | What it does |
 |---|---|---|---|
@@ -15,6 +15,7 @@
 | RenewalJobs | run | every 15m (setting campusstay.asg.renewal-interval) |  |
 | ResidenceJobs | forfeit | every 5m (setting campusstay.asg.forfeit-interval) |  |
 | ResidenceJobs | release | every 15m (setting campusstay.asg.release-interval) |  |
+| RoundDeadlineJob | run | every 15m (setting campusstay.asg.round-deadline-interval) |  |
 | SessionService | purgeOldSessions | cron 0 15 3 * * * | Opaque bearer sessions (ADR-07). |
 | SwapExpiryJob | run | every 5m (setting campusstay.req.expiry-interval) |  |
 | WeekScheduleService | remindJob | cron 0 5 * * * * | The weekly handover of the Staff schedule: shifts repeat every week, and a Manager sends next week's schedule to the Staff of their Blocks (each Staff member is told their shifts). |

@@ -22,21 +22,21 @@ try {
     $doc = $word.Documents.Open("$out.docx")
 
     # Every story: the cover's place and date sit in a text box.
-    function Replace-All($text, $with) {
+    function Replace-All($text, $with, $matchCase = $false) {
         foreach ($story in $doc.StoryRanges) {
             $r = $story
             while ($null -ne $r) {
-                $null = $r.Find.Execute($text, $false, $false, $false, $false, $false, $true, 0, $false, $with, 2)
+                $null = $r.Find.Execute($text, [bool]$matchCase, $false, $false, $false, $false, $true, 0, $false, $with, 2)
                 $r = $r.NextStoryRange
             }
         }
         foreach ($shape in $doc.Shapes) {
-            if ($shape.TextFrame.HasText) { $null = $shape.TextFrame.TextRange.Find.Execute($text, $false, $false, $false, $false, $false, $true, 0, $false, $with, 2) }
+            if ($shape.TextFrame.HasText) { $null = $shape.TextFrame.TextRange.Find.Execute($text, [bool]$matchCase, $false, $false, $false, $false, $true, 0, $false, $with, 2) }
         }
     }
     # Cover: title line and place/date
     if ($cfg.coverDate) { Replace-All 'Hanoi, August 2019' $cfg.coverDate }
-    foreach ($pair in $cfg.replace) { Replace-All $pair[0] $pair[1] }
+    foreach ($pair in $cfg.replace) { Replace-All $pair[0] $pair[1] ($pair.Count -gt 2 -and $pair[2]) }
 
     # Remove the template's guidance body: from the first Heading 1 that starts with "II." to the end.
     $start = $null

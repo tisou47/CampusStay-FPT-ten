@@ -1,11 +1,12 @@
 | Status column | Allowed values | State diagram |
 |---|---|---|
-| app_application.status | DRAFT, AWAITING_ROOMMATE, AWAITING_DEPOSIT, SUBMITTED, UNDER_REVIEW, APPROVED, WAITLISTED, ALLOCATED, REJECTED, CANCELLED, EXPIRED, FORFEITED | 08_State_Machine/state-app_application |
+| app_application.status | DRAFT, AWAITING_ROOMMATE, AWAITING_DEPOSIT, SUBMITTED, UNDER_REVIEW, APPROVED, WAITLISTED, NOT_PLACED, ALLOCATED, REJECTED, CANCELLED, EXPIRED, FORFEITED | 08_State_Machine/state-app_application |
 | app_roommate_invitation.status | PENDING, ACCEPTED, DECLINED, EXPIRED, CANCELLED | 08_State_Machine/state-app_roommate_invitation |
 | app_round2_offer.status | PENDING, ACCEPTED, DECLINED, EXPIRED, WITHDRAWN | 08_State_Machine/state-app_round2_offer |
-| asg_allocation.status | ACTIVE, ENDED, CANCELLED | 08_State_Machine/state-asg_allocation |
-| asg_check_out.refund_status | NONE, PENDING, APPROVED, PAID, REJECTED | 08_State_Machine/state-asg_check_out-refund_status |
+| asg_allocation.status | HELD, ACTIVE, ENDED, CANCELLED | 08_State_Machine/state-asg_allocation |
 | asg_check_out.status | PENDING, DRAFT, COMPLETED | 08_State_Machine/state-asg_check_out |
+| asg_check_out.refund_status | NONE, PENDING, APPROVED, PAID, REJECTED | 08_State_Machine/state-asg_check_out-refund_status |
+| asg_check_out_dispute.status | OPEN, ANSWERED | a value list: no change after the insert |
 | asg_damage_claim.status | PENDING, ACKNOWLEDGED, DECLINED, EXPIRED, SETTLED | 08_State_Machine/state-asg_damage_claim |
 | asg_handover.status | DRAFT, SUBMITTED, VERIFYING, FINAL, CANCELLED | 08_State_Machine/state-asg_handover |
 | asg_late_check_in.status | PENDING, APPROVED, REJECTED | 08_State_Machine/state-asg_late_check_in |
@@ -13,6 +14,7 @@
 | asg_run_block.status | REVIEW, SUBMITTED, APPROVED, RETURNED, COMMITTED | 08_State_Machine/state-asg_run_block |
 | asg_stay.status | ACTIVE, ENDED | 08_State_Machine/state-asg_stay |
 | asg_termination.status | NOTICE_SENT, OVERDUE, CHECKED_OUT, CANCELLED | 08_State_Machine/state-asg_termination |
+| auth_erasure_request.status | PENDING, REJECTED, COMPLETED | a value list: no change after the insert |
 | auth_reconciliation_item.status | OPEN, RESOLVED, INFO | 08_State_Machine/state-auth_reconciliation_item |
 | auth_staff_account_request.status | PENDING, APPROVED, REJECTED | a value list: no change after the insert |
 | auth_student.enrollment_status | ENROLLED, SUSPENDED, GRADUATED, WITHDRAWN, NOT_ENROLLED | 08_State_Machine/state-auth_student-enrollment_status |
@@ -46,9 +48,8 @@
 | req_room_change.status | SUBMITTED, PENDING, APPROVED, REJECTED, CANCELLED | 08_State_Machine/state-req_room_change |
 | req_room_class_change.status | AWAITING_CONSENT, SUBMITTED, APPROVED, REJECTED, CANCELLED, SET_BACK | a value list: no change after the insert |
 | req_room_class_consent.status | PENDING, AGREED, DECLINED | a value list: no change after the insert |
-| req_stay_request.status | SUBMITTED, APPROVED, REJECTED, CANCELLED | 08_State_Machine/state-req_stay_request |
 | req_swap.status | INVITED, DECLINED, EXPIRED, PENDING, TO_MANAGER, APPROVED, REJECTED, CANCELLED | 08_State_Machine/state-req_swap |
-| req_swap_post.status | ACTIVE, CLOSED | 08_State_Machine/state-req_swap_post |
+| sys_demo_jump.status | RUNNING, DONE, FAILED | a value list: no change after the insert |
 | vis_family_day.status | DRAFT, PUBLISHED, CANCELLED, COMPLETED | 08_State_Machine/state-vis_family_day |
 | vis_registration.status | APPROVED, CANCELLED | 08_State_Machine/state-vis_registration |
 | vis_visitor.status | NOT_ARRIVED, CHECKED_IN, CHECKED_OUT, NO_SHOW, CANCELLED | 08_State_Machine/state-vis_visitor |

@@ -1,20 +1,20 @@
 {
  "parameters": [
   {
-   "key": "application.cancel_until",
-   "section": "Applications",
-   "label": "Students may cancel until",
-   "valueType": "CHOICE",
-   "value": "RESULTS_PUBLISHED",
-   "helper": null
-  },
-  {
    "key": "application.roommate_check_attempts",
    "section": "Applications",
    "label": "Roommate code checks per Term",
    "valueType": "INT",
    "value": "5",
    "helper": "Each student may check this many roommate codes per Term"
+  },
+  {
+   "key": "round2.max_options",
+   "section": "Assignment",
+   "label": "Beds offered in one Round-2 offer, at most",
+   "valueType": "INT",
+   "value": "3",
+   "helper": null
   },
   {
    "key": "round2.offer_hours",
@@ -57,6 +57,30 @@
    "helper": null
   },
   {
+   "key": "assignment.publish_warn_hours",
+   "section": "Deadlines and reminders",
+   "label": "Warn Managers about unpublished round results before the deadline (hours)",
+   "valueType": "INT",
+   "value": "48",
+   "helper": null
+  },
+  {
+   "key": "debt.mark_days",
+   "section": "Deadlines and reminders",
+   "label": "Managers see debtors from this many days before that date",
+   "valueType": "INT",
+   "value": "14",
+   "helper": null
+  },
+  {
+   "key": "debt.pay_by_months",
+   "section": "Deadlines and reminders",
+   "label": "Debts are paid by the next-Term fee deadline minus (months)",
+   "valueType": "INT",
+   "value": "1",
+   "helper": null
+  },
+  {
    "key": "family_day.adult_age",
    "section": "Deadlines and reminders",
    "label": "Age from which a Family Day guest counts as an adult",
@@ -65,11 +89,43 @@
    "helper": "A registration with a younger guest must also have an adult guest."
   },
   {
+   "key": "family_day.close_hour",
+   "section": "Deadlines and reminders",
+   "label": "Latest hour of a Family Day time slot",
+   "valueType": "INT",
+   "value": "22",
+   "helper": null
+  },
+  {
    "key": "family_day.early_minutes",
    "section": "Deadlines and reminders",
    "label": "Minutes before a Family Day time slot when guests may be checked in",
    "valueType": "INT",
    "value": "15",
+   "helper": null
+  },
+  {
+   "key": "family_day.open_hour",
+   "section": "Deadlines and reminders",
+   "label": "Earliest hour of a Family Day time slot",
+   "valueType": "INT",
+   "value": "6",
+   "helper": null
+  },
+  {
+   "key": "family_day.overdue_remind_minutes",
+   "section": "Deadlines and reminders",
+   "label": "Minutes after a Family Day time slot when students are reminded of guests still inside",
+   "valueType": "INT",
+   "value": "15",
+   "helper": null
+  },
+  {
+   "key": "payment.claim_decide_hours",
+   "section": "Deadlines and reminders",
+   "label": "Payment claims are overdue for Managers after (hours)",
+   "valueType": "INT",
+   "value": "48",
    "helper": null
   },
   {
@@ -89,6 +145,14 @@
    "helper": null
   },
   {
+   "key": "payment.rejections_to_office",
+   "section": "Deadlines and reminders",
+   "label": "Rejected claims after which only a Manager records the payment (Utility, damage, room change)",
+   "valueType": "INT",
+   "value": "3",
+   "helper": null
+  },
+  {
    "key": "payment.reminder_first_days",
    "section": "Deadlines and reminders",
    "label": "First payment reminder (days before the deadline)",
@@ -100,6 +164,30 @@
    "key": "payment.reminder_second_days",
    "section": "Deadlines and reminders",
    "label": "Second payment reminder (days before the deadline)",
+   "valueType": "INT",
+   "value": "1",
+   "helper": null
+  },
+  {
+   "key": "renewal.fee_min_hours",
+   "section": "Deadlines and reminders",
+   "label": "Time to pay a Balance or next-Term fee issued late, at least (hours)",
+   "valueType": "INT",
+   "value": "72",
+   "helper": null
+  },
+  {
+   "key": "round2.reminder_first_days",
+   "section": "Deadlines and reminders",
+   "label": "First reminder to Not-placed students (days before Round 2 registration closes)",
+   "valueType": "INT",
+   "value": "3",
+   "helper": null
+  },
+  {
+   "key": "round2.reminder_second_days",
+   "section": "Deadlines and reminders",
+   "label": "Second reminder to Not-placed students (days before Round 2 registration closes)",
    "valueType": "INT",
    "value": "1",
    "helper": null
@@ -129,12 +217,28 @@
    "helper": "Buildings › Bulk generate Rooms offers Floors 1 to this number"
   },
   {
+   "key": "maintenance.auto_close_days",
+   "section": "Maintenance",
+   "label": "Close resolved requests after (days)",
+   "valueType": "INT",
+   "value": "7",
+   "helper": "A resolved request the student has not confirmed closes by itself"
+  },
+  {
    "key": "maintenance.sla_target_percent",
    "section": "Maintenance",
    "label": "SLA target (%)",
    "valueType": "INT",
    "value": "90",
    "helper": null
+  },
+  {
+   "key": "payment.bank_simulator",
+   "section": "Payments",
+   "label": "Bank simulator (SePay): a reported transfer is paid at once",
+   "valueType": "BOOL",
+   "value": "false",
+   "helper": "Demo only: stands in for the bank's notification. Off, Managers confirm each transfer"
   },
   {
    "key": "payment.qr_minutes",
@@ -153,11 +257,35 @@
    "helper": "Prices are rounded up to this step"
   },
   {
+   "key": "privacy.bank_account_retention_days",
+   "section": "Privacy",
+   "label": "Keep refund bank accounts for (days)",
+   "valueType": "INT",
+   "value": "90",
+   "helper": "After the last refund was paid, with no refund open, the bank account is cleared"
+  },
+  {
+   "key": "privacy.notice_version",
+   "section": "Privacy",
+   "label": "Privacy notice version",
+   "valueType": "TEXT",
+   "value": "2026-11",
+   "helper": "Students accept this version at verification; a new version asks them again"
+  },
+  {
    "key": "late_check_in.max_days",
    "section": "Refunds, penalties and terminations",
    "label": "Longest late check-in after the check-in end (days)",
    "valueType": "INT",
    "value": "14",
+   "helper": null
+  },
+  {
+   "key": "refund.separate_payer",
+   "section": "Refunds, penalties and terminations",
+   "label": "The Manager who decides a refund may not record its transfer",
+   "valueType": "BOOL",
+   "value": "false",
    "helper": null
   },
   {
@@ -225,19 +353,35 @@
    "helper": "Managers may only choose a shorter timer"
   },
   {
-   "key": "swap.invitation_hours",
-   "section": "Requests",
-   "label": "Swap invitation valid for (hours)",
+   "key": "checkout.damage_due_days",
+   "section": "Room handover",
+   "label": "Days to pay a furniture damage charge from a check-out",
    "valueType": "INT",
-   "value": "48",
+   "value": "7",
    "helper": null
   },
   {
-   "key": "swap.post_days",
-   "section": "Requests",
-   "label": "Swap board post valid for (days)",
+   "key": "checkout.flag_days",
+   "section": "Room handover",
+   "label": "Days Staff may flag the check-out of an ended stay (its refund is paid after)",
    "valueType": "INT",
-   "value": "14",
+   "value": "7",
+   "helper": null
+  },
+  {
+   "key": "checkout.photos_required",
+   "section": "Room handover",
+   "label": "Photos are required for a declared item and the meter readings at check-out",
+   "valueType": "BOOL",
+   "value": "true",
+   "helper": "Off: students may declare an item or enter the meters without a photo."
+  },
+  {
+   "key": "checkout.verify_limit_days",
+   "section": "Room handover",
+   "label": "Days Staff have to verify a flagged check-out report (after them the report stands)",
+   "valueType": "INT",
+   "value": "30",
    "helper": null
   },
   {
@@ -247,6 +391,22 @@
    "valueType": "INT",
    "value": "48",
    "helper": "Not acknowledged in time: nobody is charged."
+  },
+  {
+   "key": "handover.electricity_below_tolerance",
+   "section": "Room handover",
+   "label": "Electricity reading lower than the Room's record still accepted (kWh)",
+   "valueType": "DECIMAL",
+   "value": "0.5",
+   "helper": "Meters only go up: a reading lower than Report 1 by more than this is refused. 0: any lower reading is refused."
+  },
+  {
+   "key": "handover.electricity_max_above",
+   "section": "Room handover",
+   "label": "Electricity above the accepted use refused as a typo, beyond (kWh)",
+   "valueType": "DECIMAL",
+   "value": "200",
+   "helper": "Up to this a reading beyond the accepted use is a Major difference (Staff check the Room). 0: no limit."
   },
   {
    "key": "handover.electricity_per_person_hour",
@@ -286,6 +446,22 @@
    "label": "Photos are required for Damaged and Missing items and the meters",
    "valueType": "BOOL",
    "value": "false",
+   "helper": null
+  },
+  {
+   "key": "handover.remind_hours",
+   "section": "Room handover",
+   "label": "First check-in inventory reminder (hours before the deadline)",
+   "valueType": "INT",
+   "value": "24",
+   "helper": null
+  },
+  {
+   "key": "handover.remind_last_hours",
+   "section": "Room handover",
+   "label": "Last check-in inventory reminder (hours before the deadline)",
+   "valueType": "INT",
+   "value": "4",
    "helper": null
   },
   {
@@ -329,6 +505,22 @@
    "helper": "Counted from today: the student is not left waiting longer."
   },
   {
+   "key": "handover.water_below_tolerance",
+   "section": "Room handover",
+   "label": "Water reading lower than the Room's record still accepted (m³)",
+   "valueType": "DECIMAL",
+   "value": "0.05",
+   "helper": "Meters only go up: a reading lower than Report 1 by more than this is refused. 0: any lower reading is refused."
+  },
+  {
+   "key": "handover.water_max_above",
+   "section": "Room handover",
+   "label": "Water above the accepted use refused as a typo, beyond (m³)",
+   "valueType": "DECIMAL",
+   "value": "20",
+   "helper": "Up to this a reading beyond the accepted use is a Major difference (Staff check the Room). 0: no limit."
+  },
+  {
    "key": "handover.water_per_person_hour",
    "section": "Room handover",
    "label": "Water use accepted per resident and hour (m³)",
@@ -343,6 +535,22 @@
    "valueType": "DECIMAL",
    "value": "0.2",
    "helper": null
+  },
+  {
+   "key": "utility.max_kwh_per_day",
+   "section": "Room handover",
+   "label": "Electricity one Room can use per day (kWh)",
+   "valueType": "DECIMAL",
+   "value": "100",
+   "helper": "A reading beyond it since the last one is refused as a typo (over at least 7 days). 0: no limit."
+  },
+  {
+   "key": "utility.max_m3_per_day",
+   "section": "Room handover",
+   "label": "Water one Room can use per day (m³)",
+   "valueType": "DECIMAL",
+   "value": "10",
+   "helper": "A reading beyond it since the last one is refused as a typo (over at least 7 days). 0: no limit."
   },
   {
    "key": "workload.duty_idle_minutes",
@@ -385,35 +593,11 @@
    "helper": "The first one is the contact the dormitory calls first."
   },
   {
-   "key": "stay.auto_extension",
-   "section": "Stay and renewal",
-   "label": "Approve extension requests of eligible students automatically",
-   "valueType": "BOOL",
-   "value": "true",
-   "helper": null
-  },
-  {
    "key": "stay.escalate_before_hours",
    "section": "Stay and renewal",
    "label": "Alert Managers about undecided requests before the decision deadline (hours)",
    "valueType": "INT",
    "value": "48",
-   "helper": null
-  },
-  {
-   "key": "stay.max_terms",
-   "section": "Stay and renewal",
-   "label": "Most Terms a student may commit to (stay length)",
-   "valueType": "INT",
-   "value": "9",
-   "helper": null
-  },
-  {
-   "key": "stay.program_semesters",
-   "section": "Stay and renewal",
-   "label": "Semesters of a study programme (the stay length stops at the last one)",
-   "valueType": "INT",
-   "value": "9",
    "helper": null
   },
   {
@@ -446,6 +630,13 @@
    "code": "CANCEL_BEFORE_RESULTS",
    "description": "Application cancelled before results are published",
    "percent": 100,
+   "approver": "SYSTEM",
+   "sort_order": 1
+  },
+  {
+   "code": "CANCEL_BY_STUDENT",
+   "description": "Application cancelled by the student while registration is open",
+   "percent": 0,
    "approver": "SYSTEM",
    "sort_order": 1
   },

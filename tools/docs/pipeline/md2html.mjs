@@ -10,6 +10,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { stripRefs } from './refs.mjs';
+import { figureSentence } from './figures.mjs';
 
 const [, , input, output] = process.argv;
 const base = path.dirname(path.resolve(input));
@@ -24,6 +25,8 @@ const read = (file) => fs.readFileSync(file, 'utf8').replace(/\r/g, '').split('\
   return inner;
 });
 const lines = read(path.resolve(input));
+const diagrams = path.resolve(import.meta.dirname, '../../../docs/Diagrams');
+const ids = JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, '../data/drive-ids.json'), 'utf8'));
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 function inline(s) {
@@ -61,17 +64,15 @@ while (i < lines.length) {
   if (h) { flush(); heading = plain(h[2]).replace(/^[IVX]+\.\s+|^\d+(\.\d+)*\.?\s+/, ''); html.push(`<h${h[1].length}>${inline(h[2])}</h${h[1].length}>`); i++; continue; }
   const cap = line.match(/^Table:\s+(.+)$/);
   if (cap) { flush(); tableCaption = plain(cap[1]); i++; continue; }
-  const img = line.match(/^!\[([^\]]*)\]\(([^)\s]+)(?:\s+(\d+(?:\.\d+)?))?\)\s*$/);
+  // ![caption](path [width cm] ["sentence after 'Figure N shows'"])
+  const img = line.match(/^!\[([^\]]*)\]\(([^)\s]+)(?:\s+(\d+(?:\.\d+)?))?(?:\s+"([^"]*)")?\)\s*$/);
   if (img) {
     flush();
     figure++;
-    let file = path.resolve(base, img[2]);
-    // A wide diagram has a turned copy (<name>-r.png, see drawio.mjs) that fills the page's height.
-    const turned = file.replace(/.png$/, '-r.png');
-    if (!img[3] && fs.existsSync(turned)) file = turned;
+    const file = path.resolve(base, img[2]);
     if (!fs.existsSync(file)) throw new Error(`Missing image ${file}`);
     const caption = plain(img[1]) || heading;
-    html.push(`<p>Figure ${figure} shows the ${esc(lower(caption).replace(/^the /i, ''))}.</p>`);
+    html.push(`<p>${figureSentence(figure, caption, file, { diagrams, ids, custom: img[4] })}</p>`);
     html.push(`<p align="center">[[IMG:${file}|${img[3] ?? ''}]]</p>`);
     html.push(`<p align="center">[[FIGCAP:${esc(caption)}]]</p>`);
     i++;

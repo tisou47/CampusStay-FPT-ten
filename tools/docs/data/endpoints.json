@@ -73,6 +73,15 @@
  },
  {
   "method": "POST",
+  "path": "/applications/{id}/round2",
+  "handler": "toRound2",
+  "controller": "ApplicationController",
+  "requires": [],
+  "feature": "application",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
   "path": "/applications/{id}/cancel",
   "handler": "cancel",
   "controller": "ApplicationController",
@@ -163,6 +172,24 @@
  },
  {
   "method": "GET",
+  "path": "/assignment-rounds",
+  "handler": "rounds",
+  "controller": "AssignmentController",
+  "requires": [],
+  "feature": "assignment",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/assignment-rounds/{termId}/{round}/publish",
+  "handler": "publish",
+  "controller": "AssignmentController",
+  "requires": [],
+  "feature": "assignment",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
   "path": "/assignment-runs",
   "handler": "runs",
   "controller": "AssignmentController",
@@ -174,24 +201,6 @@
   "method": "POST",
   "path": "/assignment-runs",
   "handler": "start",
-  "controller": "AssignmentController",
-  "requires": [],
-  "feature": "assignment",
-  "access": "signed in"
- },
- {
-  "method": "GET",
-  "path": "/round2",
-  "handler": "round2",
-  "controller": "AssignmentController",
-  "requires": [],
-  "feature": "assignment",
-  "access": "signed in"
- },
- {
-  "method": "POST",
-  "path": "/round2/run",
-  "handler": "runRound2",
   "controller": "AssignmentController",
   "requires": [],
   "feature": "assignment",
@@ -288,42 +297,6 @@
   "access": "signed in"
  },
  {
-  "method": "POST",
-  "path": "/check-outs/{allocationId}/damage-claims",
-  "handler": "claim",
-  "controller": "CheckOutFurnitureController",
-  "requires": [],
-  "feature": "assignment",
-  "access": "signed in"
- },
- {
-  "method": "GET",
-  "path": "/check-out-reviews",
-  "handler": "reviews",
-  "controller": "CheckOutFurnitureController",
-  "requires": [],
-  "feature": "assignment",
-  "access": "signed in"
- },
- {
-  "method": "POST",
-  "path": "/check-out-reviews/{allocationId}/{itemId}",
-  "handler": "decide",
-  "controller": "CheckOutFurnitureController",
-  "requires": [],
-  "feature": "assignment",
-  "access": "signed in"
- },
- {
-  "method": "POST",
-  "path": "/check-out-reviews/claims/{claimId}",
-  "handler": "decideClaim",
-  "controller": "CheckOutFurnitureController",
-  "requires": [],
-  "feature": "assignment",
-  "access": "signed in"
- },
- {
   "method": "GET",
   "path": "/students/me/check-out",
   "handler": "mine",
@@ -333,27 +306,9 @@
   "access": "STUDENT"
  },
  {
-  "method": "PUT",
-  "path": "/students/me/check-out/meters",
-  "handler": "saveMeters",
-  "controller": "CheckOutFurnitureController",
-  "requires": [],
-  "feature": "assignment",
-  "access": "STUDENT"
- },
- {
   "method": "POST",
   "path": "/students/me/check-out/meters/photos",
   "handler": "addMeterPhoto",
-  "controller": "CheckOutFurnitureController",
-  "requires": [],
-  "feature": "assignment",
-  "access": "STUDENT"
- },
- {
-  "method": "DELETE",
-  "path": "/students/me/check-out/meters/photos/{id}",
-  "handler": "removeMeterPhoto",
   "controller": "CheckOutFurnitureController",
   "requires": [],
   "feature": "assignment",
@@ -370,39 +325,39 @@
  },
  {
   "method": "POST",
-  "path": "/students/me/check-out/dispute",
-  "handler": "dispute",
-  "controller": "CheckOutFurnitureController",
-  "requires": [],
-  "feature": "assignment",
-  "access": "STUDENT"
- },
- {
-  "method": "POST",
-  "path": "/check-outs/{allocationId}/dispute/answer",
-  "handler": "answerDispute",
-  "controller": "CheckOutFurnitureController",
+  "path": "/check-outs/{allocationId}/flag",
+  "handler": "flag",
+  "controller": "CheckOutVerificationController",
   "requires": [],
   "feature": "assignment",
   "access": "signed in"
  },
  {
   "method": "POST",
-  "path": "/students/me/check-out/agree",
-  "handler": "agree",
-  "controller": "CheckOutFurnitureController",
+  "path": "/check-outs/{allocationId}/verification",
+  "handler": "verify",
+  "controller": "CheckOutVerificationController",
   "requires": [],
   "feature": "assignment",
-  "access": "STUDENT"
+  "access": "signed in"
  },
  {
-  "method": "POST",
-  "path": "/students/me/damage-claims/{id}",
-  "handler": "answer",
-  "controller": "CheckOutFurnitureController",
+  "method": "GET",
+  "path": "/check-outs/turnover",
+  "handler": "turnover",
+  "controller": "CheckOutVerificationController",
   "requires": [],
   "feature": "assignment",
-  "access": "STUDENT"
+  "access": "signed in"
+ },
+ {
+  "method": "PUT",
+  "path": "/check-outs/turnover/{room}",
+  "handler": "recordRoom",
+  "controller": "CheckOutVerificationController",
+  "requires": [],
+  "feature": "assignment",
+  "access": "signed in"
  },
  {
   "method": "GET",
@@ -676,33 +631,6 @@
  },
  {
   "method": "GET",
-  "path": "/operational-moves/options",
-  "handler": "options",
-  "controller": "OperationalMoveController",
-  "requires": [],
-  "feature": "assignment",
-  "access": "signed in"
- },
- {
-  "method": "POST",
-  "path": "/operational-moves",
-  "handler": "move",
-  "controller": "OperationalMoveController",
-  "requires": [],
-  "feature": "assignment",
-  "access": "signed in"
- },
- {
-  "method": "GET",
-  "path": "/operational-moves",
-  "handler": "list",
-  "controller": "OperationalMoveController",
-  "requires": [],
-  "feature": "assignment",
-  "access": "signed in"
- },
- {
-  "method": "GET",
   "path": "/renewals",
   "handler": "windows",
   "controller": "RenewalController",
@@ -732,6 +660,24 @@
   "method": "POST",
   "path": "/next-term-fees/issue",
   "handler": "issue",
+  "controller": "RenewalController",
+  "requires": [],
+  "feature": "assignment",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/next-term-fees/debtors/{allocationId}/remind",
+  "handler": "",
+  "controller": "RenewalController",
+  "requires": [],
+  "feature": "assignment",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/next-term-fees/debtors/{allocationId}/end",
+  "handler": "",
   "controller": "RenewalController",
   "requires": [],
   "feature": "assignment",
@@ -1980,15 +1926,6 @@
   "access": "signed in"
  },
  {
-  "method": "POST",
-  "path": "/inventory/room-codes",
-  "handler": "roomCodes",
-  "controller": "InventoryController",
-  "requires": [],
-  "feature": "inventory",
-  "access": "signed in"
- },
- {
   "method": "GET",
   "path": "/inventory/rooms/{code}",
   "handler": "room",
@@ -2619,42 +2556,6 @@
   "access": "signed in"
  },
  {
-  "method": "POST",
-  "path": "/students/me/stay/extension",
-  "handler": "extend",
-  "controller": "NextTermRequestController",
-  "requires": [],
-  "feature": "request",
-  "access": "STUDENT"
- },
- {
-  "method": "POST",
-  "path": "/students/me/stay/end",
-  "handler": "end",
-  "controller": "NextTermRequestController",
-  "requires": [],
-  "feature": "request",
-  "access": "STUDENT"
- },
- {
-  "method": "GET",
-  "path": "/stay-requests",
-  "handler": "stayRequests",
-  "controller": "NextTermRequestController",
-  "requires": [],
-  "feature": "request",
-  "access": "signed in"
- },
- {
-  "method": "POST",
-  "path": "/stay-requests/{id}/decision",
-  "handler": "decideStayRequest",
-  "controller": "NextTermRequestController",
-  "requires": [],
-  "feature": "request",
-  "access": "signed in"
- },
- {
   "method": "GET",
   "path": "/next-term-requests",
   "handler": "open",
@@ -2685,6 +2586,24 @@
   "method": "POST",
   "path": "/room-changes",
   "handler": "create",
+  "controller": "RoomChangeController",
+  "requires": [],
+  "feature": "request",
+  "access": "signed in"
+ },
+ {
+  "method": "PUT",
+  "path": "/room-changes/{id}",
+  "handler": "edit",
+  "controller": "RoomChangeController",
+  "requires": [],
+  "feature": "request",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/room-changes/{id}/cancel",
+  "handler": "cancel",
   "controller": "RoomChangeController",
   "requires": [],
   "feature": "request",
@@ -2772,27 +2691,9 @@
   "access": "signed in"
  },
  {
-  "method": "GET",
-  "path": "/swap-board",
-  "handler": "board",
-  "controller": "SwapController",
-  "requires": [],
-  "feature": "request",
-  "access": "signed in"
- },
- {
-  "method": "PUT",
-  "path": "/swap-board/my-post",
-  "handler": "myPost",
-  "controller": "SwapController",
-  "requires": [],
-  "feature": "request",
-  "access": "signed in"
- },
- {
   "method": "POST",
-  "path": "/swap-board/posts/{id}/request",
-  "handler": "request",
+  "path": "/swaps/{id}/cancel",
+  "handler": "cancel",
   "controller": "SwapController",
   "requires": [],
   "feature": "request",

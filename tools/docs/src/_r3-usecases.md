@@ -68,18 +68,18 @@
 | Functions (endpoints) | `POST /assignment-runs`<br>`GET /assignment-runs/{runId}/proposal`<br>`POST /assignment-runs/{runId}/conflicts/{applicationId}/resolve`<br>`POST /assignment-runs/{runId}/commit`<br>`POST /assignment-runs/{runId}/approve`<br>`POST /assignment-runs/{runId}/return` |
 | Sequence diagram | 07_Sequence/seq-05-assignment-run (Report 4) |
 
-**UC-06 Answer a Round 2 offer**
+**UC-06 Choose Round 2 or a refund after Round 1**
 
 | Item | Description |
 |---|---|
 | Actors | Manager, Student |
 | Feature | Assignment and residence |
-| Trigger | A Manager runs Round 2 for waitlisted students, or a student opens their offer. |
-| Preconditions | The student is waitlisted and free Beds exist. |
-| Main flow | 1. The Manager runs Round 2: the system creates an offer with held options.<br>2. The student opens the offer and accepts one option, or declines.<br>3. Accepting places the student in the Bed (Allocation and Balance Invoice).<br>4. Declining cancels the Application and the Deposit is refunded in full. |
-| Alternative flows and exceptions | The offer expires: the Beds are released and the Application is cancelled with a full refund. |
-| Business rules | A waitlisted student who is not placed gets the whole Deposit back. |
-| Functions (endpoints) | `POST /round2/run`<br>`GET /students/me/round2-offer`<br>`POST /round2-offers/{id}/respond` |
+| Trigger | A Manager publishes Round 1 and the student was not placed. |
+| Preconditions | The student paid the Deposit and Round 1 did not place them (Not placed). |
+| Main flow | 1. A Manager publishes Round 1: placed students get an Allocation and a Balance Invoice, the others are Not placed.<br>2. A Not-placed student chooses Round 2 with a Room Type, Room Class and preferences; the paid Deposit carries over.<br>3. Or the student withdraws: the Application is cancelled and the whole Deposit is refunded once a Manager approves.<br>4. A Manager publishes Round 2: placed students get an Allocation and a Balance Invoice. |
+| Alternative flows and exceptions | No choice before Round 2 registration closes: the Application is cancelled with a full refund.<br>Not placed in Round 2 either: the Application is cancelled and the whole Deposit refunded.<br>An invited roommate pair is broken when either student moves to Round 2. |
+| Business rules | A student who is not placed gets the whole Deposit back.<br>A round may be published after its results deadline; Managers are warned before it. |
+| Functions (endpoints) | `POST /assignment-rounds/{termId}/{round}/publish`<br>`POST /applications/{id}/round2`<br>`POST /applications/{id}/withdraw` |
 | Sequence diagram | 07_Sequence/seq-06-round2-offer (Report 4) |
 
 **UC-07 Check in with the hand-over report**
@@ -158,12 +158,12 @@
 |---|---|
 | Actors | Student, Staff, Manager |
 | Feature | Requests and Term transition |
-| Trigger | A student invites another student to swap, or answers a post on the swap board. |
-| Preconditions | The requests window is open; both students have a next-Term Allocation. |
-| Main flow | 1. A student invites a known student, or posts a wish on the swap board and another student asks.<br>2. The other student accepts or declines.<br>3. Staff decide; if the Beds are in different Blocks the request goes to a Manager.<br>4. Approving swaps the two next-Term Allocations. |
-| Alternative flows and exceptions | An invitation expires.<br>Other open requests of the two students are closed when the swap is approved. |
-| Business rules | A swap needs both students' agreement and an approver. |
-| Functions (endpoints) | `POST /swaps`<br>`PUT /swap-board/my-post`<br>`POST /swap-board/posts/{id}/request`<br>`POST /swap-invitations/{id}/respond`<br>`POST /swaps/{id}/decision` |
+| Trigger | A student invites another resident to swap Beds for the next Term. |
+| Preconditions | The requests window is open (M2 to M3); both students have a next-Term Allocation and no other live request. |
+| Main flow | 1. A student invites another resident by student code.<br>2. The other student accepts or declines; a student holds one accepted invitation at a time.<br>3. From M3 until the next-Term fees are issued, Staff decide; if the Beds are in different Blocks a Manager decides.<br>4. Approving swaps the two next-Term Allocations. |
+| Alternative flows and exceptions | The sender cancels the invitation before it is answered.<br>The invitation expires. |
+| Business rules | One room change or swap per student and Term, never both live together.<br>A swap needs both students' agreement and an approver. |
+| Functions (endpoints) | `POST /swaps`<br>`POST /swap-invitations/{id}/respond`<br>`POST /swaps/{id}/cancel`<br>`POST /swaps/{id}/decision` |
 | Sequence diagram | 07_Sequence/seq-12-swap (Report 4) |
 
 **UC-13 Open a registration period**
@@ -180,18 +180,18 @@
 | Functions (endpoints) | `POST /term-requests`<br>`POST /term-requests/{id}/decision`<br>`POST /admin/terms/drafts`<br>`PUT /admin/terms/{id}/wizard/{step}`<br>`POST /admin/terms/{id}/publish` |
 | Sequence diagram | 07_Sequence/seq-13-term-wizard-publish (Report 4) |
 
-**UC-14 Renew a stay and pay the next-Term fee**
+**UC-14 Keep the Bed and pay the next-Term fee**
 
 | Item | Description |
 |---|---|
 | Actors | Student, Manager, System |
 | Feature | Assignment and residence |
 | Trigger | The requests window of a Term opens (milestone M2). |
-| Preconditions | The student lives in a Bed and has not chosen to leave. |
-| Main flow | 1. The job gives every resident not leaving an Allocation on the same Bed for the next Term.<br>2. Students may ask to extend, end their stay, change Room or swap.<br>3. At M3 the filing closes; Managers decide the open requests.<br>4. A Manager issues the next-Term fees; each live Allocation gets one Invoice.<br>5. A student who has not paid by M7 loses the Bed. |
-| Alternative flows and exceptions | A student no longer enrolled loses the next-Term Allocation after the reconciliation (UC-17). |
-| Business rules | The Term's milestones (M1 onward) are checked against each other when the Term is built. |
-| Functions (endpoints) | `POST /students/me/stay/extension`<br>`POST /students/me/stay/end`<br>`POST /next-term-requests/decision`<br>`POST /next-term-fees/issue` |
+| Preconditions | The student lives in a Bed of the current Term. |
+| Main flow | 1. At M2 the job gives every resident an Allocation on the same Bed for the next Term.<br>2. From M2 to M3 a student may file one room change or one swap (UC-11, UC-12).<br>3. From M3 until the fees are issued, Staff and Managers decide the open requests.<br>4. A Manager issues the next-Term fees; each live Allocation gets one Invoice, due by M7.<br>5. A resident who owes an overdue Invoice is listed as a debtor: a Manager reminds them, or after the pay-by date ends their next-Term stay. |
+| Alternative flows and exceptions | The fee is still unpaid after M7: the next-Term Allocation is cancelled, the student leaves at the end of the Term and the Bed goes to Round 2.<br>A student no longer enrolled loses the next-Term Allocation after the reconciliation (UC-17). |
+| Business rules | Leaving at the end of the Term is the only way to leave; there is no extension and no early end of stay.<br>The Term's milestones (M1 onward) are checked against each other when the Term is built. |
+| Functions (endpoints) | `POST /next-term-requests/decision`<br>`POST /next-term-fees/issue`<br>`POST /next-term-fees/debtors/{allocationId}/remind`<br>`POST /next-term-fees/debtors/{allocationId}/end` |
 | Sequence diagram | 07_Sequence/seq-14-renewal-next-term-fee (Report 4) |
 
 **UC-15 Bill utilities**

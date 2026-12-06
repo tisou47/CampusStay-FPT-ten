@@ -44,7 +44,7 @@ State machine: auth_user.status.
 
 #### 3.1.4 API
 
-61 endpoints (request and error details in Report 3).
+68 endpoints (request and error details in Report 3).
 
 Table: Endpoints of Accounts, staff and audit (AUTH)
 | Method | Path | Access | Controller |
@@ -60,6 +60,7 @@ Table: Endpoints of Accounts, staff and audit (AUTH)
 | GET | `/auth/me` | signed in | AuthController |
 | PUT | `/auth/me/locale` | signed in | AuthController |
 | POST | `/auth/password/forgot` | public | AuthController |
+| POST | `/auth/password/check-link` | public | AuthController |
 | POST | `/auth/password/reset` | public | AuthController |
 | POST | `/auth/password/set` | signed in | AuthController |
 | POST | `/auth/password/change` | signed in | AuthController |
@@ -77,6 +78,12 @@ Table: Endpoints of Accounts, staff and audit (AUTH)
 | POST | `/week-schedule/send` | signed in | BlockStaffController |
 | GET | `/staff-activity` | signed in | BlockStaffController |
 | POST | `/staff-account-requests` | signed in | BlockStaffController |
+| GET | `/students/me/privacy` | STUDENT | PrivacyController |
+| POST | `/students/me/privacy/consent` | STUDENT | PrivacyController |
+| GET | `/students/me/privacy/export` | STUDENT | PrivacyController |
+| POST | `/students/me/privacy/erasure` | STUDENT | PrivacyController |
+| GET | `/privacy/erasure-requests` | signed in | PrivacyController |
+| POST | `/privacy/erasure-requests/{id}/decision` | signed in | PrivacyController |
 | GET | `/reconciliations` | signed in | ReconciliationController |
 | GET | `/reconciliations/template` | signed in | ReconciliationController |
 | POST | `/reconciliations` | signed in | ReconciliationController |
@@ -145,7 +152,7 @@ State machine: cfg_term_request.status.
 
 #### 3.2.4 API
 
-40 endpoints (request and error details in Report 3).
+44 endpoints (request and error details in Report 3).
 
 Table: Endpoints of Terms and settings (CFG)
 | Method | Path | Access | Controller |
@@ -177,11 +184,15 @@ Table: Endpoints of Terms and settings (CFG)
 | GET | `/block-settings` | signed in | BlockSettingsController |
 | PUT | `/block-settings` | signed in | BlockSettingsController |
 | GET | `/catalog` | signed in | CatalogController |
+| GET | `/admin/demo/accounts` | ADMIN | DemoController |
 | GET | `/admin/demo` | ADMIN | DemoController |
 | GET | `/admin/demo/files/{kind}` | ADMIN | DemoController |
+| GET | `/admin/demo/clock` | ADMIN | DemoController |
+| POST | `/admin/demo/clock` | ADMIN | DemoController |
 | POST | `/admin/demo/reset` | ADMIN | DemoController |
 | GET | `/registration-periods/current` | signed in | RegistrationPeriodController |
 | GET | `/registration-periods/{termId}` | signed in | RegistrationPeriodController |
+| GET | `/admin/system/health` | ADMIN | SystemHealthController |
 | GET | `/terms` | signed in | TermController |
 | GET | `/term-requests` | signed in | TermRequestController |
 | GET | `/term-requests/defaults` | signed in | TermRequestController |
@@ -237,7 +248,7 @@ State machine: inv_room.status. Values allowed by the database but not set by th
 
 #### 3.3.4 API
 
-40 endpoints (request and error details in Report 3).
+42 endpoints (request and error details in Report 3).
 
 Table: Endpoints of Inventory (INV)
 | Method | Path | Access | Controller |
@@ -270,7 +281,7 @@ Table: Endpoints of Inventory (INV)
 | POST | `/furniture/moves/{id}/cancel` | signed in | FurnitureController |
 | GET | `/inventory/structure` | signed in | InventoryController |
 | GET | `/inventory/rooms` | signed in | InventoryController |
-| POST | `/inventory/room-codes` | signed in | InventoryController |
+| GET | `/inventory/floors` | signed in | InventoryController |
 | GET | `/inventory/rooms/{code}` | signed in | InventoryController |
 | GET | `/inventory/rooms/{code}/details` | signed in | InventoryController |
 | GET | `/inventory/rooms/{code}/hub` | signed in | InventoryController |
@@ -282,6 +293,8 @@ Table: Endpoints of Inventory (INV)
 | POST | `/students/me/door-code/reveal` | STUDENT | StudentRoomController |
 | GET | `/students/me/furniture` | STUDENT | StudentRoomController |
 | PUT | `/students/me/furniture/report` | STUDENT | StudentRoomController |
+| POST | `/students/me/furniture/report/photos` | STUDENT | StudentRoomController |
+| DELETE | `/students/me/furniture/report/photos/{id}` | STUDENT | StudentRoomController |
 
 ### 3.4 Applications (APP)
 
@@ -317,7 +330,7 @@ State machine: app_round2_offer.status.
 
 #### 3.4.4 API
 
-17 endpoints (request and error details in Report 3).
+19 endpoints (request and error details in Report 3).
 
 Table: Endpoints of Applications (APP)
 | Method | Path | Access | Controller |
@@ -327,8 +340,10 @@ Table: Endpoints of Applications (APP)
 | POST | `/applications` | signed in | ApplicationController |
 | GET | `/applications/{id}` | signed in | ApplicationController |
 | GET | `/applications` | signed in | ApplicationController |
+| POST | `/applications/{id}/start-review` | signed in | ApplicationController |
 | POST | `/applications/{id}/review` | signed in | ApplicationController |
 | POST | `/applications/bulk-review` | signed in | ApplicationController |
+| POST | `/applications/{id}/round2` | signed in | ApplicationController |
 | POST | `/applications/{id}/cancel` | signed in | ApplicationController |
 | POST | `/roommate-invitations/{id}/respond` | signed in | ApplicationController |
 | GET | `/round2/offers` | signed in | Round2Controller |
@@ -354,17 +369,17 @@ UC-05 Run the assignment and commit it.
 
 ![Run the assignment and commit it (UC-05)](../../../docs/Diagrams/07_Sequence/seq-05-assignment-run.png)
 
-UC-06 Answer a Round 2 offer.
+UC-06 Choose Round 2 or a refund after Round 1.
 
-![Answer a Round 2 offer (UC-06)](../../../docs/Diagrams/07_Sequence/seq-06-round2-offer.png)
+![Choose Round 2 or a refund after Round 1 (UC-06)](../../../docs/Diagrams/07_Sequence/seq-06-round2-offer.png)
 
 UC-07 Check in with the hand-over report.
 
 ![Check in with the hand-over report (UC-07)](../../../docs/Diagrams/07_Sequence/seq-07-check-in-handover.png)
 
-UC-14 Renew a stay and pay the next-Term fee.
+UC-14 Keep the Bed and pay the next-Term fee.
 
-![Renew a stay and pay the next-Term fee (UC-14)](../../../docs/Diagrams/07_Sequence/seq-14-renewal-next-term-fee.png)
+![Keep the Bed and pay the next-Term fee (UC-14)](../../../docs/Diagrams/07_Sequence/seq-14-renewal-next-term-fee.png)
 
 UC-16 Terminate a stay.
 
@@ -419,10 +434,10 @@ State machine: asg_termination.status.
 Table: Endpoints of Assignment and residence (ASG)
 | Method | Path | Access | Controller |
 |---|---|---|---|
+| GET | `/assignment-rounds` | signed in | AssignmentController |
+| POST | `/assignment-rounds/{termId}/{round}/publish` | signed in | AssignmentController |
 | GET | `/assignment-runs` | signed in | AssignmentController |
 | POST | `/assignment-runs` | signed in | AssignmentController |
-| GET | `/round2` | signed in | AssignmentController |
-| POST | `/round2/run` | signed in | AssignmentController |
 | GET | `/assignment-runs/{runId}/proposal` | signed in | AssignmentController |
 | GET | `/assignment-runs/{runId}/conflicts/{applicationId}` | signed in | AssignmentController |
 | POST | `/assignment-runs/{runId}/conflicts/{applicationId}/resolve` | signed in | AssignmentController |
@@ -433,12 +448,13 @@ Table: Endpoints of Assignment and residence (ASG)
 | GET | `/approvals/assignment` | signed in | AssignmentController |
 | GET | `/check-outs/{allocationId}/furniture` | signed in | CheckOutFurnitureController |
 | PUT | `/check-outs/{allocationId}/furniture` | signed in | CheckOutFurnitureController |
-| POST | `/check-outs/{allocationId}/damage-claims` | signed in | CheckOutFurnitureController |
-| GET | `/check-out-reviews` | signed in | CheckOutFurnitureController |
-| POST | `/check-out-reviews/{allocationId}/{itemId}` | signed in | CheckOutFurnitureController |
 | GET | `/students/me/check-out` | STUDENT | CheckOutFurnitureController |
-| POST | `/students/me/check-out/agree` | STUDENT | CheckOutFurnitureController |
-| POST | `/students/me/damage-claims/{id}` | STUDENT | CheckOutFurnitureController |
+| POST | `/students/me/check-out/meters/photos` | STUDENT | CheckOutFurnitureController |
+| POST | `/students/me/check-out/submit` | STUDENT | CheckOutFurnitureController |
+| POST | `/check-outs/{allocationId}/flag` | signed in | CheckOutVerificationController |
+| POST | `/check-outs/{allocationId}/verification` | signed in | CheckOutVerificationController |
+| GET | `/check-outs/turnover` | signed in | CheckOutVerificationController |
+| PUT | `/check-outs/turnover/{room}` | signed in | CheckOutVerificationController |
 | GET | `/check-in/today` | signed in | DeskController |
 | GET | `/check-in/lookup` | signed in | DeskController |
 | POST | `/check-in` | signed in | DeskController |
@@ -469,13 +485,12 @@ Table: Endpoints of Assignment and residence (ASG)
 | POST | `/students/me/late-check-in` | STUDENT | LateCheckInController |
 | GET | `/late-check-ins` | signed in | LateCheckInController |
 | POST | `/late-check-ins/{id}/decision` | signed in | LateCheckInController |
-| GET | `/operational-moves/options` | signed in | OperationalMoveController |
-| POST | `/operational-moves` | signed in | OperationalMoveController |
-| GET | `/operational-moves` | signed in | OperationalMoveController |
 | GET | `/renewals` | signed in | RenewalController |
 | GET | `/renewals/overview` | signed in | RenewalController |
 | GET | `/next-term-fees` | signed in | RenewalController |
 | POST | `/next-term-fees/issue` | signed in | RenewalController |
+| POST | `/next-term-fees/debtors/{allocationId}/remind` | signed in | RenewalController |
+| POST | `/next-term-fees/debtors/{allocationId}/end` | signed in | RenewalController |
 | GET | `/turnover` | signed in | RenewalController |
 | POST | `/turnover/meter-cuts` | signed in | RenewalController |
 | GET | `/students/me/allocation` | STUDENT | StudentAllocationController |
@@ -521,7 +536,7 @@ State machine: bil_refund.status.
 
 #### 3.6.4 API
 
-30 endpoints (request and error details in Report 3).
+32 endpoints (request and error details in Report 3).
 
 Table: Endpoints of Billing (BIL)
 | Method | Path | Access | Controller |
@@ -534,6 +549,7 @@ Table: Endpoints of Billing (BIL)
 | POST | `/refunds/{id}/account-reminder` | signed in | FinanceController |
 | GET | `/students/me/refunds` | STUDENT | FinanceController |
 | POST | `/refunds/{id}/decision` | signed in | FinanceController |
+| GET | `/refunds/{id}/payment` | signed in | FinanceController |
 | POST | `/refunds/{id}/paid` | signed in | FinanceController |
 | GET | `/meter-periods` | signed in | MeterController |
 | GET | `/meter-periods/{id}/readings` | signed in | MeterController |
@@ -550,6 +566,7 @@ Table: Endpoints of Billing (BIL)
 | POST | `/payment-claims/reject` | signed in | PaymentClaimController |
 | GET | `/payments` | signed in | PaymentDeskController |
 | POST | `/payments/{invoiceId}/confirm` | signed in | PaymentDeskController |
+| POST | `/payments/{invoiceId}/return` | signed in | PaymentDeskController |
 | GET | `/payments/{invoiceId}/receipt-file` | signed in | PaymentDeskController |
 | GET | `/students/me/invoices` | STUDENT | StudentInvoiceController |
 | GET | `/invoices/{id}` | signed in | StudentInvoiceController |
@@ -597,21 +614,19 @@ State machine: req_swap_post.status.
 
 #### 3.7.4 API
 
-26 endpoints (request and error details in Report 3).
+22 endpoints (request and error details in Report 3).
 
 Table: Endpoints of Requests and Term transition (REQ)
 | Method | Path | Access | Controller |
 |---|---|---|---|
 | GET | `/escalations` | signed in | EscalationController |
 | POST | `/escalations/{id}/actions` | signed in | EscalationController |
-| POST | `/students/me/stay/extension` | STUDENT | NextTermRequestController |
-| POST | `/students/me/stay/end` | STUDENT | NextTermRequestController |
-| GET | `/stay-requests` | signed in | NextTermRequestController |
-| POST | `/stay-requests/{id}/decision` | signed in | NextTermRequestController |
 | GET | `/next-term-requests` | signed in | NextTermRequestController |
 | POST | `/next-term-requests/decision` | signed in | NextTermRequestController |
 | GET | `/room-changes/options` | signed in | RoomChangeController |
 | POST | `/room-changes` | signed in | RoomChangeController |
+| PUT | `/room-changes/{id}` | signed in | RoomChangeController |
+| POST | `/room-changes/{id}/cancel` | signed in | RoomChangeController |
 | GET | `/room-changes` | signed in | RoomChangeController |
 | GET | `/room-changes/{id}/matching-beds` | signed in | RoomChangeController |
 | POST | `/room-changes/{id}/decision` | signed in | RoomChangeController |
@@ -621,9 +636,7 @@ Table: Endpoints of Requests and Term transition (REQ)
 | PUT | `/routing-rules/{id}` | signed in | RoutingController |
 | GET | `/students/me/requests` | STUDENT | StudentRequestsController |
 | POST | `/swaps` | signed in | SwapController |
-| GET | `/swap-board` | signed in | SwapController |
-| PUT | `/swap-board/my-post` | signed in | SwapController |
-| POST | `/swap-board/posts/{id}/request` | signed in | SwapController |
+| POST | `/swaps/{id}/cancel` | signed in | SwapController |
 | GET | `/swap-invitations/{id}` | signed in | SwapController |
 | POST | `/swap-invitations/{id}/respond` | signed in | SwapController |
 | GET | `/swaps` | signed in | SwapController |
@@ -671,7 +684,7 @@ State machine: mnt_request.status.
 
 #### 3.8.4 API
 
-27 endpoints (request and error details in Report 3).
+29 endpoints (request and error details in Report 3).
 
 Table: Endpoints of Maintenance and inspections (MNT)
 | Method | Path | Access | Controller |
@@ -695,6 +708,7 @@ Table: Endpoints of Maintenance and inspections (MNT)
 | GET | `/inspection-runs/{id}/rooms` | signed in | InspectionController |
 | PUT | `/inspection-runs/{id}/rooms/{room}` | signed in | InspectionController |
 | POST | `/inspection-runs/{id}/rooms/{room}/unreachable` | signed in | InspectionController |
+| POST | `/inspection-runs/{id}/rooms/{room}/reopen` | signed in | InspectionController |
 | POST | `/inspection-runs/{id}/submit` | signed in | InspectionController |
 | GET | `/maintenance-requests/options` | signed in | MaintenanceController |
 | POST | `/maintenance-requests` | signed in | MaintenanceController |
@@ -703,6 +717,7 @@ Table: Endpoints of Maintenance and inspections (MNT)
 | PATCH | `/maintenance-requests/{id}` | signed in | MaintenanceController |
 | POST | `/maintenance-requests/{id}/updates` | signed in | MaintenanceController |
 | POST | `/maintenance-requests/{id}/confirm` | signed in | MaintenanceController |
+| POST | `/maintenance-requests/{id}/withdraw` | signed in | MaintenanceController |
 
 ### 3.9 Notifications (NTF)
 
@@ -770,7 +785,7 @@ Table: Endpoints of Reports (RPT)
 | GET | `/reports/financial` | signed in | ReportController |
 | GET | `/reports/block` | signed in | ReportController |
 | GET | `/exports/{report}` | signed in | ReportController |
-| GET | `/search` | signed in | SearchController |
+| GET | `/work/summary` | signed in | WorkSummaryController |
 
 ### 3.11 Family Day (VIS)
 
@@ -843,10 +858,11 @@ UC-19 Ask the AI assistant.
 
 #### 3.12.4 API
 
-2 endpoints (request and error details in Report 3).
+3 endpoints (request and error details in Report 3).
 
 Table: Endpoints of AI assistant (AST)
 | Method | Path | Access | Controller |
 |---|---|---|---|
 | GET | `/students/me/assistant` | STUDENT | AssistantController |
 | POST | `/students/me/assistant/chat` | STUDENT | AssistantController |
+| POST | `/students/me/assistant/chat/stream` | STUDENT | AssistantController |

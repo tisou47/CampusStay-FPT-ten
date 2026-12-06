@@ -14,13 +14,11 @@
 | MANAGE_DOOR_CODES | Set, change and view the door codes of Rooms |  | Yes | Yes |  |
 | DESK | Check students in and out |  | Yes | Yes |  |
 | PROCESS_MAINTENANCE | Process Maintenance Requests |  | Yes | Yes |  |
-| DECIDE_ROOM_CHANGES | Decide next-Term requests: room changes, swaps, extensions (Staff inside their Blocks) |  | Yes | Yes |  |
-| MOVE_RESIDENTS | Move residents during a Term for an operational reason (Staff inside their Blocks) |  | Yes | Yes |  |
+| DECIDE_ROOM_CHANGES | Decide next-Term requests: room changes and swaps (Staff inside their Blocks) |  | Yes | Yes |  |
 | ISSUE_TERM_FEES | Issue the next-Term room fees |  |  | Yes |  |
 | RECONCILE_ENROLLMENT | Reconcile the enrolled list with residents and applicants |  |  | Yes |  |
 | DECIDE_REFUNDS | Decide refunds |  |  | Yes |  |
 | DECIDE_LATE_CHECK_INS | Decide late check-ins |  |  | Yes |  |
-| REVIEW_CHECK_OUT_CHARGES | Keep or drop furniture charges a student did not accept at check-out |  |  | Yes |  |
 | TERMINATE_STAYS | Start and cancel terminations of stays |  |  | Yes |  |
 | MANAGE_BLOCK | Manage staff, routing and Block settings |  |  | Yes |  |
 | MANAGE_FAMILY_DAYS | Organise Family Days: create, publish, cancel and close them; cancel registrations |  |  | Yes |  |

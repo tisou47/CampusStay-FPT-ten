@@ -50,7 +50,7 @@
    "id": "TC-CFG-008",
    "class": "AdminConfigIT",
    "method": "feesAndRefundRules",
-   "title": "fees and refund rules save as one document; a new rule gets an id; bad rates are refused. The seven refund triggers of spec §9 are there (V10, V42).",
+   "title": "fees and refund rules save as one document; a new rule gets an id; bad rates are refused. The refund triggers of spec §9 are there (V10, V42, V97; V174 removed the early check-out one).",
    "file": "backend/src/test/java/vn/fpt/campusstay/AdminConfigIT.java",
    "level": "integration",
    "result": "Passed"
@@ -356,7 +356,7 @@
    "id": "TC-APP-007",
    "class": "ApplicationsIT",
    "method": "cancellationVoidsOrRefunds",
-   "title": "cancelling voids an unpaid Deposit; a paid one is refunded by the rule; the student may apply again.",
+   "title": "cancelling voids an unpaid Deposit; a paid one is kept (0 % rule); the student may apply again.",
    "file": "backend/src/test/java/vn/fpt/campusstay/ApplicationsIT.java",
    "level": "integration",
    "result": "Passed"
@@ -382,11 +382,47 @@
   {
    "id": "TC-APP-023",
    "class": "ApplicationsIT",
-   "method": "stayTermsOnTheApplication",
-   "title": "The stay length (spec §6.6, D-13) is 1 to stay.max_terms, capped by the semesters the student has left (stay.program_semesters); it is kept on the Application and shown to the student and the back office; a student who already holds a Bed for the Term cannot apply (not a continuing resident).",
+   "method": "noStayLengthAndNoSecondBed",
+   "title": "An Application has no stay length any more (spec 2026-12-05 R3): an older client's {@code stayTerms} is ignored and nothing shows one; a student who already holds a Bed for the Term cannot apply (not a continuing resident).",
    "file": "backend/src/test/java/vn/fpt/campusstay/ApplicationsIT.java",
    "level": "integration",
-   "result": "Passed"
+   "result": "Not run"
+  },
+  {
+   "id": "TC-APP-050",
+   "class": "ApplicationsIT",
+   "method": "debtAlwaysBlocksAnApplication",
+   "title": "debt always blocks an Application (spec 2026-12-06 R10): a Term published without the \"No overdue Invoice\" rule still refuses a student who owes an overdue Invoice.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/ApplicationsIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-ASG-716",
+   "class": "AssignmentAuditIT",
+   "method": "twoBlocksCommittedAtOnceCloseTheRun",
+   "title": "the Managers of Block A and Block B commit their Blocks at the same moment: the run ends Committed, so Round 2 is not blocked by a run every Block of which is committed.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/AssignmentAuditIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-ASG-717",
+   "class": "AssignmentAuditIT",
+   "method": "commitJustBeforeTheBalanceMilestoneLeavesTimeToPay",
+   "title": "a Block committed two hours before the Term's \"Balance due\" milestone does not give its students two hours to pay the Balance (then forfeit the Bed): they get at least the late-commit window.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/AssignmentAuditIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-APP-029",
+   "class": "AssignmentAuditIT",
+   "method": "notEnrolledWaitlistedStudentReleasesTheOffer",
+   "title": "a Waitlisted student with an open Round-2 offer is declared not enrolled: the offer closes and its Beds go back to others at once, rather than being held until the offer expires.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/AssignmentAuditIT.java",
+   "level": "integration",
+   "result": "Not run"
   },
   {
    "id": "TC-APP-010",
@@ -410,7 +446,7 @@
    "id": "TC-ASG-010",
    "class": "AssignmentIT",
    "method": "assignmentRunToAllocation",
-   "title": "the Manager approves in bulk, runs, resolves the conflict to the waitlist and commits the Block, which approves it at once (ADR-19): Allocations, Balance Invoices, notifications and My Room. Staff cannot commit.",
+   "title": "the Manager approves in bulk, runs, resolves the conflict to the waitlist and commits the Block, which approves it at once (ADR-19); publishing Round 1 gives the Allocations, Balance Invoices, notifications and My Room, and the student left out is Not placed. Staff cannot commit.",
    "file": "backend/src/test/java/vn/fpt/campusstay/AssignmentIT.java",
    "level": "integration",
    "result": "Passed"
@@ -421,15 +457,6 @@
    "method": "dryRunAndPermissions",
    "title": "a dry run is a preview; students and Staff cannot use runs (ADR-19).",
    "file": "backend/src/test/java/vn/fpt/campusstay/AssignmentIT.java",
-   "level": "integration",
-   "result": "Passed"
-  },
-  {
-   "id": "TC-ASG-710",
-   "class": "AssignmentRulesIT",
-   "method": "operationalMoveFields",
-   "title": "an operational move checks the Bed, the reason, the note and what happens to the next-Term Bed.",
-   "file": "backend/src/test/java/vn/fpt/campusstay/AssignmentRulesIT.java",
    "level": "integration",
    "result": "Passed"
   },
@@ -463,11 +490,11 @@
   {
    "id": "TC-ASG-714",
    "class": "AssignmentRulesIT",
-   "method": "managerDecidesCheckOutCharges",
-   "title": "charges the student did not accept: kept before the check-out is completed, the charge counts in the settlement; kept afterwards, it becomes a DAMAGE Invoice; dropped, nobody pays. Each is decided once.",
+   "method": "checkOutChargesAreSettledAsRecorded",
+   "title": "the furniture charges Staff record are settled as recorded when they confirm the check-out: no Manager review and no agreement of the student (the review endpoints are gone); the list filters still work.",
    "file": "backend/src/test/java/vn/fpt/campusstay/AssignmentRulesIT.java",
    "level": "integration",
-   "result": "Passed"
+   "result": "Not run"
   },
   {
    "id": "TC-ASG-715",
@@ -821,6 +848,150 @@
    "result": "Passed"
   },
   {
+   "id": "TC-ASG-780",
+   "class": "CheckInDamageIT",
+   "method": "sharedDamageReachesAnEarlierLeaver",
+   "title": "shared damage found at a check-out is split among everyone who held a Bed in the Room that Term, including a roommate who checked out earlier: they get their share as a DAMAGE Invoice.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/CheckInDamageIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-ASG-783",
+   "class": "CheckInDamageIT",
+   "method": "whoReportedTheDamageIsNotChargedForIt",
+   "title": "a resident whose own check-in report found the item Damaged is not charged for it when a later report of the same Room is verified: they found the damage, they did not make it (review C1).",
+   "file": "backend/src/test/java/vn/fpt/campusstay/CheckInDamageIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-ASG-784",
+   "class": "CheckInDamageIT",
+   "method": "checkInChargeIsNotChargedAgainAtCheckOut",
+   "title": "damage a verified check-in report already charged during the stay is not charged again at the leaver's check-out (review C2).",
+   "file": "backend/src/test/java/vn/fpt/campusstay/CheckInDamageIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-ASG-785",
+   "class": "CheckInDamageIT",
+   "method": "aRepairResetsTheRecordToGood",
+   "title": "a resolved repair is the item's newest record, Good (spec R7; review I1).",
+   "file": "backend/src/test/java/vn/fpt/campusstay/CheckInDamageIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-ASG-786",
+   "class": "CheckInDamageIT",
+   "method": "repairChargesOnlyWhoLivedThereWhenReported",
+   "title": "a repair of student damage charges who lived there when it was reported, not a resident who moved in after the report (review I2).",
+   "file": "backend/src/test/java/vn/fpt/campusstay/CheckInDamageIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-ASG-763",
+   "class": "CheckOutVerificationIT",
+   "method": "staffFlagAReport",
+   "title": "Staff flag a completed self check-out; the student sees the flag; once only, in scope.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/CheckOutVerificationIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-BIL-641",
+   "class": "CheckOutVerificationIT",
+   "method": "flaggedRefundWaitsForTheVerification",
+   "title": "the refund of a flagged report waits for the verification, past the usual release day.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/CheckOutVerificationIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-ASG-764",
+   "class": "CheckOutVerificationIT",
+   "method": "verificationCorrectsThePendingRefund",
+   "title": "Staff's verification of a flagged report (a higher reading, a damaged item) comes off the pending refund; once only, flagged first, within the limit.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/CheckOutVerificationIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-ASG-765",
+   "class": "CheckOutVerificationIT",
+   "method": "verificationLimit",
+   "title": "past checkout.verify_limit_days after the flag the student's report stands.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/CheckOutVerificationIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-BIL-642",
+   "class": "CheckOutVerificationIT",
+   "method": "correctionAfterThePaidRefund",
+   "title": "with the refund already paid, more owed is a DAMAGE Invoice \"Check-out correction\"; less owed is an OTHER refund of the difference.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/CheckOutVerificationIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-ASG-766",
+   "class": "CheckOutVerificationIT",
+   "method": "turnoverListsTheRoomsToVisit",
+   "title": "the turnover list shows a Room everyone left whose two reports differ on a shared item, side by side; a Room whose resident stays is not listed.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/CheckOutVerificationIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-ASG-767",
+   "class": "CheckOutVerificationIT",
+   "method": "roomRecordCorrectsTheContradictedReport",
+   "title": "Staff's record of the Room (the item is Good) corrects the report it contradicts (Damaged: the charge comes back on the refund) and leaves the matching one alone.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/CheckOutVerificationIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-ASG-768",
+   "class": "CheckOutVerificationIT",
+   "method": "turnoverNeedsOneBlock",
+   "title": "with no single Block chosen the turnover list and the Room record ask for one (not a 500).",
+   "file": "backend/src/test/java/vn/fpt/campusstay/CheckOutVerificationIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-ASG-769",
+   "class": "CheckOutVerificationIT",
+   "method": "roomRecordAfterTheReleaseDayChangesNothing",
+   "title": "past a report's release day (refund payable) Staff's Room record leaves it as it stands (R5).",
+   "file": "backend/src/test/java/vn/fpt/campusstay/CheckOutVerificationIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-ASG-770",
+   "class": "CheckOutVerificationIT",
+   "method": "roomRecordNeedsConditions",
+   "title": "a Room record item without a condition is refused (400), not a server error.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/CheckOutVerificationIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-ASG-779",
+   "class": "CheckOutVerificationIT",
+   "method": "verificationWithoutAReadingCorrectsFurnitureOnly",
+   "title": "a flagged check-out without a meter reading (an older desk check-out) is verified for its furniture only; readings for it are refused (409), never a server error.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/CheckOutVerificationIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
    "id": "TC-AUT-240",
    "class": "CookieSessionIT",
    "method": "cookieAttributes",
@@ -864,6 +1035,51 @@
    "file": "backend/src/test/java/vn/fpt/campusstay/CookieSessionIT.java",
    "level": "integration",
    "result": "Passed"
+  },
+  {
+   "id": "TC-ASG-787",
+   "class": "DebtIT",
+   "method": "debtorsAreListedOnceTheMarkWindowOpens",
+   "title": "a continuing resident with an overdue Invoice is listed for Managers once the mark window opens (pay-by date minus the mark days), not before.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/DebtIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-ASG-788",
+   "class": "DebtIT",
+   "method": "managerRemindsADebtor",
+   "title": "a Manager reminds a debtor (a DEBT_REMINDER notification); a student who owes nothing: 409.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/DebtIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-ASG-789",
+   "class": "DebtIT",
+   "method": "managerEndsADebtorsNextTermStayAfterThePayByDate",
+   "title": "past the pay-by date a Manager ends a debtor's next-Term stay (reason DEBT), not before; the bulk issue then gives them no fee.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/DebtIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-ASG-791",
+   "class": "DebtIT",
+   "method": "endingForDebtRefundsAPaidFee",
+   "title": "ending a debtor's next-Term stay refunds a next-Term fee they already paid.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/DebtIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-ASG-792",
+   "class": "DebtIT",
+   "method": "endingWaitsForAClaimAndSkipsResidents",
+   "title": "a payment claim waiting for a Manager stops the ending (409 CLAIM_WAITING); a next-Term Bed the student already lives in cannot be ended (404).",
+   "file": "backend/src/test/java/vn/fpt/campusstay/DebtIT.java",
+   "level": "integration",
+   "result": "Not run"
   },
   {
    "id": "TC-CFG-634",
@@ -1148,7 +1364,7 @@
    "id": "TC-CFG-628",
    "class": "DemoClockIT",
    "method": "routeWithoutTerms",
-   "title": "without a Term in its requests window the route still shows its 14 steps; the next Term's steps have no milestone and none is reached.",
+   "title": "without a Term in its requests window the route still shows its 17 steps; the next Term's steps have no milestone and none is reached.",
    "file": "backend/src/test/java/vn/fpt/campusstay/DemoClockIT.java",
    "level": "integration",
    "result": "Passed"
@@ -1319,7 +1535,7 @@
    "id": "TC-BIL-616",
    "class": "DeskIT",
    "method": "checkOutDeductsAProratedAllowance",
-   "title": "the check-out share is charged only above the free allowance of the days since the last reading.",
+   "title": "the check-out share is charged only above the free allowance of the time lived since the last reading (the share runs from the day after it, split by time as the monthly close does).",
    "file": "backend/src/test/java/vn/fpt/campusstay/DeskIT.java",
    "level": "integration",
    "result": "Passed"
@@ -1350,6 +1566,15 @@
    "file": "backend/src/test/java/vn/fpt/campusstay/DoorCodeIT.java",
    "level": "integration",
    "result": "Passed"
+  },
+  {
+   "id": "TC-INV-036",
+   "class": "DoorCodeIT",
+   "method": "twoConfirmsAtOnce",
+   "title": "(race): two people confirm the same proposed code at the same moment: one confirms, the other is told there is nothing to confirm; the Room has one active code and its task is done once.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/DoorCodeIT.java",
+   "level": "integration",
+   "result": "Not run"
   },
   {
    "id": "TC-INV-020",
@@ -1706,34 +1931,7 @@
    "id": "TC-ASG-058",
    "class": "HandoverIT",
    "method": "personalItemIsChargedByCondition",
-   "title": "at check-out a personal item Good at check-in and Damaged now costs its price × the share the Mostly damaged level loses (50 %); the check-out waits for the student's agreement on the app.",
-   "file": "backend/src/test/java/vn/fpt/campusstay/HandoverIT.java",
-   "level": "integration",
-   "result": "Passed"
-  },
-  {
-   "id": "TC-ASG-077",
-   "class": "HandoverIT",
-   "method": "aStudentDisputesTheChargesAndStaffAnswer",
-   "title": "a student who does not agree with the charges says which items and why; they cannot agree until the Staff member checks again and answers (a reason is required on both sides); then they agree.",
-   "file": "backend/src/test/java/vn/fpt/campusstay/HandoverIT.java",
-   "level": "integration",
-   "result": "Passed"
-  },
-  {
-   "id": "TC-ASG-059",
-   "class": "HandoverIT",
-   "method": "sharedDamageNeedsTheStudentsAcknowledgement",
-   "title": "damage to a shared item is charged only once the student acknowledges it; a declined one is not.",
-   "file": "backend/src/test/java/vn/fpt/campusstay/HandoverIT.java",
-   "level": "integration",
-   "result": "Passed"
-  },
-  {
-   "id": "TC-ASG-702",
-   "class": "HandoverIT",
-   "method": "declinedDamageIsDecidedByAManager",
-   "title": "(owner decision 25/11/2026): shared damage the student declined waits for a Manager on the check-out charges; Staff cannot decide it; kept, it is charged as if acknowledged; dropped, nobody pays.",
+   "title": "at check-out a personal item Good at check-in and Damaged now costs its price × the share the Mostly damaged level loses (50 %); the student sees the charge but is not asked to agree to it.",
    "file": "backend/src/test/java/vn/fpt/campusstay/HandoverIT.java",
    "level": "integration",
    "result": "Passed"
@@ -1764,6 +1962,24 @@
    "file": "backend/src/test/java/vn/fpt/campusstay/HandoverIT.java",
    "level": "integration",
    "result": "Passed"
+  },
+  {
+   "id": "TC-ASG-781",
+   "class": "HandoverIT",
+   "method": "verifiedCheckInReportChargesTheEarlierResident",
+   "title": "a check-in report Staff confirm with a item Damaged, against the Room's record (Good), charges who lived there since the record (spec 2026-12-06 R7); the reporter pays nothing, and the charge is made once.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/HandoverIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-ASG-782",
+   "class": "HandoverIT",
+   "method": "majorDifferenceGetsItsVisitDate",
+   "title": "a major difference gets its visit by itself, visit_within_days after the submit at the start of the visit hours (spec 2026-12-06 R8); Staff move it within the verification limit, not past it.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/HandoverIT.java",
+   "level": "integration",
+   "result": "Not run"
   },
   {
    "id": "TC-MNT-004",
@@ -1883,15 +2099,6 @@
    "result": "Passed"
   },
   {
-   "id": "TC-INV-025",
-   "class": "InventoryIT",
-   "method": "readsRoomCodeList",
-   "title": "a Room code list (CSV, with or without its header) gives the Rooms and the codes no Room has.",
-   "file": "backend/src/test/java/vn/fpt/campusstay/InventoryIT.java",
-   "level": "integration",
-   "result": "Passed"
-  },
-  {
    "id": "TC-ASG-030",
    "class": "LateCheckInIT",
    "method": "approvedLateCheckIn",
@@ -1917,6 +2124,15 @@
    "file": "backend/src/test/java/vn/fpt/campusstay/LateCheckInIT.java",
    "level": "integration",
    "result": "Passed"
+  },
+  {
+   "id": "TC-ASG-790",
+   "class": "LateCheckInIT",
+   "method": "approvedDeadlineIsFixedByTheRule",
+   "title": "nobody chooses the arrival day any more (spec 2026-12-06 R9): the student asks without a day, and an approval runs to the check-in end plus late_check_in.max_days, whatever deadline an older client sends.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/LateCheckInIT.java",
+   "level": "integration",
+   "result": "Not run"
   },
   {
    "id": "TC-REG-720",
@@ -2099,6 +2315,33 @@
    "result": "Passed"
   },
   {
+   "id": "TC-BIL-629",
+   "class": "MeterIT",
+   "method": "checkOutShareCoversTheMonthAcrossReadings",
+   "title": "a leaver pays their share of the Room's Utility since the last monthly reading, also when a reading was taken in between (another resident's check-in or check-out); the month's close does not bill them again.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/MeterIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-BIL-630",
+   "class": "MeterIT",
+   "method": "checkOutShareCountsResidentsOfEveryTerm",
+   "title": "the Room's consumption is split among everyone living in it, whatever Term their Allocation is of (a leaver still in the Room after the next Term's residents moved in does not pay theirs).",
+   "file": "backend/src/test/java/vn/fpt/campusstay/MeterIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-BIL-632",
+   "class": "MeterIT",
+   "method": "checkOutBeforeLastMonthIsClosedCoversItOnce",
+   "title": "a check-out before the last month is closed also pays that month (the close then skips the leaver), so the month is billed once and not lost.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/MeterIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
    "id": "TC-BIL-615",
    "class": "MeterIT",
    "method": "sharesAreChargedAboveTheFreeAllowance",
@@ -2108,31 +2351,31 @@
    "result": "Passed"
   },
   {
-   "id": "TC-CFG-040",
+   "id": "TC-CFG-648",
    "class": "MilestoneOrderIT",
-   "method": "milestonesInOrder",
-   "title": "the wizard refuses milestones in an impossible order, on the field to change (R18).",
+   "method": "notPlacedIsAStatusWithARound",
+   "title": "an Application can be Not placed and belong to Round 2 (two-round assignment, V177).",
    "file": "backend/src/test/java/vn/fpt/campusstay/MilestoneOrderIT.java",
    "level": "integration",
    "result": "Not run"
   },
   {
-   "id": "TC-CFG-041",
+   "id": "TC-CFG-649",
    "class": "MilestoneOrderIT",
-   "method": "commitBeforeRegistrationIsSettled",
-   "title": "a Block is committed while registration is open only with a reason, kept in the audit log (R8).",
+   "method": "round2MilestonesRequiredToPublish",
+   "title": "a Term is not ready without its Round-2 milestones (two-round assignment).",
    "file": "backend/src/test/java/vn/fpt/campusstay/MilestoneOrderIT.java",
    "level": "integration",
-   "result": "Passed"
+   "result": "Not run"
   },
   {
-   "id": "TC-CFG-042",
+   "id": "TC-CFG-040",
    "class": "MilestoneOrderIT",
-   "method": "round2KeepsThePriorityOrder",
-   "title": "Round 2 offers Beds by priority group first, then by the time of the Deposit (R15).",
+   "method": "milestonesInOrder",
+   "title": "…042).",
    "file": "backend/src/test/java/vn/fpt/campusstay/MilestoneOrderIT.java",
    "level": "integration",
-   "result": "Passed"
+   "result": "Not run"
   },
   {
    "id": "TC-REG-700",
@@ -2164,11 +2407,11 @@
   {
    "id": "TC-REG-703",
    "class": "MoneyAndBedIT",
-   "method": "claimedDebtIsStillDebt",
-   "title": "(R3): an overdue Invoice only claimed as transferred still blocks the next-Term fee.",
+   "method": "claimedDebtNoLongerBlocksTheFee",
+   "title": "an overdue Utility Invoice blocks the next-Term fee; once claimed as transferred it does not (user decision 04/12/2026, replaces R3), and a rejected claim blocks it again.",
    "file": "backend/src/test/java/vn/fpt/campusstay/MoneyAndBedIT.java",
    "level": "integration",
-   "result": "Passed"
+   "result": "Not run"
   },
   {
    "id": "TC-REG-704",
@@ -2261,13 +2504,112 @@
    "result": "Passed"
   },
   {
+   "id": "TC-ASG-771",
+   "class": "MoverCheckOutIT",
+   "method": "moverChecksOutDamageOnly",
+   "title": "a mover checks out of the old Room alone: the old Allocation ends (moved to the next-Term one, which stays); no refund; a damaged item is one DAMAGE Invoice \"Check-out damage\".",
+   "file": "backend/src/test/java/vn/fpt/campusstay/MoverCheckOutIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-ASG-772",
+   "class": "MoverCheckOutIT",
+   "method": "sameRoomIsContinuing",
+   "title": "a next-Term Bed in the same Room (another Bed) is continuing: no check-out alone.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/MoverCheckOutIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-BIL-643",
+   "class": "MoverCheckOutIT",
+   "method": "closeBillsTheMoversOldRoom",
+   "title": "a mover who checked out mid-month pays the old Room's share through the close (not settled).",
+   "file": "backend/src/test/java/vn/fpt/campusstay/MoverCheckOutIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-ASG-773",
+   "class": "MoverCheckOutIT",
+   "method": "moverWithoutCheckOutLeavesAtTheDeadline",
+   "title": "a mover who did not check out leaves the old Room at the deadline; the next-Term Bed stays.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/MoverCheckOutIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-BIL-644",
+   "class": "MoverCheckOutIT",
+   "method": "closeBillsAMoverWhoDidNotCheckOut",
+   "title": "the close bills a mover's no-check-out share as a UTILITY Invoice: nothing deferred or settled.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/MoverCheckOutIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-ASG-774",
+   "class": "MoverCheckOutIT",
+   "method": "myRoomSaysTheyMove",
+   "title": "a mover's My Room says they move: nextTerm.moving with the check-out deadline.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/MoverCheckOutIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-ASG-775",
+   "class": "MoverCheckOutIT",
+   "method": "terminatedStudentIsNotAMover",
+   "title": "a terminated student with a next-Term Bed in another Room is not a mover: the check-out cancels that Bed and settles the Utility Deposit.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/MoverCheckOutIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-ASG-776",
+   "class": "MoverCheckOutIT",
+   "method": "cancelledMoveSettlesTheOldStay",
+   "title": "a mover's next-Term Bed cancelled after the check-out: the old stay becomes one without a check-out (settled at the close) and the Stay ends.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/MoverCheckOutIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-BIL-645",
+   "class": "MoverCheckOutIT",
+   "method": "moverCorrectionOffsetsTheUnpaidInvoice",
+   "title": "a mover's correction with less damage voids the unpaid damage Invoice and issues the rest: no cash refund of an unpaid charge.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/MoverCheckOutIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-ASG-777",
+   "class": "MoverCheckOutIT",
+   "method": "moverResidentInBothRoomsChecksOutOfTheOld",
+   "title": "a mover resident in both Rooms on the release day checks out of the old Room, not the new one.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/MoverCheckOutIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-ASG-778",
+   "class": "MoverCheckOutIT",
+   "method": "turnoverKeepsAMoverWithoutCheckOut",
+   "title": "a mover who did not check out stays on the Turnover list as a mover.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/MoverCheckOutIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
    "id": "TC-REQ-019",
    "class": "NextTermRequestIT",
-   "method": "extensionsAndEndOfStay",
-   "title": "an extension in the Stay's last Term is approved at once (the Bed is kept, the Stay commits more Terms); with an overdue Invoice it waits for Staff, who decide it with a note to reject; the length is checked; the end of the stay releases the next-Term Bed at once; after the request deadline nothing can be filed.",
+   "method": "noExtensionNoEndOfStay",
+   "title": "extension and end of stay are gone (spec 2026-12-05 R2, R3): every resident continues at M2, in their Stay's last Term too; the endpoints no longer exist; leaving at the end of the Term = not paying the next-Term fee.",
    "file": "backend/src/test/java/vn/fpt/campusstay/NextTermRequestIT.java",
    "level": "integration",
-   "result": "Passed"
+   "result": "Not run"
   },
   {
    "id": "TC-REQ-020",
@@ -2279,22 +2621,67 @@
    "result": "Passed"
   },
   {
-   "id": "TC-REQ-501",
+   "id": "TC-REQ-021",
    "class": "NextTermRequestIT",
-   "method": "endOfStayIsNotDecided",
-   "title": "an end of stay is never decided by Staff (it is approved at once); one left Pending (old demo data) is refused with 409 NOT_AN_EXTENSION, alone or in a bulk decision, instead of failing.",
+   "method": "windowListAndBulk",
+   "title": "the requests window in one list (room changes and swaps), oldest first; a bulk decision decides each one in its own transaction and reports those it could not (a kind that does not exist); a bulk rejection needs a reason; Staff of another Block see nothing.",
    "file": "backend/src/test/java/vn/fpt/campusstay/NextTermRequestIT.java",
    "level": "integration",
    "result": "Passed"
   },
   {
-   "id": "TC-REQ-021",
-   "class": "NextTermRequestIT",
-   "method": "windowListAndBulk",
-   "title": "the requests window in one list (room changes, swaps, extensions), oldest first; a bulk decision decides each one in its own transaction and reports those it could not (a kind that does not exist); a bulk rejection needs a reason; Staff of another Block see nothing.",
-   "file": "backend/src/test/java/vn/fpt/campusstay/NextTermRequestIT.java",
+   "id": "TC-ASG-756",
+   "class": "NoCheckOutIT",
+   "method": "leaverEndedAtTheDeadline",
+   "title": "a leaver who did not check out leaves at 23:59 of the check-out deadline.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/NoCheckOutIT.java",
    "level": "integration",
-   "result": "Passed"
+   "result": "Not run"
+  },
+  {
+   "id": "TC-ASG-757",
+   "class": "NoCheckOutIT",
+   "method": "continuingResidentNotEnded",
+   "title": "a continuing resident (a next-Term Allocation) is not ended by the job.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/NoCheckOutIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-ASG-758",
+   "class": "NoCheckOutIT",
+   "method": "terminationEndedAtMoveOut",
+   "title": "a terminated student who did not check out leaves at 23:59 of the move-out day.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/NoCheckOutIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-ASG-759",
+   "class": "NoCheckOutIT",
+   "method": "deadlineTodayEndsNothing",
+   "title": "a deadline of today has not passed yet.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/NoCheckOutIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-BIL-639",
+   "class": "NoCheckOutIT",
+   "method": "closeSettlesAStayWithoutCheckOut",
+   "title": "the month covering the end of a stay without a check-out is closed: no Utility Invoice for them; their share is kept, settled once and taken from the Utility Deposit (a CHECK_OUT refund of the rest).",
+   "file": "backend/src/test/java/vn/fpt/campusstay/NoCheckOutIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-BIL-640",
+   "class": "NoCheckOutIT",
+   "method": "laterCloseSettlesAStayEndedInAClosedMonth",
+   "title": "a stay ended without a check-out in a month already closed (the job ran after that close; no resident left in it) is settled by the next close, once: the whole Utility Deposit comes back when nothing is owed.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/NoCheckOutIT.java",
+   "level": "integration",
+   "result": "Not run"
   },
   {
    "id": "TC-NTF-001",
@@ -2320,24 +2707,6 @@
    "method": "requiresSignIn",
    "title": "(negative): signed-in users only.",
    "file": "backend/src/test/java/vn/fpt/campusstay/NotificationsIT.java",
-   "level": "integration",
-   "result": "Passed"
-  },
-  {
-   "id": "TC-ASG-043",
-   "class": "OperationalMoveIT",
-   "method": "staffMoveAResident",
-   "title": "Staff move a resident to another Room of their Block for a reason: both meters are read, the old Room's code must change, the next-Term Bed follows, nothing is charged; the student is told; the moves list shows it; validation, other Blocks and students are refused.",
-   "file": "backend/src/test/java/vn/fpt/campusstay/OperationalMoveIT.java",
-   "level": "integration",
-   "result": "Passed"
-  },
-  {
-   "id": "TC-ASG-044",
-   "class": "OperationalMoveIT",
-   "method": "frozenAfterTheFees",
-   "title": "after the next-Term fees are issued, Staff may no longer move a next-Term Bed; a Manager moves an unpaid one and its fee is void and issued again for the new Bed; a paid fee allows only a Bed of the same price.",
-   "file": "backend/src/test/java/vn/fpt/campusstay/OperationalMoveIT.java",
    "level": "integration",
    "result": "Passed"
   },
@@ -2376,6 +2745,15 @@
    "file": "backend/src/test/java/vn/fpt/campusstay/OperationsIT.java",
    "level": "integration",
    "result": "Passed"
+  },
+  {
+   "id": "TC-MNT-502",
+   "class": "OperationsIT",
+   "method": "repairOfStudentDamageIsCharged",
+   "title": "a repair Staff resolve as student damage charges who lived with the item since its last record (Good) a DAMAGE Invoice; resolved as wear, nobody pays.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/OperationsIT.java",
+   "level": "integration",
+   "result": "Not run"
   },
   {
    "id": "TC-OPS-700",
@@ -2421,6 +2799,15 @@
    "file": "backend/src/test/java/vn/fpt/campusstay/OperationsRulesIT.java",
    "level": "integration",
    "result": "Passed"
+  },
+  {
+   "id": "TC-OPS-709",
+   "class": "OperationsRulesIT",
+   "method": "leaverCannotReopen",
+   "title": "a student who left the Room can no longer reopen its request (the Room is someone else's now), but may still confirm the fix.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/OperationsRulesIT.java",
+   "level": "integration",
+   "result": "Not run"
   },
   {
    "id": "TC-OPS-705",
@@ -2522,10 +2909,64 @@
    "result": "Passed"
   },
   {
+   "id": "TC-BIL-623",
+   "class": "PaymentAuditIT",
+   "method": "termFeeClaimWaitingSurvivesM7",
+   "title": "a next-Term fee whose claim waits at its deadline (M7) is not cancelled.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/PaymentAuditIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-BIL-624",
+   "class": "PaymentAuditIT",
+   "method": "waitingDebtClaimDoesNotCostTheBedAtM7",
+   "title": "a Utility debt already claimed as transferred does not block the next-Term fee (user decision 04/12/2026, replaces R3), so a Manager slow to decide never costs the student the next-Term Bed at M7.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/PaymentAuditIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-BIL-625",
+   "class": "PaymentAuditIT",
+   "method": "balanceConfirmedAfterDeadlineIsNotForfeited",
+   "title": "a Manager confirms a Balance just after its deadline, before the forfeit job: the Bed is kept.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/PaymentAuditIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-BIL-626",
+   "class": "PaymentAuditIT",
+   "method": "confirmAndRejectAtOnceDecideOnce",
+   "title": "two Managers confirm and reject the same claim at once: exactly one decision is taken.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/PaymentAuditIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-BIL-627",
+   "class": "PaymentAuditIT",
+   "method": "overpaymentRefundPointsToThePayment",
+   "title": "the refund of an overpayment points to the payment it came from, like a returned transfer.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/PaymentAuditIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-BIL-628",
+   "class": "PaymentAuditIT",
+   "method": "bankSimulatorPaysAtOnce",
+   "title": "with the bank simulator on ({@code payment.bank_simulator}, demo), \"I have transferred\" pays the Invoice at once, as a bank notification would (SePay), audited by \"Bank simulator\"; off, the claim waits.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/PaymentAuditIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
    "id": "TC-BIL-032",
    "class": "PaymentClaimIT",
    "method": "claimStopsTheClockAndBulkConfirmationPays",
-   "title": "the claim waits for a Manager and stops the Deposit window (the Application does not expire); the queue lists it with the count and total; a bulk confirmation pays each Invoice at the time of its claim, one audit entry each, and the Applications are submitted; unknown Invoices and claims without their transfer receipt (R-23) are skipped.",
+   "title": "the claim waits for a Manager and stops the Deposit window (the Application does not expire); the queue lists it with the count and total; a bulk confirmation pays each Invoice at the time of its claim, one audit entry each, and the Applications are submitted; unknown Invoices are skipped; a receipt is optional in bulk (user decision 04/12/2026).",
    "file": "backend/src/test/java/vn/fpt/campusstay/PaymentClaimIT.java",
    "level": "integration",
    "result": "Passed"
@@ -2768,7 +3209,7 @@
    "id": "TC-ASG-038",
    "class": "RenewalIT",
    "method": "windowOpens",
-   "title": "M2 opens the requests window once: a resident with Terms left keeps the Bed as continuing, one in the Stay's last Term as awaiting extension; a student not living in the Room yet and a terminated resident get none. My Room shows the next Term with its price, the students are told, Staff and Managers read the overview, and the new students' assignment of the next Term waits for the request deadline.",
+   "title": "M2 opens the requests window once: every resident keeps the Bed as continuing (there is no stay length any more); a student not living in the Room yet and a terminated resident get none. My Room shows the next Term with its price, the students are told, Staff and Managers read the overview, and the new students' assignment of the next Term waits for the request deadline.",
    "file": "backend/src/test/java/vn/fpt/campusstay/RenewalIT.java",
    "level": "integration",
    "result": "Passed"
@@ -2776,17 +3217,17 @@
   {
    "id": "TC-ASG-039",
    "class": "RenewalIT",
-   "method": "notExtendedAtTheDeadline",
-   "title": "M3 closes filing: a Bed still awaiting extension is released (the student is told in-app and by email, with the day to check out), a continuing one stays; the overview counts the ending.",
+   "method": "filingClosesAndNothingIsReleased",
+   "title": "M3 closes filing once and releases nothing (spec 2026-12-05 §3.1): every next-Term Bed stays, nobody is told their Bed is released, and the overview shows filing closed with no ending.",
    "file": "backend/src/test/java/vn/fpt/campusstay/RenewalIT.java",
    "level": "integration",
-   "result": "Passed"
+   "result": "Not run"
   },
   {
    "id": "TC-ASG-040",
    "class": "RenewalIT",
    "method": "nextTermFees",
-   "title": "Issue next-Term fees: the preview names what blocks them (filing still open, no reconciliation); once filing closed and the enrolled list is reconciled a Manager issues one fee per continuing resident = 100 % of the next Term's price of the Bed (no Deposit); issuing again charges nobody twice; leavers receive the end-of-stay notice; Staff may not issue; the fee cannot be claimed while Utility is overdue; paid, the Stay counts the next Term.",
+   "title": "Issue next-Term fees: the preview names what blocks them (filing still open, no reconciliation); once filing closed and the enrolled list is reconciled a Manager issues one fee per continuing resident = 100 % of the next Term's price of the Bed (no Deposit); issuing again charges nobody twice; Staff may not issue; the fee cannot be claimed while Utility is overdue; paid, the Stay counts the next Term.",
    "file": "backend/src/test/java/vn/fpt/campusstay/RenewalIT.java",
    "level": "integration",
    "result": "Passed"
@@ -2801,10 +3242,19 @@
    "result": "Passed"
   },
   {
+   "id": "TC-ASG-749",
+   "class": "RenewalIT",
+   "method": "swapPartnerUnpaidAtM7",
+   "title": "an approved swap where one student does not pay: at M7 the unpaid student's next-Term Bed is released and they leave at the end of the Term, while the other keeps the Bed they swapped for and moves to it at the turnover (spec 2026-12-05 §3.3).",
+   "file": "backend/src/test/java/vn/fpt/campusstay/RenewalIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
    "id": "TC-ASG-042",
    "class": "RenewalIT",
    "method": "turnover",
-   "title": "the turnover: from the next Term's check-in start a paid continuing resident receives the Room's code and lives in the next Term (the current Term's Allocation ends); a mover's old Room needs a new code; the turnover list shows leavers, movers and the Rooms whose residents change, and Staff record their meter readings.",
+   "title": "the turnover: from the next Term's check-in start a paid continuing resident receives the Room's code and lives in the next Term (the current Term's Allocation ends); a mover keeps the old Room until their check-out; the turnover list shows leavers, movers and the Rooms whose residents change, and Staff record their meter readings.",
    "file": "backend/src/test/java/vn/fpt/campusstay/RenewalIT.java",
    "level": "integration",
    "result": "Passed"
@@ -2990,10 +3440,19 @@
    "result": "Passed"
   },
   {
+   "id": "TC-REQ-529",
+   "class": "RoomChangeIT",
+   "method": "twoApprovalsIntoOneBedAtOnce",
+   "title": "(race): two Staff approve two room changes into the same free Bed at the same moment: one gets it, the other is told the Bed was taken, and the Bed holds one next-Term Allocation.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/RoomChangeIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
    "id": "TC-REQ-001",
    "class": "RoomChangeIT",
    "method": "studentAsks",
-   "title": "the options show the next-Term Bed and the next Term's prices; a request for another Room Type, one open request per window; validation; a student without a Bed kept for the next Term, or in the last Term of the Stay, cannot ask yet.",
+   "title": "the options show the next-Term Bed and the next Term's prices; a request for another Room Type, one request per Term; validation; a student without a Bed kept for the next Term cannot ask.",
    "file": "backend/src/test/java/vn/fpt/campusstay/RoomChangeIT.java",
    "level": "integration",
    "result": "Passed"
@@ -3015,6 +3474,42 @@
    "file": "backend/src/test/java/vn/fpt/campusstay/RoomChangeIT.java",
    "level": "integration",
    "result": "Passed"
+  },
+  {
+   "id": "TC-REQ-525",
+   "class": "RoomChangeIT",
+   "method": "editBeforeM3",
+   "title": "before M3 the student changes their Submitted request (kind, Room Type, reason, details); its SLA stays; another student cannot; after M3 it can no longer be changed.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/RoomChangeIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-REQ-526",
+   "class": "RoomChangeIT",
+   "method": "cancelBlocksANewOne",
+   "title": "the student cancels before M3; it still counts as their one room change, so a new one is refused.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/RoomChangeIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-REQ-527",
+   "class": "RoomChangeIT",
+   "method": "decidedFromM3WithTheSlaFromM3",
+   "title": "nothing is decided before M3 (DECISIONS_NOT_OPEN, approval or rejection); the SLA starts at M3: due M3 + the Block's timer, at the latest M4.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/RoomChangeIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-REQ-528",
+   "class": "RoomChangeIT",
+   "method": "debtAlwaysBlocksChangesAndSwaps",
+   "title": "debt always blocks (spec 2026-12-06 R10): with Admin's old switch off, a student with an overdue Invoice can neither ask for a room change nor invite a swap.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/RoomChangeIT.java",
+   "level": "integration",
+   "result": "Not run"
   },
   {
    "id": "TC-INV-008",
@@ -3089,22 +3584,85 @@
    "result": "Passed"
   },
   {
-   "id": "TC-CFG-503",
-   "class": "Round2IT",
-   "method": "offersFollowTheMaxOptionsParameter",
-   "title": "a Round-2 offer holds at most {@code round2.max_options} Beds, not a fixed 3 (BE-ASG-17).",
-   "file": "backend/src/test/java/vn/fpt/campusstay/Round2IT.java",
-   "level": "integration",
-   "result": "Passed"
-  },
-  {
    "id": "TC-APP-024",
    "class": "Round2IT",
-   "method": "managerRunsRound2",
-   "title": "a Manager runs Round 2 (M8): the Waitlisted students without an open offer get held options on the Term's free Beds, by the rules of the offers made when a Block is approved; students may not run it. The Manager's list shows who is waiting without an offer, then who got one with its options (A-58).",
+   "method": "managerListsRound2Offers",
+   "title": "the Manager's list of Round-2 offers (A-58) shows who waits without an offer, then who got one with its options; students may not read it.",
    "file": "backend/src/test/java/vn/fpt/campusstay/Round2IT.java",
    "level": "integration",
-   "result": "Passed"
+   "result": "Not run"
+  },
+  {
+   "id": "TC-ASG-736",
+   "class": "RoundPublicationIT",
+   "method": "publishWaitsForEveryBlock",
+   "title": "a round is published once every Block of its run is committed.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/RoundPublicationIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-ASG-737",
+   "class": "RoundPublicationIT",
+   "method": "publishingRoundOneShowsRoomsAndTellsTheRest",
+   "title": "publishing Round 1 shows the placed students their Rooms and tells the one left out.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/RoundPublicationIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-APP-030",
+   "class": "RoundPublicationIT",
+   "method": "notPlacedStudentSeesTheChoiceDeadline",
+   "title": "a Not-placed student sees the status and why on their Application.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/RoundPublicationIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-ASG-738",
+   "class": "RoundPublicationIT",
+   "method": "latePublicationIsAudited",
+   "title": "publishing after the round's deadline still works and is audited as late.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/RoundPublicationIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-ASG-739",
+   "class": "RoundPublicationIT",
+   "method": "balanceGetsTheMinimumTimeToPay",
+   "title": "a Balance due too soon after publication gets the minimum time to pay (72 hours).",
+   "file": "backend/src/test/java/vn/fpt/campusstay/RoundPublicationIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-ASG-740",
+   "class": "RoundPublicationIT",
+   "method": "roundTwoCancelsAndRefundsWhoIsLeft",
+   "title": "Round 2 cancels whoever is left and refunds the whole Deposit; it is published once.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/RoundPublicationIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-ASG-741",
+   "class": "RoundPublicationIT",
+   "method": "roundIsPublishedOnce",
+   "title": "a round is published once; Balances are issued once.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/RoundPublicationIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-ASG-742",
+   "class": "RoundPublicationIT",
+   "method": "cancelledBeforePublicationLosesTheHeldBed",
+   "title": "a student who cancels between the commit and the publication loses the held Bed.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/RoundPublicationIT.java",
+   "level": "integration",
+   "result": "Not run"
   },
   {
    "id": "TC-REQ-013",
@@ -3141,6 +3699,141 @@
    "file": "backend/src/test/java/vn/fpt/campusstay/RoutingIT.java",
    "level": "integration",
    "result": "Passed"
+  },
+  {
+   "id": "TC-ASG-750",
+   "class": "SelfCheckOutIT",
+   "method": "submitChecksOutAndSettles",
+   "title": "submitting the declaration with the readings checks the student out and settles at once.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/SelfCheckOutIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-ASG-793",
+   "class": "SelfCheckOutIT",
+   "method": "deskShowsTheReadingsBeforeTheCheckOut",
+   "title": "after the student checked out alone, Staff's page compares their reading with the reading before it (not with the check-out's own meter cut) and shows the reading the final share starts from.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/SelfCheckOutIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-ASG-794",
+   "class": "SelfCheckOutIT",
+   "method": "checkedOutStudentKeepsTheTermTheyLeft",
+   "title": "once checked out, the student's room screens keep the Term they left while it runs (the stay end and the check-out shown), not the Term open for registration.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/SelfCheckOutIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-APP-051",
+   "class": "SelfCheckOutIT",
+   "method": "homeSaysTheStudentCheckedOut",
+   "title": "Home says a checked-out student checked out of the Bed they left (not \"under review\" with no Room), and stays on that Term so what they still owe for it shows.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/SelfCheckOutIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-ASG-795",
+   "class": "SelfCheckOutIT",
+   "method": "myRoomSaysTheStudentCheckedOut",
+   "title": "My Room says a checked-out student left the Bed (not \"no Room assigned yet\").",
+   "file": "backend/src/test/java/vn/fpt/campusstay/SelfCheckOutIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-ASG-751",
+   "class": "SelfCheckOutIT",
+   "method": "secondSubmitIsRefused",
+   "title": "a second submit (a double tap) settles nothing more.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/SelfCheckOutIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-ASG-752",
+   "class": "SelfCheckOutIT",
+   "method": "nextTermBedHolderCannotSelfCheckOut",
+   "title": "a student holding a Bed of the next Term moves or stays: they cannot check out alone.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/SelfCheckOutIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-ASG-753",
+   "class": "SelfCheckOutIT",
+   "method": "notBeforeTheWindow",
+   "title": "check-out opens when the next Term's fees are due; a termination may check out before.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/SelfCheckOutIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-ASG-754",
+   "class": "SelfCheckOutIT",
+   "method": "readingBelowLastClosedIsRefused",
+   "title": "a reading lower than the last closed monthly reading is refused.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/SelfCheckOutIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-ASG-755",
+   "class": "SelfCheckOutIT",
+   "method": "conditionsComeFromTheStudentsReport",
+   "title": "the student's own item report sets the damage of the check-out.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/SelfCheckOutIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-BIL-637",
+   "class": "SelfCheckOutIT",
+   "method": "checkOutRefundWaitsForTheCheckInEnd",
+   "title": "a check-out refund is paid from the end of the next Term's check-in, not before.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/SelfCheckOutIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-BIL-638",
+   "class": "SelfCheckOutIT",
+   "method": "otherRefundsAreNotHeld",
+   "title": "refunds of other sources are not held.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/SelfCheckOutIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-ASG-760",
+   "class": "SelfCheckOutIT",
+   "method": "appliedNextTermBedHolderCannotSelfCheckOut",
+   "title": "a resident who also won a next-Term Bed by applying (no renewal) cannot check out alone either.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/SelfCheckOutIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-ASG-761",
+   "class": "SelfCheckOutIT",
+   "method": "noNextTermNoWindow",
+   "title": "with no next-Term fee deadline there is no check-out window yet.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/SelfCheckOutIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-ASG-762",
+   "class": "SelfCheckOutIT",
+   "method": "staffRecordIsKept",
+   "title": "furniture Staff recorded before the student submits is kept, not replaced by their report.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/SelfCheckOutIT.java",
+   "level": "integration",
+   "result": "Not run"
   },
   {
    "id": "TC-AUTH-071",
@@ -3451,11 +4144,11 @@
   {
    "id": "TC-REQ-011",
    "class": "SwapIT",
-   "method": "swapBoard",
-   "title": "the swap board of the window: an anonymous post of a next-Term Bed with its next-Term price, a matching request, the swap without any charge or credit; a Bed the post does not want is refused.",
+   "method": "noSwapBoard",
+   "title": "the swap board is gone (spec 2026-12-05 R4): its endpoints no longer exist.",
    "file": "backend/src/test/java/vn/fpt/campusstay/SwapIT.java",
    "level": "integration",
-   "result": "Passed"
+   "result": "Not run"
   },
   {
    "id": "TC-REQ-012",
@@ -3465,6 +4158,51 @@
    "file": "backend/src/test/java/vn/fpt/campusstay/SwapIT.java",
    "level": "integration",
    "result": "Passed"
+  },
+  {
+   "id": "TC-REQ-520",
+   "class": "SwapIT",
+   "method": "oneInvitationPerTerm",
+   "title": "each student sends one swap invitation per Term, whatever becomes of it: after a declined one a new invitation is refused (spec 2026-12-05 §3.3).",
+   "file": "backend/src/test/java/vn/fpt/campusstay/SwapIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-REQ-521",
+   "class": "SwapIT",
+   "method": "senderCancelsUntilM3",
+   "title": "the sender cancels an invitation before and after it was accepted, until M3; a cancelled invitation counts as their one of the Term; the invitee cannot cancel it; after M3 nobody can.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/SwapIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-REQ-522",
+   "class": "SwapIT",
+   "method": "acceptingOneClosesTheOthers",
+   "title": "a student invited several times accepts one (spec §9 E): the other invitations to them close and the invitation they sent is cancelled; a second acceptance is refused.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/SwapIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-REQ-523",
+   "class": "SwapIT",
+   "method": "expiresAtM3AndDecidedFromM3",
+   "title": "an invitation stays open until M3 and expires then; a swap is decided only from M3 (DECISIONS_NOT_OPEN before), approval or rejection alike.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/SwapIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-REQ-524",
+   "class": "SwapIT",
+   "method": "roomChangeOrSwapNeverBoth",
+   "title": "one kind at a time (spec §9 D): with a room change filed a student cannot send or accept a swap, and with a swap sent they cannot file a room change; receiving stays open.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/SwapIT.java",
+   "level": "integration",
+   "result": "Not run"
   },
   {
    "id": "TC-RPT-012",
@@ -3488,7 +4226,7 @@
    "id": "TC-CFG-017",
    "class": "TermRequestIT",
    "method": "refusesInvalidAndDuplicateRequests",
-   "title": "(negative): missing fields and an unknown Block are named per field; a second open request for the same Term is refused; Staff and students cannot file or read requests.",
+   "title": "(negative): missing fields and an unknown Room Type are named per field; a second open request for the same Term is refused; Staff and students cannot file or read requests.",
    "file": "backend/src/test/java/vn/fpt/campusstay/TermRequestIT.java",
    "level": "integration",
    "result": "Passed"
@@ -3506,7 +4244,7 @@
    "id": "TC-CFG-019",
    "class": "TermWizardIT",
    "method": "buildsTheTermFromARequest",
-   "title": "the Admin builds the Draft from a Manager's request: it holds the request's dates, Blocks, Rooms and prices, the request is In progress (the Manager is told) and building again opens the same Draft; a price that differs from the request needs a reason, which the request then shows next to the difference.",
+   "title": "the Admin builds the Draft from a Manager's request: it holds the request's dates, places and prices, the request is In progress (the Manager is told) and building again opens the same Draft; a price that differs from the request needs a reason, which the request then shows next to the difference.",
    "file": "backend/src/test/java/vn/fpt/campusstay/TermWizardIT.java",
    "level": "integration",
    "result": "Passed"
@@ -3515,7 +4253,7 @@
    "id": "TC-CFG-030",
    "class": "TermWizardIT",
    "method": "buildsTheOfferAndMoneyTheManagerProposed",
-   "title": "the Manager proposes prices as a base price per Room Type and a surcharge per Room Class (BR-10: the request computes each line, rounded up), offers one Room Type and one Room Class, and proposes the Deposit, Utility Deposit, the share for new students and the house rules (review R-02, R-03), starting from the defaults ({@code /term-requests/defaults}). The Draft built from it holds them all; the Admin's different Deposit needs a reason and is listed for the Manager; a surcharge above 500% is refused.",
+   "title": "the Manager proposes prices as a base price per Room Type and a surcharge per Room Class (BR-10: the request computes each line, rounded up) and proposes the Deposit, Utility Deposit, the share for new students and the house rules (review R-02, R-03), starting from the defaults ({@code /term-requests/defaults}). The Draft built from it holds them all and still offers every active Room Type and Room Class (spec 2026-12-05 R5: a Term uses every Room); the Admin's different Deposit needs a reason and is listed for the Manager; a surcharge above 500% and a share for new students above 100% are refused.",
    "file": "backend/src/test/java/vn/fpt/campusstay/TermWizardIT.java",
    "level": "integration",
    "result": "Passed"
@@ -3548,6 +4286,24 @@
    "result": "Passed"
   },
   {
+   "id": "TC-CFG-651",
+   "class": "TermWizardIT",
+   "method": "round2MilestonesSaveAndShow",
+   "title": "the Round-2 milestones are saved, shown by {@code GET /terms} (not yet published rounds are null), and once Round 2 has opened its registration close can only be extended (two-round assignment).",
+   "file": "backend/src/test/java/vn/fpt/campusstay/TermWizardIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-CFG-652",
+   "class": "TermWizardIT",
+   "method": "publishesAtOnce",
+   "title": "(race): two Drafts whose stays overlap are published at the same moment, and one Draft is published twice at once: one publish wins each time, the other is refused, and no two published Terms overlap.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/TermWizardIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
    "id": "TC-CFG-034",
    "class": "TermWizardIT",
    "method": "publishRules",
@@ -3573,6 +4329,276 @@
    "file": "backend/src/test/java/vn/fpt/campusstay/TerminationIT.java",
    "level": "integration",
    "result": "Passed"
+  },
+  {
+   "id": "TC-ASG-730",
+   "class": "TwoRoundRunIT",
+   "method": "roundOneRunWaitsForRegistrationToClose",
+   "title": "Round 1 runs once its registration closed; a dry run may preview before.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/TwoRoundRunIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-ASG-746",
+   "class": "TwoRoundRunIT",
+   "method": "roundRunWaitsForEveryApplicationToBeSettled",
+   "title": "a round runs only once every Application of the round is settled (Deposit, roommate, decision).",
+   "file": "backend/src/test/java/vn/fpt/campusstay/TwoRoundRunIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-ASG-731",
+   "class": "TwoRoundRunIT",
+   "method": "roundTwoRunWaitsForRoundOnePublication",
+   "title": "Round 2 waits for Round 1 to be published; a Term without Round-2 milestones has none.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/TwoRoundRunIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-ASG-732",
+   "class": "TwoRoundRunIT",
+   "method": "commitHoldsTheBedsUntilPublication",
+   "title": "a commit holds the Beds; the students see nothing and pay nothing until publication.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/TwoRoundRunIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-ASG-733",
+   "class": "TwoRoundRunIT",
+   "method": "heldAllocationsStayOutOfEveryList",
+   "title": "a held Allocation is in no list, yet its Bed is promised to nobody else.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/TwoRoundRunIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-ASG-734",
+   "class": "TwoRoundRunIT",
+   "method": "roundOneLeavesALoneStudentOut",
+   "title": "a student alone of a kind is left out in Round 1, and the Block commits without resolving it.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/TwoRoundRunIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-ASG-735",
+   "class": "TwoRoundRunIT",
+   "method": "roundOneNeedsRoundTwoMilestones",
+   "title": "Round 1 needs the Round-2 milestones: Not-placed students are told when Round 2 closes.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/TwoRoundRunIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-APP-031",
+   "class": "TwoRoundStudentIT",
+   "method": "newStudentAppliesInRound2",
+   "title": "a new student applies during Round-2 registration; the Application belongs to Round 2.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/TwoRoundStudentIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-APP-032",
+   "class": "TwoRoundStudentIT",
+   "method": "noApplicationBetweenTheRounds",
+   "title": "between Round-1 close and the Round-1 results deadline nobody applies.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/TwoRoundStudentIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-APP-033",
+   "class": "TwoRoundStudentIT",
+   "method": "notPlacedStudentCannotApplyAgain",
+   "title": "a Not-placed student already has a live Application and cannot apply again in Round 2.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/TwoRoundStudentIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-APP-034",
+   "class": "TwoRoundStudentIT",
+   "method": "notEnrolledRejectsNotPlaced",
+   "title": "a Not-placed student found not enrolled is rejected.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/TwoRoundStudentIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-APP-035",
+   "class": "TwoRoundStudentIT",
+   "method": "notPlacedMovesToRound2",
+   "title": "a Not-placed student moves to Round 2; the paid Deposit carries over.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/TwoRoundStudentIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-APP-036",
+   "class": "TwoRoundStudentIT",
+   "method": "round2ChoiceChangesThePrice",
+   "title": "another Room Class in the Round-2 form changes the price, not the Deposit.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/TwoRoundStudentIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-APP-037",
+   "class": "TwoRoundStudentIT",
+   "method": "notPlacedTakesTheRefund",
+   "title": "a Not-placed student takes the whole Deposit back, once.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/TwoRoundStudentIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-APP-038",
+   "class": "TwoRoundStudentIT",
+   "method": "choiceClosedAfterRound2Registration",
+   "title": "once Round-2 registration closed, neither choice is taken.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/TwoRoundStudentIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-APP-039",
+   "class": "TwoRoundStudentIT",
+   "method": "movingBreaksThePair",
+   "title": "one member of an invited pair moves to Round 2: the pair is broken for both.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/TwoRoundStudentIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-APP-040",
+   "class": "TwoRoundStudentIT",
+   "method": "otherStudentsApplicationIs404",
+   "title": "another student's Application is not found.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/TwoRoundStudentIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-APP-041",
+   "class": "TwoRoundStudentIT",
+   "method": "detailShowsTheChoice",
+   "title": "the student's Application shows the choice, its deadline and the Deposit that comes back.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/TwoRoundStudentIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-APP-042",
+   "class": "TwoRoundStudentIT",
+   "method": "notPlacedCancelledWhenRound2Closes",
+   "title": "Round-2 registration closes without the student's choice: cancelled, Deposit refunded once.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/TwoRoundStudentIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-APP-043",
+   "class": "TwoRoundStudentIT",
+   "method": "notPlacedRemindedTwice",
+   "title": "a Not-placed student is reminded 3 days and 1 day before Round-2 registration closes, once each.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/TwoRoundStudentIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-ASG-743",
+   "class": "TwoRoundStudentIT",
+   "method": "managersWarnedBeforePublicationDeadline",
+   "title": "Managers are warned once when a round's results deadline is near and it is not published.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/TwoRoundStudentIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-ASG-744",
+   "class": "TwoRoundStudentIT",
+   "method": "noWarningOncePublished",
+   "title": "a published round warns nobody.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/TwoRoundStudentIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-ASG-745",
+   "class": "TwoRoundStudentIT",
+   "method": "dashboardShowsRoundResultsDue",
+   "title": "the Manager dashboard lists an unpublished round close to its deadline.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/TwoRoundStudentIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-APP-044",
+   "class": "TwoRoundStudentIT",
+   "method": "round2TimelineShowsRound2Results",
+   "title": "a Round-2 Application's timeline points at the Round-2 results, not Round 1's.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/TwoRoundStudentIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-APP-045",
+   "class": "TwoRoundStudentIT",
+   "method": "round2DetailShowsRound2ResultsDate",
+   "title": "a Round-2 Application's results date is Round 2's, not Round 1's (the \"Approved\" notice).",
+   "file": "backend/src/test/java/vn/fpt/campusstay/TwoRoundStudentIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-APP-046",
+   "class": "TwoRoundStudentIT",
+   "method": "depositDueByRegistrationClose",
+   "title": "a Deposit is due by the registration close of its round at the latest (Round 1 and Round 2).",
+   "file": "backend/src/test/java/vn/fpt/campusstay/TwoRoundStudentIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-APP-047",
+   "class": "TwoRoundStudentIT",
+   "method": "invitationEndsByRegistrationClose",
+   "title": "a roommate invitation expires by registration close at the latest.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/TwoRoundStudentIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-APP-048",
+   "class": "TwoRoundStudentIT",
+   "method": "cancelOnlyWhileRoundOneIsOpenAndKeepsTheDeposit",
+   "title": "a Round-1 student cancels only while Round-1 registration is open, and the paid Deposit is kept.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/TwoRoundStudentIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-APP-049",
+   "class": "TwoRoundStudentIT",
+   "method": "round2CancelFollowsRound2Registration",
+   "title": "a Round-2 Application (moved from Round 1) cancels while Round-2 registration is open, keeping nothing.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/TwoRoundStudentIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-RPT-022",
+   "class": "TwoRoundStudentIT",
+   "method": "occupancyCountsNotPlaced",
+   "title": "the occupancy report counts Not-placed students with the waitlisted, and says what they do next.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/TwoRoundStudentIT.java",
+   "level": "integration",
+   "result": "Not run"
   },
   {
    "id": "TC-BIL-037",
@@ -3750,15 +4776,6 @@
    "class": "Wave3RequestsIT",
    "method": "roomChangeRefusesABedInTheSameRoom",
    "title": "(BE-OPS-12): a room change cannot be approved onto a Bed of the student's own Room.",
-   "file": "backend/src/test/java/vn/fpt/campusstay/Wave3RequestsIT.java",
-   "level": "integration",
-   "result": "Passed"
-  },
-  {
-   "id": "TC-REQ-402",
-   "class": "Wave3RequestsIT",
-   "method": "extensionApprovalRechecksTheMaximum",
-   "title": "(BE-OPS-17): approving an extension checks the maximum stay length again.",
    "file": "backend/src/test/java/vn/fpt/campusstay/Wave3RequestsIT.java",
    "level": "integration",
    "result": "Passed"
@@ -3944,13 +4961,13 @@
    "result": "Passed"
   },
   {
-   "id": "TC-ASG-063",
-   "class": "AssignmentRegressionIT",
-   "method": "beAsg01_round2OffersExcludeBedsProposedInUncommittedBlocks",
-   "title": "(Wave 1 regression): BE-ASG-01: committing Block A must not offer Round-2 options on Beds proposed in Block C of the same live run.",
-   "file": "backend/src/test/java/vn/fpt/campusstay/regression/AssignmentRegressionIT.java",
-   "level": "integration",
-   "result": "Passed"
+   "id": "TC-NTF-502",
+   "class": "PushSenderConfigTest",
+   "method": "signsWithRealTimeAfterDemoJump",
+   "title": "Google refuses a token request signed in the future, so a demo clock jump must not date it.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/config/PushSenderConfigTest.java",
+   "level": "unit",
+   "result": "Not run"
   },
   {
    "id": "TC-ASG-064",
@@ -3966,15 +4983,6 @@
    "class": "AssignmentRegressionIT",
    "method": "beAsg04_takenProposedBedBecomesAConflict",
    "title": "(Wave 1 regression): BE-ASG-04: when a proposed Bed was taken meanwhile, committing the Block does not fail as a whole with BED_TAKEN and nothing to resolve: the item becomes a conflict.",
-   "file": "backend/src/test/java/vn/fpt/campusstay/regression/AssignmentRegressionIT.java",
-   "level": "integration",
-   "result": "Passed"
-  },
-  {
-   "id": "TC-ASG-066",
-   "class": "AssignmentRegressionIT",
-   "method": "beAsg05_moveRefusedWhileTerminationOverdue",
-   "title": "(Wave 1 regression): BE-ASG-05: a resident with an overdue termination cannot be moved (which would hand them a new Room).",
    "file": "backend/src/test/java/vn/fpt/campusstay/regression/AssignmentRegressionIT.java",
    "level": "integration",
    "result": "Passed"
@@ -4450,11 +5458,11 @@
   {
    "id": "TC-ASG-074",
    "class": "RequestsRegressionIT",
-   "method": "allocationStayShowsMaxTerms",
-   "title": "My Room shows the longest stay allowed, so the extension options come from the server (WEB-STU-06).",
+   "method": "allocationStayHasNoLength",
+   "title": "My Room no longer shows a stay length (spec 2026-12-05 R3).",
    "file": "backend/src/test/java/vn/fpt/campusstay/regression/RequestsRegressionIT.java",
    "level": "integration",
-   "result": "Passed"
+   "result": "Not run"
   },
   {
    "id": "TC-ASG-072",
@@ -4540,17 +5548,17 @@
   {
    "id": "TC-ASG-402",
    "class": "Wave3AssignmentRegressionIT",
-   "method": "blocklessItemIsWaitlisted",
-   "title": "(BE-ASG-20): a student listed without a Block is waitlisted when the run's last Block is committed.",
+   "method": "blocklessItemIsNotPlaced",
+   "title": "(BE-ASG-20): a student listed without a Block is Not placed when Round 1 is published.",
    "file": "backend/src/test/java/vn/fpt/campusstay/regression/Wave3AssignmentRegressionIT.java",
    "level": "integration",
-   "result": "Passed"
+   "result": "Not run"
   },
   {
    "id": "TC-ASG-403",
    "class": "Wave3AssignmentRegressionIT",
    "method": "deskLateCheckInIsLimited",
-   "title": "(BE-ASG-13): the desk cannot record a late arrival past the last day the online request allows.",
+   "title": "(BE-ASG-13): the desk cannot record a late arrival past the last day the online request allows (the day is the rule's since R9; once that day passed: 409).",
    "file": "backend/src/test/java/vn/fpt/campusstay/regression/Wave3AssignmentRegressionIT.java",
    "level": "integration",
    "result": "Passed"
@@ -4754,6 +5762,15 @@
    "result": "Passed"
   },
   {
+   "id": "TC-CFG-647",
+   "class": "Wave3OpsIT",
+   "method": "healthDoesNotCallTheMailServer",
+   "title": "the public health answer does not sign in to the mail server: each call cost seconds and a Gmail login.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/regression/Wave3OpsIT.java",
+   "level": "integration",
+   "result": "Not run"
+  },
+  {
    "id": "TC-CFG-302",
    "class": "Wave3OpsIT",
    "method": "healthIsAdminOnly",
@@ -4874,7 +5891,7 @@
    "id": "TC-ASG-001",
    "class": "AssignmentEngineTest",
    "method": "pairFirstIntoEmptyTwoBedRoom",
-   "title": "an invited pair shares an empty 2-bed Room; the next student gets NO_BED when none is left.",
+   "title": "(Round 1 since 05/12/2026): an invited pair shares an empty 2-bed Room; a single student alone cannot fill a Room and no empty Room is left: left out with NO_ROOM.",
    "file": "backend/src/test/java/vn/fpt/campusstay/service/assignment/AssignmentEngineTest.java",
    "level": "unit",
    "result": "Passed"
@@ -4901,16 +5918,7 @@
    "id": "TC-ASG-004",
    "class": "AssignmentEngineTest",
    "method": "bestFitRoom",
-   "title": "a single student joins the Room whose occupant shares the most attributes.",
-   "file": "backend/src/test/java/vn/fpt/campusstay/service/assignment/AssignmentEngineTest.java",
-   "level": "unit",
-   "result": "Passed"
-  },
-  {
-   "id": "TC-ASG-005",
-   "class": "AssignmentEngineTest",
-   "method": "priorityOrderAndDeterminism",
-   "title": "the priority group goes first; the same input gives the same proposal.",
+   "title": "(Round 2): among Rooms someone holds, a student joins the one whose occupant fits best.",
    "file": "backend/src/test/java/vn/fpt/campusstay/service/assignment/AssignmentEngineTest.java",
    "level": "unit",
    "result": "Passed"
@@ -4919,25 +5927,133 @@
    "id": "TC-ASG-400",
    "class": "AssignmentEngineTest",
    "method": "startedRoomsFillBeforeEmptyOnes",
-   "title": "(BE-ASG-25): a student who fits the occupant of a started Room fairly (0.3, not low) joins it rather than opening an empty Room; one who fits below LOW_FIT still gets the empty Room.",
+   "title": "(Round 2): a free Bed in a held Room is used before an empty Room, even with a low fit.",
    "file": "backend/src/test/java/vn/fpt/campusstay/service/assignment/AssignmentEngineTest.java",
    "level": "unit",
    "result": "Passed"
+  },
+  {
+   "id": "TC-ASG-725",
+   "class": "AssignmentEngineTest",
+   "method": "round2FillsHeldRoomsBeforeEmptyOnes",
+   "title": "a 4-bed Room with three occupants is filled before an empty 4-bed Room is opened.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/service/assignment/AssignmentEngineTest.java",
+   "level": "unit",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-ASG-726",
+   "class": "AssignmentEngineTest",
+   "method": "round2OpensAnEmptyRoomPartly",
+   "title": "Round 2 may open an empty Room for one student (partly filled).",
+   "file": "backend/src/test/java/vn/fpt/campusstay/service/assignment/AssignmentEngineTest.java",
+   "level": "unit",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-ASG-727",
+   "class": "AssignmentEngineTest",
+   "method": "round2PlacesMoversBeforeNewStudents",
+   "title": "students moved from Round 1 go before new Round-2 students, whatever their rank and Deposit time.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/service/assignment/AssignmentEngineTest.java",
+   "level": "unit",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-ASG-728",
+   "class": "AssignmentEngineTest",
+   "method": "round2KeepsOpenedRoomsTogether",
+   "title": "two students and two empty 4-bed Rooms: the Room opened first is filled first (lowest code).",
+   "file": "backend/src/test/java/vn/fpt/campusstay/service/assignment/AssignmentEngineTest.java",
+   "level": "unit",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-ASG-729",
+   "class": "AssignmentEngineTest",
+   "method": "round2PairNeedsAnEmptyTwoBedRoom",
+   "title": "a pair needs a whole empty 2-bed Room, also in Round 2.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/service/assignment/AssignmentEngineTest.java",
+   "level": "unit",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-ASG-005",
+   "class": "AssignmentEngineTest",
+   "method": "determinism",
+   "title": "the same input gives the same proposal.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/service/assignment/AssignmentEngineTest.java",
+   "level": "unit",
+   "result": "Not run"
   },
   {
    "id": "TC-ASG-006",
    "class": "AssignmentEngineTest",
    "method": "lowFitIsInformation",
-   "title": "a placement with few shared attributes is kept and marked LOW_FIT (information only).",
+   "title": "a full group with few shared attributes is kept and marked LOW_FIT (information only).",
    "file": "backend/src/test/java/vn/fpt/campusstay/service/assignment/AssignmentEngineTest.java",
    "level": "unit",
    "result": "Passed"
   },
   {
+   "id": "TC-ASG-719",
+   "class": "AssignmentEngineTest",
+   "method": "round1PlacesOnlyFullGroups",
+   "title": "five students for 2-bed Rooms: two full Rooms, the last-ranked one is left out (NO_GROUP).",
+   "file": "backend/src/test/java/vn/fpt/campusstay/service/assignment/AssignmentEngineTest.java",
+   "level": "unit",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-ASG-720",
+   "class": "AssignmentEngineTest",
+   "method": "round1SkipsRoomsSomeoneHolds",
+   "title": "Round 1 never uses a Room someone holds for the Term.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/service/assignment/AssignmentEngineTest.java",
+   "level": "unit",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-ASG-721",
+   "class": "AssignmentEngineTest",
+   "method": "round1LeavesTheLastRankedWhenRoomsRunOut",
+   "title": "six students, two empty 2-bed Rooms: the first four by rank get in, the last two NO_ROOM.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/service/assignment/AssignmentEngineTest.java",
+   "level": "unit",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-ASG-722",
+   "class": "AssignmentEngineTest",
+   "method": "round1RanksAPairByItsLaterMember",
+   "title": "a pair ranks by its later-ranked member, so two better-ranked singles take the only Room.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/service/assignment/AssignmentEngineTest.java",
+   "level": "unit",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-ASG-723",
+   "class": "AssignmentEngineTest",
+   "method": "round1SplitsByFitNotByRank",
+   "title": "the chosen students are split into Rooms by fit, not by rank.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/service/assignment/AssignmentEngineTest.java",
+   "level": "unit",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-ASG-724",
+   "class": "AssignmentEngineTest",
+   "method": "round1PriorityDecidesWhoGetsIn",
+   "title": "who gets in is decided by rank; a better fit with the first student does not jump the queue.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/service/assignment/AssignmentEngineTest.java",
+   "level": "unit",
+   "result": "Not run"
+  },
+  {
    "id": "TC-ASG-600",
    "class": "AssignmentEngineTest",
    "method": "femaleApplicantNeverGetsAMaleBlockBed",
-   "title": "a female applicant next to free male-Block Beds only is never placed there: NO_BED.",
+   "title": "a female applicant next to free male-Block Beds only is never placed there (Round 1: NO_ROOM).",
    "file": "backend/src/test/java/vn/fpt/campusstay/service/assignment/AssignmentEngineTest.java",
    "level": "unit",
    "result": "Passed"
@@ -4946,7 +6062,7 @@
    "id": "TC-ASG-601",
    "class": "AssignmentEngineTest",
    "method": "mixedApplicantsStayInTheBlockOfTheirGender",
-   "title": "mixed applicants (singles and an invited pair of each gender) over two Blocks: everyone lands in the Block of their gender, nobody shares a Room with the other gender, and the overflow of one gender gets NO_BED even though the other Block still has free Beds.",
+   "title": "mixed applicants (singles and an invited pair of each gender) over two Blocks: everyone lands in the Block of their gender, nobody shares a Room with the other gender, and the overflow of one gender is left out even though the other Block still has free Beds.",
    "file": "backend/src/test/java/vn/fpt/campusstay/service/assignment/AssignmentEngineTest.java",
    "level": "unit",
    "result": "Passed"
@@ -4968,6 +6084,15 @@
    "file": "backend/src/test/java/vn/fpt/campusstay/service/assignment/BalanceDeadlineTest.java",
    "level": "unit",
    "result": "Passed"
+  },
+  {
+   "id": "TC-ASG-718",
+   "class": "BalanceDeadlineTest",
+   "method": "atLeastTheMinimumHoursBeforeANearMilestone",
+   "title": "a commit hours before the milestone still leaves the minimum time to pay (audit 04/12/2026).",
+   "file": "backend/src/test/java/vn/fpt/campusstay/service/assignment/BalanceDeadlineTest.java",
+   "level": "unit",
+   "result": "Not run"
   },
   {
    "id": "TC-ASG-704",
@@ -5249,7 +6374,7 @@
    "result": "Passed"
   },
   {
-   "id": "TC-BIL-050",
+   "id": "TC-BIL-040",
    "class": "MeterRemindersIT",
    "method": "lateMonthIsFlaggedAndRemindedOnce",
    "title": "every Block gets this month's period; a month ended more than {@code utility.close_days} ago and still open is shown on the Staff and Manager Overviews, and its Block's Staff are reminded once a day.",
@@ -5375,6 +6500,51 @@
    "result": "Passed"
   },
   {
+   "id": "TC-BIL-631",
+   "class": "UtilitySplitTest",
+   "method": "allowanceFollowsDaysLivedOverMoreThanAMonth",
+   "title": "a span longer than a month (a check-out settled from an older closed reading) gives the free allowance of the days lived, not one month's worth.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/service/billing/UtilitySplitTest.java",
+   "level": "unit",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-BIL-633",
+   "class": "UtilitySplitTest",
+   "method": "aSegmentOfNoTimeIsStillShared",
+   "title": "a reading taken a moment after another (two check-outs in the same second) still splits its usage among the residents then living there: no usage is lost.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/service/billing/UtilitySplitTest.java",
+   "level": "unit",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-BIL-634",
+   "class": "UtilitySplitTest",
+   "method": "aCheckOutSettlesEveryStayInTheRoom",
+   "title": "a leaver who lived in the Room on two Allocations in one month (a renewal on the same Bed, a Bed change) is settled by their check-out for all of it: the close of that month does not bill them again.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/service/billing/UtilitySplitTest.java",
+   "level": "unit",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-BIL-635",
+   "class": "UtilitySplitTest",
+   "method": "twoReadingsAtOneInstantShareEqually",
+   "title": "two readings at the same instant share their usage equally among the residents then.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/service/billing/UtilitySplitTest.java",
+   "level": "unit",
+   "result": "Not run"
+  },
+  {
+   "id": "TC-BIL-636",
+   "class": "UtilitySplitTest",
+   "method": "aReadingRecordedLateStillSharesTheUsageAfterIt",
+   "title": "a reading recorded after the next point (a check-in cut finalised days after its reading day) shares the usage after it equally among the residents present, instead of dropping it.",
+   "file": "backend/src/test/java/vn/fpt/campusstay/service/billing/UtilitySplitTest.java",
+   "level": "unit",
+   "result": "Not run"
+  },
+  {
    "id": "TC-NTF-501",
    "class": "DemoMailIT",
    "method": "onlyScenarioAccountsGetEmails",
@@ -5433,7 +6603,7 @@
   "backendUnit": 85,
   "backendIt": 549,
   "web": 33,
-  "mobile": 67,
+  "mobile": 71,
   "backendFailed": 0,
   "webFailed": 0,
   "mobileFailed": 0
@@ -9453,18 +10623,8 @@
    "result": "Passed"
   },
   {
-   "name": "signing out forgets the assistant conversation",
+   "name": "a card scrolled out of sight keeps what it holds",
    "file": "widget_tester.dart",
-   "result": "Passed"
-  },
-  {
-   "name": "helpers the schedule joins the registration window and marks the current row",
-   "file": "screens_test.dart",
-   "result": "Passed"
-  },
-  {
-   "name": "helpers time left, due dates and furniture lines read like the web",
-   "file": "screens_test.dart",
    "result": "Passed"
   },
   {
@@ -9475,6 +10635,11 @@
   {
    "name": "zeroOffsetIsDeviceTime",
    "file": "server_now_test.dart",
+   "result": "Passed"
+  },
+  {
+   "name": "signing out forgets the assistant conversation",
+   "file": "widget_tester.dart",
    "result": "Passed"
   },
   {
@@ -9498,6 +10663,11 @@
    "result": "Passed"
   },
   {
+   "name": "a server without the stream answers through /chat",
+   "file": "widget_tester.dart",
+   "result": "Passed"
+  },
+  {
    "name": "chipShowsOnADemoServerOnly",
    "file": "widget_tester.dart",
    "result": "Passed"
@@ -9508,17 +10678,32 @@
    "result": "Passed"
   },
   {
-   "name": "a server without the stream answers through /chat",
-   "file": "widget_tester.dart",
-   "result": "Passed"
-  },
-  {
-   "name": "Home: a new student sees the next action, the board and the status rows",
+   "name": "a message with an action goes away by itself",
    "file": "widget_tester.dart",
    "result": "Passed"
   },
   {
    "name": "an error event shows as an error turn",
+   "file": "widget_tester.dart",
+   "result": "Passed"
+  },
+  {
+   "name": "a title is not cut on a 360 dp phone with large text",
+   "file": "widget_tester.dart",
+   "result": "Passed"
+  },
+  {
+   "name": "helpers the schedule joins the registration window and marks the current row",
+   "file": "screens_test.dart",
+   "result": "Passed"
+  },
+  {
+   "name": "helpers time left, due dates and furniture lines read like the web",
+   "file": "screens_test.dart",
+   "result": "Passed"
+  },
+  {
+   "name": "Home: a new student sees the next action, the board and the status rows",
    "file": "widget_tester.dart",
    "result": "Passed"
   },
@@ -9538,7 +10723,7 @@
    "result": "Passed"
   },
   {
-   "name": "Home: a student with a Room has a Check-in tile that opens the inventory",
+   "name": "a 401 signs out: the sign-in screen shows and the store is empty",
    "file": "widget_tester.dart",
    "result": "Passed"
   },
@@ -9548,17 +10733,22 @@
    "result": "Passed"
   },
   {
+   "name": "Home: a student with a Room has a Check-in tile that opens the inventory",
+   "file": "widget_tester.dart",
+   "result": "Passed"
+  },
+  {
    "name": "sign-in offers Google without build settings",
    "file": "widget_tester.dart",
    "result": "Passed"
   },
   {
-   "name": "a 401 signs out: the sign-in screen shows and the store is empty",
+   "name": "Payments: outstanding, the invoices and an Invoice opening its detail",
    "file": "widget_tester.dart",
    "result": "Passed"
   },
   {
-   "name": "Payments: outstanding, the invoices and an Invoice opening its detail",
+   "name": "signing out unregisters the device, ends the session and clears the store",
    "file": "widget_tester.dart",
    "result": "Passed"
   },
@@ -9573,11 +10763,6 @@
    "result": "Passed"
   },
   {
-   "name": "signing out unregisters the device, ends the session and clears the store",
-   "file": "widget_tester.dart",
-   "result": "Passed"
-  },
-  {
    "name": "Invoice payment: the transfer content and \"I have transferred\"",
    "file": "widget_tester.dart",
    "result": "Passed"
@@ -9588,12 +10773,17 @@
    "result": "Passed"
   },
   {
-   "name": "My Room: the Room, the door code, the next Term and its requests",
+   "name": "a Staff sign-in on the app ends the session it opened (MOB-12)",
    "file": "widget_tester.dart",
    "result": "Passed"
   },
   {
-   "name": "a Staff sign-in on the app ends the session it opened (MOB-12)",
+   "name": "My Room: a checked-out student sees the Bed they left, not \"no Room\"",
+   "file": "widget_tester.dart",
+   "result": "Passed"
+  },
+  {
+   "name": "My Room: the Room, the door code, the next Term and its requests",
    "file": "widget_tester.dart",
    "result": "Passed"
   },
@@ -9614,6 +10804,16 @@
   },
   {
    "name": "Application detail: an Application awaiting its deposit can be paid or cancelled",
+   "file": "widget_tester.dart",
+   "result": "Passed"
+  },
+  {
+   "name": "Application detail: a Not-placed student moves to Round 2 with the deposit carried over",
+   "file": "widget_tester.dart",
+   "result": "Passed"
+  },
+  {
+   "name": "Application detail: after Round 2 registration closed a Not-placed student has no actions",
    "file": "widget_tester.dart",
    "result": "Passed"
   },
@@ -9688,12 +10888,12 @@
    "result": "Passed"
   },
   {
-   "name": "My Room: the check-out card leads to the furniture charges to answer",
+   "name": "My Room: after the declaration the check-out card says Staff check the Room",
    "file": "widget_tester.dart",
    "result": "Passed"
   },
   {
-   "name": "Home: Check-in and Check-out are two tiles; Check-out asks for an answer once Staff record the charges",
+   "name": "Home: Check-in and Check-out are two tiles; Check-out waits for Staff after the declaration",
    "file": "widget_tester.dart",
    "result": "Passed"
   },
@@ -9708,27 +10908,17 @@
    "result": "Passed"
   },
   {
-   "name": "Check-out: the student enters the meter readings",
+   "name": "Check-out: the student takes a photo of each meter",
    "file": "widget_tester.dart",
    "result": "Passed"
   },
   {
-   "name": "Check-out: the declaration is submitted once every item and the meters have a photo",
+   "name": "Check-out: submitting with every photo and both readings checks the student out",
    "file": "widget_tester.dart",
    "result": "Passed"
   },
   {
-   "name": "Check-out: the student disagrees with the charges and waits for Staff",
-   "file": "widget_tester.dart",
-   "result": "Passed"
-  },
-  {
-   "name": "Check-out: an open disagreement hides Agree until Staff answer",
-   "file": "widget_tester.dart",
-   "result": "Passed"
-  },
-  {
-   "name": "Check-out: once Staff record the charges the report is read-only and the charges show",
+   "name": "Check-out: after the check-out the charges are read-only, with nothing to agree to",
    "file": "widget_tester.dart",
    "result": "Passed"
   },

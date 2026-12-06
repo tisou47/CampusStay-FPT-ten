@@ -102,6 +102,11 @@
   },
   {
    "portal": "student",
+   "path": "/student/applications/:id/round2",
+   "component": "Round2Choice"
+  },
+  {
+   "portal": "student",
    "path": "/student/roommate-invitation",
    "component": "RoommateInvitation"
   },
@@ -159,11 +164,6 @@
    "portal": "student",
    "path": "/student/requests/swap/new",
    "component": "SwapSpecific"
-  },
-  {
-   "portal": "student",
-   "path": "/student/requests/swap/board",
-   "component": "SwapBoard"
   },
   {
    "portal": "student",
@@ -277,11 +277,6 @@
   },
   {
    "portal": "staff",
-   "path": "/staff/moves",
-   "component": "OperationalMoves"
-  },
-  {
-   "portal": "staff",
    "path": "/staff/check-in",
    "component": "CheckInDesk"
   },
@@ -297,23 +292,13 @@
   },
   {
    "portal": "staff",
+   "path": "/staff/check-out/turnover",
+   "component": "CheckOutTurnover"
+  },
+  {
+   "portal": "staff",
    "path": "/staff/check-out/:id",
    "component": "CheckOutStudent"
-  },
-  {
-   "portal": "staff",
-   "path": "/staff/check-out/:id/meters",
-   "component": "CheckOutMeters"
-  },
-  {
-   "portal": "staff",
-   "path": "/staff/check-out/:id/furniture",
-   "component": "CheckOutFurniture"
-  },
-  {
-   "portal": "staff",
-   "path": "/staff/check-out/:id/settlement",
-   "component": "CheckOutSettlement"
   },
   {
    "portal": "staff",
@@ -359,11 +344,6 @@
    "portal": "manager",
    "path": "/manager",
    "component": "ManagerDashboard"
-  },
-  {
-   "portal": "manager",
-   "path": "/manager/approvals/check-out-charges",
-   "component": "CheckOutReviews"
   },
   {
    "portal": "manager",
@@ -444,11 +424,6 @@
    "portal": "manager",
    "path": "/manager/next-term/:tab",
    "component": "TermTransition"
-  },
-  {
-   "portal": "manager",
-   "path": "/manager/moves",
-   "component": "OperationalMoves"
   },
   {
    "portal": "manager",
@@ -751,6 +726,10 @@
   },
   {
    "screen": "Round2OfferScreen",
+   "file": "screens/applications.dart"
+  },
+  {
+   "screen": "Round2ChoiceScreen",
    "file": "screens/applications.dart"
   },
   {
