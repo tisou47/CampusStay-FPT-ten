@@ -26,15 +26,12 @@ public enum Permission {
     MANAGE_DOOR_CODES("Set, change and view the door codes of Rooms", Role.STAFF, Role.MANAGER),
     DESK("Check students in and out", Role.STAFF, Role.MANAGER),
     PROCESS_MAINTENANCE("Process Maintenance Requests", Role.STAFF, Role.MANAGER),
-    DECIDE_ROOM_CHANGES("Decide next-Term requests: room changes, swaps, extensions (Staff inside"
+    DECIDE_ROOM_CHANGES("Decide next-Term requests: room changes and swaps (Staff inside"
             + " their Blocks)", Role.STAFF, Role.MANAGER),
-    MOVE_RESIDENTS("Move residents during a Term for an operational reason (Staff inside their Blocks)", Role.STAFF,
-            Role.MANAGER),
     ISSUE_TERM_FEES("Issue the next-Term room fees", Role.MANAGER),
     RECONCILE_ENROLLMENT("Reconcile the enrolled list with residents and applicants", Role.MANAGER),
     DECIDE_REFUNDS("Decide refunds", Role.MANAGER),
     DECIDE_LATE_CHECK_INS("Decide late check-ins", Role.MANAGER),
-    REVIEW_CHECK_OUT_CHARGES("Keep or drop furniture charges a student did not accept at check-out", Role.MANAGER),
     TERMINATE_STAYS("Start and cancel terminations of stays", Role.MANAGER),
     MANAGE_BLOCK("Manage staff, routing and Block settings", Role.MANAGER),
     MANAGE_FAMILY_DAYS("Organise Family Days: create, publish, cancel and close them; cancel registrations",

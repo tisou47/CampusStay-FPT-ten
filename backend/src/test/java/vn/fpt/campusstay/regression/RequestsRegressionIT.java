@@ -5,8 +5,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import java.time.Duration;
-import java.time.Instant;
 import java.util.List;
 
 import com.jayway.jsonpath.JsonPath;
@@ -92,13 +90,13 @@ class RequestsRegressionIT {
                 .update();
     }
 
-    /** A resident of N whose Stay commits two Terms, then the window opens (M2): they hold a next-Term Bed. */
+    /** A resident of N, then the window opens (M2): they hold a next-Term Bed. */
     private void continuingResident(int n, String room) {
         r.livesIn(n, room, "A", true);
         jdbc.sql("""
                 WITH s AS (
-                    INSERT INTO asg_stay (student_id, first_term_id, last_term_id, committed_terms, terms_used, started_at)
-                    SELECT u.id, :t, :t, 2, 1, now() FROM auth_user u WHERE u.email = :email
+                    INSERT INTO asg_stay (student_id, first_term_id, last_term_id, terms_used, started_at)
+                    SELECT u.id, :t, :t, 1, now() FROM auth_user u WHERE u.email = :email
                     RETURNING id, student_id)
                 UPDATE asg_allocation a SET stay_id = s.id FROM s
                 WHERE a.student_id = s.student_id AND a.term_id = :t AND a.status = 'ACTIVE'
@@ -150,10 +148,12 @@ class RequestsRegressionIT {
                 """).update();
         continuingResident(4, "A-304");
         String code = roomChange(4);
-        Instant due = jdbc.sql("SELECT sla_due_at FROM req_room_change WHERE code = :c").param("c", code)
-                .query(java.sql.Timestamp.class).single().toInstant();
-        assertThat(due).as("deadline of a Room-Change Request with a 24-hour timer")
-                .isBefore(Instant.now().plus(Duration.ofHours(25)));
+        // The timer runs from M3, when decisions open (spec 2026-12-05 §3.2), and never past M4.
+        assertThat(jdbc.sql("""
+                SELECT r.sla_due_at = least(t.requests_close_at + interval '24 hours', t.decisions_due_at)
+                FROM req_room_change r JOIN cfg_term t ON t.id = r.term_id WHERE r.code = :c
+                """).param("c", code).query(Boolean.class).single())
+                .as("deadline of a Room-Change Request with a 24-hour timer").isTrue();
     }
 
     /** TC-REQ-025 (Wave 1 regression): BE-OPS-04: routing rules can only be created for kinds that are routed (Maintenance, Room change). */
@@ -226,16 +226,13 @@ class RequestsRegressionIT {
                 .as("cancel OVERDUE → HTTP %d, next-Term Beds now %d", cancel, nextTermBeds(13)).isTrue();
     }
 
-    /** TC-ASG-074: My Room shows the longest stay allowed, so the extension options come from the server (WEB-STU-06). */
+    /** TC-ASG-074: My Room no longer shows a stay length (spec 2026-12-05 R3). */
     @Test
-    void allocationStayShowsMaxTerms() throws Exception {
+    void allocationStayHasNoLength() throws Exception {
         openNextTermWindow();
         continuingResident(16, "A-403");
-        int max = Integer.parseInt(jdbc.sql("SELECT value FROM cfg_parameter WHERE key = 'stay.max_terms'")
-                .query(String.class).single());
         String json = RegressionSupport.body(r.getAs("/students/me/allocation", r.bearer(RegressionSupport.student(16))));
-        assertThat((Integer) JsonPath.read(json, "$.stay.maxTerms")).isEqualTo(max);
-        assertThat((Integer) JsonPath.read(json, "$.stay.committedTerms")).isEqualTo(2);
+        assertThat(json).doesNotContain("maxTerms").doesNotContain("committedTerms").contains("\"termsUsed\":1");
     }
 
     /** TC-ASG-072 (Wave 1 regression): BE-ASG-09: a resident whose Bed is already taken in the next Term at M2 is told (not only an audit line). */

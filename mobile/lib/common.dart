@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 
 export 'ui.dart';
 import 'labels_vi.g.dart';
-import 'ui.dart' show SkeletonList;
+import 'ui.dart' show SkeletonList, serverNow;
 
 // ---------------------------------------------------------------- language (spec §11.6)
 
@@ -102,6 +102,7 @@ const _labels = {
   'Utility Deposit (held until check-out)': 'Cọc điện nước (giữ đến khi trả phòng)',
   'Next-Term fee': 'Phí học kỳ sau',
   'Next-Term fee not paid': 'Chưa thanh toán phí học kỳ sau',
+  'Overdue Invoice not paid': 'Chưa thanh toán hóa đơn quá hạn',
   'End of stay': 'Kết thúc hợp đồng ở',
   'Room change': 'Đổi phòng',
   'Basic': 'Cơ bản',
@@ -117,6 +118,7 @@ const _labels = {
   'Awaiting Roommate': 'Chờ bạn cùng phòng',
   'Under Review': 'Đang xét duyệt',
   'Waitlisted': 'Danh sách chờ',
+  'Not placed': 'Chưa được xếp phòng',
   'Allocated': 'Đã xếp phòng',
   'Forfeited': 'Mất cọc',
   'Expired': 'Hết hạn',
@@ -238,6 +240,14 @@ extension JsonRead on Json {
   }
 
   bool flag(String name) => this[name] == true;
+}
+
+/// When registration of the round open now closes: Round 2 from the Round-1 results on (spec 2026-12-04 §4).
+String? registrationCloses(Json? term) {
+  if (term == null) return null;
+  final results = DateTime.tryParse(term.str('resultsPublishedAt') ?? '');
+  final round2 = term.str('round2ClosesAt') != null && results != null && !results.isAfter(serverNow());
+  return round2 ? term.str('round2ClosesAt') : term.str('registrationClosesAt');
 }
 
 // ---------------------------------------------------------------- loading

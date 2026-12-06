@@ -136,13 +136,15 @@ function RequestDetail({ r, staff, priorities }) {
   const [visit, setVisit] = useState(r.visitWindow ?? '')
   const [message, setMessage] = useState('')
   const [internal, setInternal] = useState(false)
+  // Resolving a repair of a furniture item says who pays: the student who damaged it, or nobody for wear.
+  const [cause, setCause] = useState('')
   useEffect(() => {
     setPriority(r.priority)
     setAssigneeId(r.assignee?.id ?? r.suggestedAssigneeId ?? '')
     setVisit(r.visitWindow ?? '')
   }, [r])
 
-  const studentRequest = r.reporter?.role === 'student'
+  const studentRequest = r.reporter?.role === 'Student'
   const open = OPEN.includes(r.status)
   const options = { invalidates: ['maintenance', 'dashboard'] }
 
@@ -152,11 +154,13 @@ function RequestDetail({ r, staff, priorities }) {
   const isStaff = user?.role === 'staff'
   const mine = r.assignee && String(r.assignee.id) === String(user?.id)
   const someoneElse = isStaff && r.assignee && !mine
+  // The student hears of a new assignee or visit, not of the priority alone.
+  const tells = studentRequest && ((!isStaff && assigneeId && String(assigneeId) !== String(r.assignee?.id ?? '')) || visit.trim() !== (r.visitWindow ?? ''))
   const save = useMutation(
     () => api.maintenance.update(r.id, { priority, ...(isStaff ? {} : { assigneeId: assigneeId || null }), visitWindow: visit.trim() || null }),
     {
       ...options,
-      onSuccess: () => notify({ title: studentRequest ? 'Saved and student notified' : 'Saved', message: studentRequest ? t('{name} gets an in-app notification and an email.', { name: r.reporter.name }) : t('{id} was updated.', { id: r.id }) }),
+      onSuccess: () => notify({ title: tells ? 'Saved and student notified' : 'Saved', message: tells ? t('{name} was notified.', { name: r.reporter.name }) : t('{id} was updated.', { id: r.id }) }),
       onError: (e) => notifyError(e, 'Could not save'),
     },
   )
@@ -164,6 +168,7 @@ function RequestDetail({ r, staff, priorities }) {
     (status) =>
       api.maintenance.update(r.id, {
         status,
+        cause: status === 'Resolved' && r.furnitureItem ? cause : undefined,
         // Staff starting an unassigned request take it themselves; a Manager starts it for the chosen person.
         assigneeId: status === 'In progress' && !r.assignee ? (isStaff ? user.id : assigneeId || undefined) : undefined,
       }),
@@ -216,7 +221,20 @@ function RequestDetail({ r, staff, priorities }) {
           <>
             {someoneElse && r.status !== 'Closed' ? null : open ? (
               <>
-                <Button variant={r.status === 'In progress' ? 'primary' : 'default'} icon={Check} onClick={() => setStatus.run('Resolved')} disabled={busy}>
+                {r.furnitureItem && (
+                  <Select
+                    aria-label={t('Cause of the damage')}
+                    value={cause}
+                    options={[
+                      { value: '', label: t('Cause of the damage') },
+                      { value: 'STUDENT_DAMAGE', label: t('Damaged by a student') },
+                      { value: 'WEAR', label: t('Wear by age') },
+                    ]}
+                    disabled={busy}
+                    onChange={(e) => setCause(e.target.value)}
+                  />
+                )}
+                <Button variant={r.status === 'In progress' ? 'primary' : 'default'} icon={Check} onClick={() => setStatus.run('Resolved')} disabled={busy || (r.furnitureItem && !cause)}>
                   Mark resolved
                 </Button>
                 {r.status !== 'In progress' && (
@@ -360,7 +378,7 @@ function RequestDetail({ r, staff, priorities }) {
           )}
           <VisitWindowField value={visit} onChange={setVisit} hours={r.visitHours} />
           <Button variant="primary" icon={Check} block onClick={() => save.run()} disabled={busy}>
-            {studentRequest ? 'Save and notify student' : 'Save'}
+            {tells ? 'Save and notify student' : 'Save'}
           </Button>
         </Card>
       </div>

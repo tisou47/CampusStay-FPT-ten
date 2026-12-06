@@ -215,6 +215,30 @@ class OperationsRulesIT {
                 .andExpect(jsonPath("$.code").value("REQUEST_STARTED"));
     }
 
+    /**
+     * TC-OPS-709: a student who left the Room can no longer reopen its request (the Room is someone else's now), but
+     * may still confirm the fix.
+     */
+    @Test
+    void leaverCannotReopen() throws Exception {
+        stay.livesIn(28, "A-307", "A", true);
+        String student = bearer(mvc, StayFlow.student(28));
+        String reopen = report(student);
+        String confirm = report(student);
+        jdbc.sql("""
+                UPDATE mnt_request SET assignee_id = (SELECT min(id) FROM auth_user), status = 'RESOLVED',
+                       resolved_at = now() WHERE code IN (:c)
+                """).param("c", List.of(reopen, confirm)).update();
+        jdbc.sql("""
+                UPDATE asg_allocation SET status = 'ENDED', ended_at = now(), end_reason = 'CHECK_OUT'
+                WHERE student_id = (SELECT id FROM auth_user WHERE email = :e)
+                """).param("e", StayFlow.student(28)).update();
+        stay.postJson("/maintenance-requests/" + reopen + "/confirm", student, "{\"fixed\":false}")
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("NOT_RESIDENT"));
+        stay.postJson("/maintenance-requests/" + confirm + "/confirm", student, "{\"fixed\":true}")
+                .andExpect(status().isNoContent());
+    }
+
     private String report(String student) throws Exception {
         return read(mvc.perform(multipart("/maintenance-requests").header(HttpHeaders.AUTHORIZATION, student)
                 .param("title", "Tap").param("description", "Leaks").param("location", "Bathroom")

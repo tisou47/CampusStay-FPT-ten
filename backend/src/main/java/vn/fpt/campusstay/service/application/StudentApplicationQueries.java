@@ -59,8 +59,9 @@ public class StudentApplicationQueries {
     }
 
     /** {@code allocation} and {@code checkedIn} are filled from S3/S4; {@code openRequests} from S4. */
+    /** @param checkedOutAt when the student checked out of {@code allocation} (the Bed they left), else null */
     public record Home(String firstName, TermView term, HomeApplication application, HomeAllocation allocation,
-            boolean checkedIn, DueInvoice dueInvoice, InvoiceCount invoices, long openRequests) {
+            boolean checkedIn, DueInvoice dueInvoice, InvoiceCount invoices, long openRequests, Instant checkedOutAt) {
     }
 
     public record ProfileContact(String phone, String email, String emergencyName, String relationship,
@@ -72,11 +73,10 @@ public class StudentApplicationQueries {
     }
 
     /**
-     * @param stayTerms stay length: the Terms the student wants to stay
      * @param stayEnded Allocated, but the stay is over (no Allocation of it is left that has not ended)
      */
     public record ApplicationItem(String id, String termName, String roomTypeName, String roomClassName, Long deposit,
-            Instant submittedAt, String status, int stayTerms, boolean stayEnded) {
+            Instant submittedAt, String status, boolean stayEnded) {
     }
 
     public record ApplicationPage(List<ApplicationItem> items, long total, String activeTermName) {
@@ -98,8 +98,15 @@ public class StudentApplicationQueries {
     public record ApplicationDetail(String id, String status, String termName, String roomTypeName,
             String roomClassName, BigDecimal surchargeRate, boolean twoBed, RoommateView roommate,
             HomeAllocation allocation, List<Event> events, List<InvoiceView> invoices, boolean canCancel,
-            String cancelPolicy, Instant resultsPublishedAt, Instant registrationClosesAt, String decisionNote,
-            int stayTerms, Waitlist waitlist) {
+            String cancelPolicy, int cancelRefundPercent, Instant resultsPublishedAt, Instant registrationClosesAt,
+            String decisionNote, Waitlist waitlist, NotPlaced notPlaced) {
+    }
+
+    /**
+     * Round 1 could not place the student (spec 2026-12-04 D4): {@code reason} why; the student chooses Round 2 or a
+     * refund of {@code depositPaid} (VND) until {@code chooseBy} (Round-2 registration close).
+     */
+    public record NotPlaced(String reason, Instant chooseBy, long depositPaid) {
     }
 
     /** The open Round-2 offer: answer it before {@code expiresAt} on the offer page. */
@@ -187,16 +194,21 @@ public class StudentApplicationQueries {
             due = summary.next().map(i -> new DueInvoice(i.code(), i.type(), i.title(), i.amount(), i.dueAt()))
                     .orElse(null);
         }
-        Optional<StudentAllocations.Placement> placement = term == null ? Optional.empty()
+        Optional<StudentAllocations.Placement> active = term == null ? Optional.empty()
                 : allocations.ofStudent(me.userId(), term.id())
                         .or(() -> app.flatMap(a -> allocations.ofApplication(a.id())));
+        // Checked out of the Term: the Bed they left, so Home says so (not "under review" with no Room).
+        Optional<StudentAllocations.CheckedOut> left = active.isPresent() || term == null ? Optional.empty()
+                : allocations.checkedOutOf(me.userId(), term.id());
+        Optional<StudentAllocations.Placement> placement = active.or(() -> left.map(StudentAllocations.CheckedOut::placement));
         String[] words = me.name().trim().split("\\s+");
         return new Home(words[words.length - 1], TermView.of(term),
                 app.map(a -> new HomeApplication(a.code(), ApplicationStore.label(a.status()), names.type(a.roomTypeId()),
                         names.roomClass(a.roomClassId()))).orElse(null),
                 placement.map(p -> new HomeAllocation(p.room(), p.bed(), "Block " + p.block(), p.floor()))
                         .orElse(null),
-                placement.map(p -> p.residentAt() != null).orElse(false), due, count, 0);
+                placement.map(p -> p.residentAt() != null).orElse(false), due, count, 0,
+                left.map(StudentAllocations.CheckedOut::at).orElse(null));
     }
 
     /** The Term of a live Application that has not ended, else the one open for registration, else current. */
@@ -246,7 +258,7 @@ public class StudentApplicationQueries {
         List<ApplicationItem> items = shown.stream()
                 .map(a -> new ApplicationItem(a.code(), termName(termsById, a.termId()), names.type(a.roomTypeId()),
                         names.roomClass(a.roomClassId()), a.depositAmount(), a.submittedAt(),
-                        ApplicationStore.label(a.status()), a.stayTerms(), ended.contains(a.id())))
+                        ApplicationStore.label(a.status()), ended.contains(a.id())))
                 .toList();
         String active = terms.openForRegistration()
                 .filter(t -> all.stream().anyMatch(a -> a.termId() == t.id() && a.live()))
@@ -280,16 +292,30 @@ public class StudentApplicationQueries {
                         .map(p -> new HomeAllocation(p.room(), p.bed(), "Block " + p.block(), p.floor()))
                         .orElse(null),
                 events(app, term), invoices, canCancel,
-                cancelPolicy(term), term.resultsPublishedAt(), term.registrationClosesAt(), app.decisionNote(),
-                app.stayTerms(), app.status().equals("WAITLISTED") ? waitlist(app, term) : null);
+                cancelPolicy(term, app.round()),
+                fees.refundRule(ApplicationService.CANCEL_RULE).map(r -> r.refundPercent().intValue()).orElse(0),
+                app.round() == 2 && term.round2ResultsBy() != null ? term.round2ResultsBy() : term.resultsPublishedAt(),
+                term.closesAt(app.round()), app.decisionNote(),
+                app.status().equals("WAITLISTED") ? waitlist(app, term) : null,
+                app.status().equals("NOT_PLACED") ? notPlaced(app, term) : null);
     }
 
     private Waitlist waitlist(ApplicationStore.Application app, TermSummary term) {
-        OfferRef offer = openOffer(app.id()).orElse(null);
-        long refund = billing.invoicesOfApplication(app.id()).stream()
+        return new Waitlist(openOffer(app.id()).orElse(null), term.checkInStart(), depositPaid(app.id()));
+    }
+
+    private NotPlaced notPlaced(ApplicationStore.Application app, TermSummary term) {
+        String reason = jdbc.sql("""
+                SELECT note FROM app_application_event WHERE application_id = :app AND status = 'NOT_PLACED'
+                ORDER BY at DESC, id DESC LIMIT 1
+                """).param("app", app.id()).query(String.class).optional().orElse(null);
+        return new NotPlaced(reason, term.round2ClosesAt(), depositPaid(app.id()));
+    }
+
+    private long depositPaid(long applicationId) {
+        return billing.invoicesOfApplication(applicationId).stream()
                 .filter(i -> i.type().equals("deposit") && i.status().equals("Paid"))
                 .mapToLong(Billing.InvoiceLine::amount).sum();
-        return new Waitlist(offer, term.checkInStart(), refund);
     }
 
     private Optional<OfferRef> openOffer(long applicationId) {
@@ -349,22 +375,34 @@ public class StudentApplicationQueries {
                 .query((rs, i) -> new Event(rs.getString("text"), rs.getTimestamp("at").toInstant(), "done",
                         rs.getString("note")))
                 .list());
+        // A Round-2 Application waits for Round 2: its registration close and results (spec 2026-12-04 §4).
+        boolean round2 = app.round() == 2 && term.round2ClosesAt() != null;
+        Instant closes = round2 ? term.round2ClosesAt() : term.registrationClosesAt();
+        String[] results = round2
+                ? new String[] { "Round 2 results",
+                        term.round2ResultsBy() == null ? null : DAY.format(term.round2ResultsBy()) }
+                : new String[] { "Assignment results", DAY.format(term.resultsPublishedAt()) };
         List<String[]> next = switch (app.status()) {
             case "AWAITING_DEPOSIT" -> List.of(
                     new String[] { "Pay the Deposit",
                             app.depositDueAt() == null ? null : "By " + WHEN.format(app.depositDueAt()) },
                     new String[] { "Review by the dormitory office", "After registration closes on "
-                            + DAY.format(term.registrationClosesAt()) },
-                    new String[] { "Assignment results", DAY.format(term.resultsPublishedAt()) });
+                            + DAY.format(closes) },
+                    results);
             case "AWAITING_ROOMMATE" -> List.of(
                     new String[] { "Your roommate pays their Deposit", null },
                     new String[] { "Review by the dormitory office", null },
-                    new String[] { "Assignment results", DAY.format(term.resultsPublishedAt()) });
+                    results);
             case "SUBMITTED", "UNDER_REVIEW" -> List.of(
                     new String[] { "Review by the dormitory office", null },
-                    new String[] { "Assignment results", DAY.format(term.resultsPublishedAt()) });
+                    results);
             case "APPROVED" -> List.<String[]>of(
-                    new String[] { "Assignment results", DAY.format(term.resultsPublishedAt()) });
+                    results);
+            case "NOT_PLACED" -> term.round2ClosesAt() == null ? List.<String[]>of() : List.<String[]>of(
+                    new String[] { "Choose Round 2 or a refund of your Deposit",
+                            "By " + WHEN.format(term.round2ClosesAt()) },
+                    new String[] { "Round 2 results", term.round2ResultsBy() == null ? null
+                            : DAY.format(term.round2ResultsBy()) });
             // Waitlisted: choose a Round-2 option or wait; the waitlist ends when check-in starts (A-61).
             case "WAITLISTED" -> {
                 Optional<OfferRef> offer = openOffer(app.id());
@@ -384,13 +422,13 @@ public class StudentApplicationQueries {
         return events;
     }
 
-    private String cancelPolicy(TermSummary term) {
-        Instant deadline = service.cancelDeadline(term);
-        String refund = fees.refundRule("CANCEL_BEFORE_RESULTS")
-                .map(r -> " A paid Deposit is refunded " + r.refundPercent() + "% ("
-                        + r.description().toLowerCase(Locale.ROOT) + ").")
-                .orElse("");
-        return "You can cancel until " + WHEN.format(deadline) + "." + refund;
+    private String cancelPolicy(TermSummary term, int round) {
+        Instant deadline = service.cancelDeadline(term, round);
+        String refund = fees.refundRule(ApplicationService.CANCEL_RULE)
+                .filter(r -> r.refundPercent().signum() > 0)
+                .map(r -> ". A paid Deposit is refunded " + r.refundPercent().stripTrailingZeros().toPlainString() + "%.")
+                .orElse(". A paid Deposit is not refunded.");
+        return "You can cancel until " + WHEN.format(deadline) + refund;
     }
 
     // ---------------------------------------------------------------- roommate invitation
@@ -419,7 +457,7 @@ public class StudentApplicationQueries {
                 term.name(), term.stayStart(), term.stayEnd(), names.type(inviter.roomTypeId()),
                 names.roomClass(inviter.roomClassId()),
                 plain(inviter.surchargeRate()), inviter.termPrice(),
-                inviter.depositAmount(), term.depositWindowHours(), term.registrationClosesAt()));
+                inviter.depositAmount(), term.depositWindowHours(), term.closesAt(term.roundAt(Instant.now(clock)))));
     }
 
     // ---------------------------------------------------------------- helpers

@@ -11,6 +11,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.OptionalLong;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import org.springframework.context.ApplicationEventPublisher;
@@ -21,7 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 import vn.fpt.campusstay.common.audit.AuditLog;
 import vn.fpt.campusstay.config.TimeConfig;
 import vn.fpt.campusstay.service.setting.Parameters;
-import vn.fpt.campusstay.event.EndOfStayNotice;
+import vn.fpt.campusstay.event.DebtReminderSent;
 import vn.fpt.campusstay.exception.ApiException;
 import vn.fpt.campusstay.security.AuthenticatedUser;
 import vn.fpt.campusstay.security.CurrentUser;
@@ -30,7 +31,6 @@ import vn.fpt.campusstay.service.auth.Reconciliations;
 import vn.fpt.campusstay.service.auth.UserDirectory;
 import vn.fpt.campusstay.service.billing.Billing;
 import vn.fpt.campusstay.service.inventory.Inventory;
-import vn.fpt.campusstay.service.setting.BlockSettings;
 import vn.fpt.campusstay.service.setting.Catalog;
 import vn.fpt.campusstay.service.setting.FeePolicy;
 
@@ -38,8 +38,8 @@ import vn.fpt.campusstay.service.setting.FeePolicy;
  * Issue next-Term fees (spec §5.1 M6, §6.10 step 4): a Manager previews then issues, in bulk, one Invoice per
  * continuing resident = 100 % of the next Term's price of the Bed's Room Type × the Room's Room Class in that Term
  * (no Deposit; the Utility Deposit stays held). Possible only once filing has closed, no next-Term request is open
- * and the enrolled list was reconciled. Leavers then receive their end-of-stay notice. Next-Term Beds are frozen from
- * here on (D-31): only a Manager moves a student, through an operational move.
+ * and the enrolled list was reconciled. Next-Term Beds are frozen from
+ * here on (D-31): nobody moves a student any more (ADR-34).
  */
 @Service
 public class NextTermFeeService {
@@ -58,22 +58,27 @@ public class NextTermFeeService {
     /**
      * @param count     continuing residents who will receive a fee now; {@code total} their amount
      * @param issued    fees already issued: count, paid and their amount
-     * @param leavers   residents of the current Term who do not continue (they receive the end-of-stay notice)
+     * @param leavers   residents of the current Term who do not continue (they leave unless they hold a Bed for the next Term)
      */
     public record Preview(TermRef term, Instant dueAt, long count, long total, List<Group> groups,
-            List<Blocker> blockers, Issued issued, long leavers) {
+            List<Blocker> blockers, Issued issued, long leavers, Instant payBy, List<Debtor> debtors) {
+    }
+
+    /** A continuing resident who owes an overdue Invoice (spec 2026-12-06 R10); {@code pastPayBy}: may be released. */
+    public record Debtor(String allocationId, String studentId, String name, String studentCode, boolean pastPayBy) {
     }
 
     public record Issued(Instant at, String by, long count, long paid, long total) {
     }
 
-    public record IssueResult(long issued, long total, long notices) {
+    public record IssueResult(long issued, long total) {
     }
 
     private record Candidate(long allocationId, long studentId, Inventory.BedSlot bed, OptionalLong price) {
     }
 
-    private static final DateTimeFormatter HOURS = DateTimeFormatter.ofPattern("HH:mm");
+    private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("dd/MM/yyyy")
+            .withZone(TimeConfig.CAMPUS_ZONE);
     private static final DateTimeFormatter WHEN = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")
             .withZone(TimeConfig.CAMPUS_ZONE);
 
@@ -84,20 +89,19 @@ public class NextTermFeeService {
     private final Catalog catalog;
     private final FeePolicy fees;
     private final Billing billing;
-    private final BlockSettings blockSettings;
     private final OpenRenewalRequests openRequests;
     private final Reconciliations reconciliations;
     private final UserDirectory users;
-    private final ApplicationEventPublisher events;
     private final AuditLog audit;
     private final Parameters parameters;
     private final Clock clock;
+    private final ApplicationEventPublisher events;
 
     public NextTermFeeService(JdbcClient jdbc, CurrentUser currentUser, JdbcStays stays, Inventory inventory,
-            Catalog catalog, FeePolicy fees, Billing billing, BlockSettings blockSettings,
+            Catalog catalog, FeePolicy fees, Billing billing,
             OpenRenewalRequests openRequests, Reconciliations reconciliations,
-            UserDirectory users, ApplicationEventPublisher events, AuditLog audit,
-            Parameters parameters, Clock clock) {
+            UserDirectory users, AuditLog audit,
+            Parameters parameters, Clock clock, ApplicationEventPublisher events) {
         this.jdbc = jdbc;
         this.currentUser = currentUser;
         this.stays = stays;
@@ -105,14 +109,13 @@ public class NextTermFeeService {
         this.catalog = catalog;
         this.fees = fees;
         this.billing = billing;
-        this.blockSettings = blockSettings;
         this.openRequests = openRequests;
         this.reconciliations = reconciliations;
         this.users = users;
-        this.events = events;
         this.audit = audit;
         this.parameters = parameters;
         this.clock = clock;
+        this.events = events;
     }
 
     @Transactional(readOnly = true)
@@ -141,7 +144,86 @@ public class NextTermFeeService {
         long total = candidates.stream().filter(c -> c.price().isPresent()).mapToLong(c -> c.price().getAsLong()).sum();
         return new Preview(new TermRef(String.valueOf(w.termId()), w.termName()), dueAt(w),
                 candidates.stream().filter(c -> c.price().isPresent()).count(), total, groups,
-                blockers(w, candidates), issued(w), leavers(w).size());
+                blockers(w, candidates), issued(w), leavers(w).size(), payBy(w), debtors(w));
+    }
+
+    /** A Manager reminds a debtor to pay by the pay-by date. */
+    @Transactional
+    public void remindDebtor(long allocationId) {
+        currentUser.require(Permission.ISSUE_TERM_FEES);
+        Debt d = debt(allocationId);
+        events.publishEvent(new DebtReminderSent(d.studentId(), d.window().termName(), payBy(d.window())));
+        audit.record("DEBT_REMINDER_SENT", AuditLog.Tone.INFO, "Allocation", allocationId, d.window().termName(),
+                Map.of("payBy", WHEN.format(payBy(d.window()))));
+    }
+
+    /** Past the pay-by date a Manager ends a debtor's next-Term stay; the system only marks (R10). */
+    @Transactional
+    public void endForDebt(long allocationId) {
+        currentUser.require(Permission.ISSUE_TERM_FEES);
+        Debt d = debt(allocationId);
+        Instant payBy = payBy(d.window());
+        if (!Instant.now(clock).isAfter(payBy)) {
+            throw ApiException.conflict("BEFORE_PAY_BY", "Wait until the pay-by date "
+                    + DAY.format(payBy) + ".");
+        }
+        // A claim waiting for a Manager may be the payment of the debt (or of the next-Term fee): decide it first.
+        if (billing.hasClaimWaiting(d.studentId())) {
+            throw ApiException.conflict("CLAIM_WAITING",
+                    "A payment of this student waits for a Manager. Confirm or reject it first.");
+        }
+        if (!stays.cancel(allocationId, "DEBT")) {
+            throw ApiException.conflict("NOT_ENDED", "This next-Term Bed can no longer be ended.");
+        }
+        audit.record("NEXT_TERM_ENDED_FOR_DEBT", AuditLog.Tone.WARNING, "Allocation", allocationId,
+                d.window().termName(), Map.of("payBy", WHEN.format(payBy)));
+    }
+
+    private record Debt(long studentId, Stays.Window window) {
+    }
+
+    /** A continuing next-Term Allocation whose student owes an overdue Invoice. */
+    private Debt debt(long allocationId) {
+        record Row(long studentId, long termId) {
+        }
+        Row r = jdbc.sql("""
+                SELECT student_id, term_id FROM asg_allocation
+                WHERE id = :a AND status = 'ACTIVE' AND renewal = 'CONTINUING' AND resident_at IS NULL
+                """).param("a", allocationId).query((rs, i) -> new Row(rs.getLong(1), rs.getLong(2))).optional()
+                .orElseThrow(() -> ApiException.notFound("This next-Term Bed does not exist."));
+        if (!billing.hasOverdueInvoice(r.studentId())) {
+            throw ApiException.conflict("NOT_A_DEBTOR", "This student owes nothing overdue.");
+        }
+        return new Debt(r.studentId(), window(r.termId()));
+    }
+
+    /** One pay-by date for everyone: the next-Term fee deadline minus {@code debt.pay_by_months}. */
+    private Instant payBy(Stays.Window w) {
+        return w.feesDueAt().atZone(TimeConfig.CAMPUS_ZONE)
+                .minusMonths(Math.max(0, parameters.intValue("debt.pay_by_months"))).toInstant();
+    }
+
+    /** Continuing residents who owe an overdue Invoice, once the mark window opened ({@code debt.mark_days}). */
+    private List<Debtor> debtors(Stays.Window w) {
+        Instant payBy = payBy(w);
+        Instant now = Instant.now(clock);
+        if (now.isBefore(payBy.minus(Duration.ofDays(Math.max(0, parameters.intValue("debt.mark_days")))))) {
+            return List.of();
+        }
+        record Row(long id, long studentId) {
+        }
+        List<Row> rows = jdbc.sql("""
+                SELECT id, student_id FROM asg_allocation
+                WHERE term_id = :t AND status = 'ACTIVE' AND renewal = 'CONTINUING' AND resident_at IS NULL ORDER BY id
+                """).param("t", w.termId()).query((rs, i) -> new Row(rs.getLong(1), rs.getLong(2))).list();
+        // One read for the debts and one for the names: the list may hold every continuing resident.
+        Set<Long> owing = billing.withOverdueInvoice(rows.stream().map(Row::studentId).toList());
+        Map<Long, UserDirectory.StudentProfile> profiles = users.studentProfiles(owing);
+        return rows.stream().filter(r -> owing.contains(r.studentId())).map(r -> {
+            UserDirectory.StudentProfile p = profiles.get(r.studentId());
+            return new Debtor(String.valueOf(r.id()), String.valueOf(r.studentId()),
+                    p == null ? "" : p.name(), p == null ? "" : p.studentCode(), now.isAfter(payBy));
+        }).toList();
     }
 
     @Transactional
@@ -168,10 +250,9 @@ public class NextTermFeeService {
                     .param("now", Timestamp.from(Instant.now(clock))).param("by", user.userId())
                     .param("t", w.termId()).update();
         }
-        long notices = first ? notifyLeavers(w) : 0;
         audit.record("NEXT_TERM_FEES_ISSUED", AuditLog.Tone.SUCCESS, "Term", w.termId(), w.termName(),
-                Map.of("invoices", candidates.size(), "total", total, "endOfStayNotices", notices));
-        return new IssueResult(candidates.size(), total, notices);
+                Map.of("invoices", candidates.size(), "total", total));
+        return new IssueResult(candidates.size(), total);
     }
 
     // ---------------------------------------------------------------- helpers
@@ -257,25 +338,6 @@ public class NextTermFeeService {
                 ORDER BY a.id
                 """).param("n", w.previousTermId()).param("t", w.termId())
                 .query((rs, i) -> new Leaver(rs.getLong("id"), rs.getLong("student_id"), rs.getLong("bed_id"))).list();
-    }
-
-    private long notifyLeavers(Stays.Window w) {
-        List<Leaver> leavers = leavers(w);
-        Map<Long, Inventory.BedSlot> beds = inventory.beds(leavers.stream().map(Leaver::bedId).toList());
-        long sent = 0;
-        for (Leaver l : leavers) {
-            Inventory.BedSlot bed = beds.get(l.bedId());
-            if (bed == null) {
-                continue;
-            }
-            String hours = blockSettings.forBlock(bed.buildingId())
-                    .map(s -> s.deskOpens().format(HOURS) + "–" + s.deskCloses().format(HOURS)).orElse(null);
-            long held = billing.utilityDepositHeld(stays.allocationsOfStay(l.allocationId()));
-            events.publishEvent(new EndOfStayNotice(l.studentId(), w.previousTermName(), bed.roomCode(), bed.block(),
-                    w.previousCheckOutBy(), hours, held));
-            sent++;
-        }
-        return sent;
     }
 
     private Stays.Window window(long termId) {

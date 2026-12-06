@@ -43,14 +43,15 @@ import vn.fpt.campusstay.service.setting.Catalog;
 import vn.fpt.campusstay.service.setting.FeePolicy;
 import vn.fpt.campusstay.service.setting.Lookups;
 import vn.fpt.campusstay.service.setting.TermCatalog;
-import vn.fpt.campusstay.service.setting.UtilityPolicy;
 
 /**
  * Next-Term Room-Change Requests (spec §6.10, D-10, D-14): during the requests window a continuing resident asks for
  * another Room (same kind, another Room Class or another Room Type, any Block); Staff of the Block decide a move inside
  * it and a Manager one to another Block, picking the target Bed (students never pick one, ADR-6), or reject with a
  * reason. Approval moves the student's next-Term Allocation; the next Term is billed on that Bed, so no price
- * difference ever arises. Decisions are due by M4 and possible until the next-Term fees are issued.
+ * difference ever arises. Spec 2026-12-05 §3.2: one room change per student and Term (any status), filed, changed or
+ * cancelled between M2 and M3, never together with a live swap; decided from M3 until the next-Term fees are issued,
+ * due M3 + the Block's timer (at the latest M4).
  */
 @Service
 public class RoomChangeService {
@@ -75,12 +76,16 @@ public class RoomChangeService {
 
     /**
      * @param currentRoom your next-Term Bed (its Room Class in the next Term)
-     * @param canAsk      the window is open, you continue next Term and have no open request
+     * @param canAsk      the window is open, you continue next Term and filed no room change and no live swap this Term
      * @param unavailable why you cannot ask now, null when you can
      */
     public record Options(CurrentRoom currentRoom, List<TypeOption> roomTypes, List<ClassOption> roomClasses,
             List<PriceOption> prices, Window window, List<String> reasons, boolean hasOpenRequest, boolean canAsk,
-            String unavailable) {
+            String unavailable, MyRequest myRequest) {
+    }
+
+    /** The student's room change of the window while they can still change it (Submitted, before M3), else null. */
+    public record MyRequest(String id, String kind, String roomTypeId, String reason, String details) {
     }
 
     /** @param kind {@code same}, {@code class} or {@code type} */
@@ -122,9 +127,10 @@ public class RoomChangeService {
      * One line of the student's requests screen ({@code kind=room-changes}).
      *
      * @param invitationId a swap invitation the student can answer
+     * @param canChange    the student may still change or cancel it (room change) or cancel it (swap they sent)
      */
     public record StudentItem(String id, String typeLabel, String summary, Instant submittedAt, String status,
-            StudentDecision decision, String invoiceId, String invitationId) {
+            StudentDecision decision, String invoiceId, String invitationId, boolean canChange) {
     }
 
     public record StudentDecision(String note, Instant at) {
@@ -150,7 +156,6 @@ public class RoomChangeService {
     private final TermCatalog terms;
     private final Catalog catalog;
     private final FeePolicy fees;
-    private final UtilityPolicy utility;
     private final Lookups lookups;
     private final Moves moves;
     private final Inventory inventory;
@@ -163,7 +168,7 @@ public class RoomChangeService {
     private final Clock clock;
 
     public RoomChangeService(JdbcClient jdbc, CurrentUser currentUser, BlockScope blockScope, TermCatalog terms,
-            Catalog catalog, FeePolicy fees, UtilityPolicy utility, Lookups lookups, Moves moves, Inventory inventory,
+            Catalog catalog, FeePolicy fees, Lookups lookups, Moves moves, Inventory inventory,
             UserDirectory users, Billing billing, NextTermContext context, RoutingService routing,
             ApplicationEventPublisher events, AuditLog audit, Clock clock) {
         this.jdbc = jdbc;
@@ -172,7 +177,6 @@ public class RoomChangeService {
         this.terms = terms;
         this.catalog = catalog;
         this.fees = fees;
-        this.utility = utility;
         this.lookups = lookups;
         this.moves = moves;
         this.inventory = inventory;
@@ -201,7 +205,7 @@ public class RoomChangeService {
         if (filing.isEmpty()) {
             return new Options(null, typeOptions, classOptions, List.of(), null, labels("ROOM_CHANGE_REASON"), false,
                     false, "Room changes are asked for the next Term, while its requests window is open and your Bed is"
-                            + " kept for it.");
+                            + " kept for it.", null);
         }
         NextTermContext.Filing f = filing.get();
         Moves.Placement p = f.placement();
@@ -220,10 +224,10 @@ public class RoomChangeService {
         boolean open = openRequest(me, f.window().termId());
         boolean filingNow = f.window().filing(Instant.now(clock));
         String unavailable = !filingNow ? "Next-Term requests closed on " + NextTermContext.when(f.window().closesAt()) + "."
-                : !f.nextTerm().continuing() ? "This is the last Term of your stay: ask for an extension first."
-                : open ? "You already have an open room change request." : null;
+                : filed(me, f.window().termId()) ? ALREADY_FILED
+                : holdsLiveSwap(me, f.window().termId()) ? SWAP_FIRST : null;
         return new Options(room, typeOptions, classOptions, priceList, window(f.window()), labels("ROOM_CHANGE_REASON"),
-                open, unavailable == null, unavailable);
+                open, unavailable == null, unavailable, filingNow ? myRequest(me, f.window().termId()) : null);
     }
 
     @Transactional
@@ -233,13 +237,88 @@ public class RoomChangeService {
         if (cmd.termId() != null && cmd.termId() != f.window().termId()) {
             throw FieldErrors.single("termId", "Room changes are asked for " + f.window().termName() + ".");
         }
-        if (!f.nextTerm().continuing()) {
-            throw ApiException.conflict("EXTEND_FIRST", "This is the last Term of your stay: ask for an extension first.");
-        }
         Moves.Placement p = f.placement();
-        if (utility.blockChangesWhenOverdue() && billing.hasOverdueInvoice(me)) {
+        if (billing.hasOverdueInvoice(me)) { // debt always blocks (spec 2026-12-06 R10)
             throw ApiException.conflict("OVERDUE_INVOICE", "Pay your overdue Invoice before you ask for a room change.");
         }
+        if (filed(me, f.window().termId())) {
+            throw ApiException.conflict("ALREADY_FILED", ALREADY_FILED);
+        }
+        if (holdsLiveSwap(me, f.window().termId())) {
+            throw ApiException.conflict("ALREADY_FILED", SWAP_FIRST);
+        }
+        Target t = target(p, f.window().termId(), cmd);
+        Instant now = Instant.now(clock);
+        Long assignee = routing.route("ROOM_CHANGE", p.buildingId(), null).orElse(null);
+        // Decided from M3: due M3 + the Block's room-change timer, never later than the decisions deadline (M4).
+        Instant timer = f.window().closesAt().plus(java.time.Duration.ofHours(routing.sla(p.buildingId()).roomChange()));
+        Instant due = timer.isBefore(f.window().decisionsDueAt()) ? timer : f.window().decisionsDueAt();
+        try {
+            return new Created(jdbc.sql("""
+                    WITH next AS (SELECT nextval(pg_get_serial_sequence('req_room_change', 'id')) AS id)
+                    INSERT INTO req_room_change (id, code, term_id, student_id, allocation_id, building_id, kind,
+                                                 target_room_type_id, target_room_class_id, reason_code, details,
+                                                 price_difference, assignee_id, sla_due_at, submitted_at)
+                    OVERRIDING SYSTEM VALUE
+                    SELECT id, 'RC-' || :termCode || '-' || lpad(id::text, greatest(6, length(id::text)), '0'), :term,
+                           :student, :allocation, :building, :kind, :type, :class, :reason, :details, 0,
+                           :assignee, :sla, :now
+                    FROM next
+                    RETURNING code
+                    """)
+                    .param("termCode", f.window().termCode()).param("term", f.window().termId()).param("student", me)
+                    .param("allocation", p.allocationId()).param("building", p.buildingId()).param("kind", t.kind())
+                    .param("type", t.typeId()).param("class", t.classId()).param("reason", t.reason())
+                    .param("details", t.details()).param("assignee", assignee).param("sla", Timestamp.from(due))
+                    .param("now", Timestamp.from(now))
+                    .query(String.class).single());
+        } catch (DuplicateKeyException e) {
+            throw ApiException.conflict("ALREADY_FILED", ALREADY_FILED);
+        }
+    }
+
+    /** The student changes their room change before M3, while it is Submitted; its SLA does not change. */
+    @Transactional
+    public Created edit(String code, CreateCommand cmd) {
+        long me = currentUser.require(Role.STUDENT).userId();
+        Request r = own(code, me);
+        if (!r.status().equals("SUBMITTED")) {
+            throw ApiException.conflict("NOT_EDITABLE", "This request is decided or cancelled, so it can no longer be changed.");
+        }
+        context.checkEditable(r.termId());
+        Moves.Placement p = moves.placement(r.allocationId()).filter(Moves.Placement::active)
+                .orElseThrow(() -> ApiException.conflict("NO_NEXT_TERM_BED", "Your Bed for the next Term was released."));
+        Target t = target(p, r.termId(), cmd);
+        jdbc.sql("""
+                UPDATE req_room_change SET kind = :kind, target_room_type_id = :type, target_room_class_id = :class,
+                       reason_code = :reason, details = :details, version = version + 1
+                WHERE id = :id
+                """).param("kind", t.kind()).param("type", t.typeId()).param("class", t.classId())
+                .param("reason", t.reason()).param("details", t.details()).param("id", r.id()).update();
+        return new Created(r.code());
+    }
+
+    /** The student cancels their room change before M3; it still counts as their one room change of the Term. */
+    @Transactional
+    public void cancel(String code) {
+        long me = currentUser.require(Role.STUDENT).userId();
+        Request r = own(code, me);
+        if (!r.open()) {
+            throw ApiException.conflict("NOT_EDITABLE", "This request is decided or cancelled, so it can no longer be changed.");
+        }
+        context.checkEditable(r.termId());
+        jdbc.sql("""
+                UPDATE req_room_change SET status = 'CANCELLED', decided_at = :now, version = version + 1,
+                       decision_note = 'Cancelled by you.'
+                WHERE id = :id
+                """).param("now", Timestamp.from(Instant.now(clock))).param("id", r.id()).update();
+    }
+
+    private record Target(String kind, long typeId, long classId, String reason, String details) {
+    }
+
+    /** What the student asks for, checked against their next-Term Bed. */
+    private Target target(Moves.Placement p, long termId, CreateCommand cmd) {
         FieldErrors errors = new FieldErrors();
         String kind = cmd.kind() == null ? null : KINDS.get(cmd.kind().trim().toLowerCase(Locale.ROOT));
         // A room change keeps the Room Class (user decision 19/11/2026: no more Room Class changes); older requests
@@ -259,36 +338,10 @@ public class RoomChangeService {
         String details = cmd.details() == null || cmd.details().isBlank() ? null : cmd.details().trim();
         errors.check(details == null || details.length() <= 1000, "details", "Keep the details under 1,000 characters.");
         errors.throwIfAny();
-        if (fees.termPrice(f.window().termId(), typeId, classId).isEmpty()) {
+        if (fees.termPrice(termId, typeId, classId).isEmpty()) {
             throw FieldErrors.single("roomTypeId", "This Room Type and Room Class are not offered.");
         }
-        Instant now = Instant.now(clock);
-        Long assignee = routing.route("ROOM_CHANGE", p.buildingId(), null).orElse(null);
-        // The Block's room-change timer, but never later than the decisions deadline (BE-OPS-03).
-        Instant timer = now.plus(java.time.Duration.ofHours(routing.sla(p.buildingId()).roomChange()));
-        Instant due = timer.isBefore(f.window().decisionsDueAt()) ? timer : f.window().decisionsDueAt();
-        try {
-            return new Created(jdbc.sql("""
-                    WITH next AS (SELECT nextval(pg_get_serial_sequence('req_room_change', 'id')) AS id)
-                    INSERT INTO req_room_change (id, code, term_id, student_id, allocation_id, building_id, kind,
-                                                 target_room_type_id, target_room_class_id, reason_code, details,
-                                                 price_difference, assignee_id, sla_due_at, submitted_at)
-                    OVERRIDING SYSTEM VALUE
-                    SELECT id, 'RC-' || :termCode || '-' || lpad(id::text, greatest(6, length(id::text)), '0'), :term,
-                           :student, :allocation, :building, :kind, :type, :class, :reason, :details, 0,
-                           :assignee, :sla, :now
-                    FROM next
-                    RETURNING code
-                    """)
-                    .param("termCode", f.window().termCode()).param("term", f.window().termId()).param("student", me)
-                    .param("allocation", p.allocationId()).param("building", p.buildingId()).param("kind", kind)
-                    .param("type", typeId).param("class", classId).param("reason", reason).param("details", details)
-                    .param("assignee", assignee).param("sla", Timestamp.from(due))
-                    .param("now", Timestamp.from(now))
-                    .query(String.class).single());
-        } catch (DuplicateKeyException e) {
-            throw ApiException.conflict("OPEN_REQUEST", "You already have an open Room-Change Request for this Term.");
-        }
+        return new Target(kind, typeId, classId, reason, details);
     }
 
     /** The student's Room-Change Requests for the requests screen, newest first. */
@@ -302,8 +355,11 @@ public class RoomChangeService {
         Map<Long, String> termNames = terms.publishedTerms().stream()
                 .collect(Collectors.toMap(TermSummary::id, TermSummary::name));
         Names names = names();
+        Instant now = Instant.now(clock);
         return rows.stream().map(r -> {
             Moves.Placement p = from.get(r.allocationId());
+            boolean canChange = r.status().equals("SUBMITTED")
+                    && context.window(r.termId()).map(w -> w.filing(now)).orElse(false);
             String current = p == null ? "" : names.type(p.roomTypeId()) + " · " + names.roomClass(p.roomClassId()) + " → ";
             String term = termNames.getOrDefault(r.termId(), "") + " · ";
             return new StudentItem(r.code(), "Room change", r.kind().equals("SAME")
@@ -311,7 +367,7 @@ public class RoomChangeService {
                     : term + current + names.type(r.typeId()) + " · " + names.roomClass(r.classId()),
                     r.submittedAt(), STATUSES.get(r.status()),
                     r.decidedAt() == null ? null : new StudentDecision(decisionText(r), r.decidedAt()),
-                    null, null);
+                    null, null, canChange);
         }).toList();
     }
 
@@ -427,6 +483,7 @@ public class RoomChangeService {
         if (!r.open()) {
             throw ApiException.conflict("ALREADY_DECIDED", "This request was already decided.");
         }
+        context.checkDeciding(r.termId());
         Instant now = Instant.now(clock);
         String student = Optional.ofNullable(users.students(List.of(r.studentId())).get(r.studentId()))
                 .map(UserDirectory.Student::name).orElse("The student");
@@ -453,7 +510,6 @@ public class RoomChangeService {
         if (bedId == null || bedId.isBlank()) {
             throw FieldErrors.single("bedId", "Choose a Bed.");
         }
-        context.checkDeciding(r.termId());
         Moves.Placement p = moves.placement(r.allocationId()).filter(Moves.Placement::active)
                 .orElseThrow(() -> ApiException.conflict("ALLOCATION_ENDED",
                         student + " no longer holds the Bed this request was made from."));
@@ -474,7 +530,8 @@ public class RoomChangeService {
                     "The free Beds of this kind are kept for new students.");
         }
         String termName = terms.findPublished(r.termId()).map(TermSummary::name).orElse("the next Term");
-        String text = "In " + termName + " you move to Room " + bed.room() + " · Bed " + bed.bed() + ".";
+        String text = "In " + termName + " you move to Room " + bed.room() + " · Bed " + bed.bed() + "."
+                + " The next-Term fee is issued at M6 for this Bed.";
         // Decided before the move, so the AllocationMoved listener closes only the other requests (BE-2ND-06).
         jdbc.sql("""
                 UPDATE req_room_change SET status = 'APPROVED', target_bed_id = :bed, decided_by = :by, decided_at = :now,
@@ -542,6 +599,46 @@ public class RoomChangeService {
         return jdbc.sql("SELECT * FROM req_room_change WHERE " + (numeric ? "id = :v" : "upper(code) = upper(:v)")
                 + (lock ? " FOR UPDATE" : ""))
                 .param("v", numeric ? (Object) Long.parseLong(value) : value).query(RoomChangeService::request).optional();
+    }
+
+    static final String ALREADY_FILED = "You already asked for a room change this Term. Only one is allowed.";
+    static final String SWAP_FIRST = "You have a swap in progress. Cancel it before you ask for a room change.";
+
+    /** The student's room change of the Term, whatever its status (one per Term). */
+    boolean filed(long studentId, long termId) {
+        return jdbc.sql("SELECT count(*) FROM req_room_change WHERE student_id = :s AND term_id = :t")
+                .param("s", studentId).param("t", termId).query(Long.class).single() > 0;
+    }
+
+    /** A live swap of the student in the Term: one they sent (open) or one they accepted (waiting for a decision). */
+    boolean holdsLiveSwap(long studentId, long termId) {
+        List<Long> mine = moves.allocationsOf(studentId);
+        return jdbc.sql("""
+                SELECT count(*) FROM req_swap
+                WHERE term_id = :t AND ((a_student_id = :s AND status IN ('INVITED', 'PENDING', 'TO_MANAGER'))
+                   OR (b_allocation_id IN (:mine) AND status IN ('PENDING', 'TO_MANAGER')))
+                """).param("t", termId).param("s", studentId).param("mine", mine.isEmpty() ? List.of(-1L) : mine)
+                .query(Long.class).single() > 0;
+    }
+
+    private MyRequest myRequest(long studentId, long termId) {
+        return jdbc.sql("SELECT * FROM req_room_change WHERE student_id = :s AND term_id = :t AND status = 'SUBMITTED'")
+                .param("s", studentId).param("t", termId).query(RoomChangeService::request).optional()
+                .map(r -> new MyRequest(r.code(), r.kind().toLowerCase(Locale.ROOT), String.valueOf(r.typeId()),
+                        label("ROOM_CHANGE_REASON", r.reason()), r.details()))
+                .orElse(null);
+    }
+
+    /** The student's own request, else 404. */
+    private Request own(String code, long studentId) {
+        Request r = find(code, true).filter(x -> x.studentId() == studentId)
+                .orElseThrow(() -> ApiException.notFound("This Room-Change Request does not exist."));
+        return r;
+    }
+
+    /** A room change of the student in the Term still waiting for a decision. */
+    boolean holdsLiveRoomChange(long studentId, long termId) {
+        return openRequest(studentId, termId);
     }
 
     private boolean openRequest(long studentId, long termId) {

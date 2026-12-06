@@ -263,7 +263,7 @@ class ApplicationsIT {
         assertThat(flow.statuses(inviter)).containsExactly("Submitted");
     }
 
-    /** TC-APP-007: cancelling voids an unpaid Deposit; a paid one is refunded by the rule; the student may apply again. */
+    /** TC-APP-007: cancelling voids an unpaid Deposit; a paid one is kept (0 % rule); the student may apply again. */
     @Test
     void cancellationVoidsOrRefunds() throws Exception {
         String auth = bearer(mvc, student(16));
@@ -283,7 +283,9 @@ class ApplicationsIT {
                 SELECT r.status || ':' || r.amount FROM bil_refund r JOIN bil_invoice i ON i.student_id = r.student_id
                 WHERE i.code = :code
                 """).param("code", paid.depositInvoiceId()).query(String.class).list();
-        assertThat(refunds).containsExactly("APPROVED:900000");
+        assertThat(refunds).isEmpty();
+        mvc.perform(get("/invoices/" + paid.depositInvoiceId()).header(HttpHeaders.AUTHORIZATION, auth))
+                .andExpect(jsonPath("$.status").value("Paid"));
         mvc.perform(post("/applications/" + paid.id() + "/cancel").header(HttpHeaders.AUTHORIZATION, auth))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("CANNOT_CANCEL"));
@@ -325,30 +327,21 @@ class ApplicationsIT {
     }
 
     /**
-     * TC-APP-023: The stay length (spec §6.6, D-13) is 1 to stay.max_terms, capped by the semesters the student has left
-     * (stay.program_semesters); it is kept on the Application and shown to the student and the back office; a student
-     * who already holds a Bed for the Term cannot apply (not a continuing resident).
+     * TC-APP-023: An Application has no stay length any more (spec 2026-12-05 R3): an older client's {@code stayTerms}
+     * is ignored and nothing shows one; a student who already holds a Bed for the Term cannot apply (not a continuing
+     * resident).
      */
     @Test
-    void stayTermsOnTheApplication() throws Exception {
-        String auth = bearer(mvc, student(41)); // semester 5 of 9: 5 Terms left
+    void noStayLengthAndNoSecondBed() throws Exception {
+        String auth = bearer(mvc, student(41));
         mvc.perform(get("/applications/eligibility").header(HttpHeaders.AUTHORIZATION, auth))
-                .andExpect(jsonPath("$.maxStayTerms").value(5));
+                .andExpect(jsonPath("$.maxStayTerms").doesNotExist());
         String base = flow.body("4-bed", "Basic", null);
-        flow.submit(auth, base.replaceFirst("\\{", "{\"stayTerms\":6,"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.details.fields.stayTerms").value("Choose from 1 to 5 Terms."));
-        String json = flow.submit(auth, base.replaceFirst("\\{", "{\"stayTerms\":4,")).andExpect(status().isOk())
+        String json = flow.submit(auth, base.replaceFirst("\\{", "{\"stayTerms\":6,")).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
         String id = com.jayway.jsonpath.JsonPath.read(json, "$.id");
         mvc.perform(get("/applications/" + id).header(HttpHeaders.AUTHORIZATION, auth))
-                .andExpect(jsonPath("$.stayTerms").value(4));
-        mvc.perform(get("/students/me/applications").header(HttpHeaders.AUTHORIZATION, auth))
-                .andExpect(jsonPath("$.items[0].stayTerms").value(4));
-        mvc.perform(get("/applications/" + id).header(HttpHeaders.AUTHORIZATION, bearer(mvc, TestAuth.MANAGER_A)))
-                .andExpect(jsonPath("$.stayTerms").value(4));
-        mvc.perform(get("/applications/eligibility").header(HttpHeaders.AUTHORIZATION, bearer(mvc, student(42))))
-                .andExpect(jsonPath("$.maxStayTerms").value(9));
+                .andExpect(jsonPath("$.stayTerms").doesNotExist());
 
         // A student who holds a Bed for the Term stays through requests, not a new Application.
         new StayFlow(mvc, jdbc, flow, flow.openTerm()).livesIn(43, "B-201", "A", true);
@@ -357,5 +350,37 @@ class ApplicationsIT {
                 .andExpect(jsonPath("$.eligible").value(false))
                 .andExpect(jsonPath("$.checks[*].title", hasItem("Not a continuing resident of the Term")));
         flow.submit(resident, base).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("NOT_ELIGIBLE"));
+    }
+
+    /**
+     * TC-APP-050: debt always blocks an Application (spec 2026-12-06 R10): a Term published without the
+     * "No overdue Invoice" rule still refuses a student who owes an overdue Invoice.
+     */
+    @Test
+    void debtAlwaysBlocksAnApplication() throws Exception {
+        long term = flow.openTerm();
+        String keys = jdbc.sql("SELECT eligibility_keys::text FROM cfg_term WHERE id = :t").param("t", term)
+                .query(String.class).optional().orElse(null);
+        jdbc.sql("UPDATE cfg_term SET eligibility_keys = CAST('[\"ENROLLED\"]' AS jsonb) WHERE id = :t")
+                .param("t", term).update();
+        try {
+        jdbc.sql("""
+                INSERT INTO bil_invoice (code, term_id, student_id, building_id, type, title, amount, utility_deposit,
+                                         status, transfer_content, due_at, student_name, student_code, gender)
+                SELECT 'INV-DEBT-' || u.id, :t, u.id, (SELECT min(id) FROM inv_building), 'DAMAGE', 'Check-out balance',
+                       50000, 0, 'OVERDUE', 'CSTAYDEBT' || u.id, now() - interval '2 days', u.display_name,
+                       s.student_code, s.gender
+                FROM auth_user u JOIN auth_student s ON s.user_id = u.id WHERE u.email = :e
+                """).param("t", term).param("e", student(45)).update();
+        String auth = bearer(mvc, student(45));
+        mvc.perform(get("/applications/eligibility").header(HttpHeaders.AUTHORIZATION, auth))
+                .andExpect(jsonPath("$.eligible").value(false))
+                .andExpect(jsonPath("$.checks[*].title", hasItem("No overdue Invoice")));
+        flow.submit(auth, flow.body("4-bed", "Basic", null)).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("NOT_ELIGIBLE"));
+        } finally {
+            jdbc.sql("UPDATE cfg_term SET eligibility_keys = CAST(:k AS jsonb) WHERE id = :t").param("k", keys)
+                    .param("t", term).update();
+        }
     }
 }

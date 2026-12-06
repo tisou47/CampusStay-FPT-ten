@@ -9,7 +9,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.function.Function;
 
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -27,10 +26,9 @@ class TermWizardStore {
     static final Set<String> GENERAL_FIELDS = Set.of("name", "stayStart", "stayEnd");
     static final Set<String> TIMELINE_FIELDS = Set.of("publishAt", "requestsOpenAt", "requestsCloseAt",
             "decisionsDueAt", "reconciliationDueAt", "feesIssueAt", "feesDueAt", "registrationOpensAt",
-            "registrationClosesAt", "resultsPublishedAt", "roommateHours", "depositHours", "balanceDueAt",
-            "checkInStart", "checkInEnd", "checkOutBy");
-    static final Set<String> ROOM_FIELDS = Set.of("blocks", "excludedRooms", "roomTypes", "roomClasses",
-            "reservedNewPercent");
+            "registrationClosesAt", "resultsPublishedAt", "round2ClosesAt", "round2ResultsBy", "roommateHours",
+            "depositHours", "balanceDueAt", "checkInStart", "checkInEnd", "checkOutBy");
+    static final Set<String> ROOM_FIELDS = Set.of("reservedNewPercent");
     static final Set<String> INFORMATION_FIELDS = Set.of("houseRules", "faq");
     static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
 
@@ -88,6 +86,8 @@ class TermWizardStore {
         deadlines.put("reconciliationDueAt", "requestsOpenAt");
         deadlines.put("feesDueAt", "feesIssueAt");
         deadlines.put("registrationClosesAt", "registrationOpensAt");
+        deadlines.put("round2ClosesAt", "resultsPublishedAt");
+        deadlines.put("round2ResultsBy", "round2ClosesAt");
         deadlines.put("balanceDueAt", "resultsPublishedAt");
         deadlines.put("checkInEnd", "checkInStart");
         deadlines.put("checkOutBy", "checkInStart");
@@ -110,6 +110,8 @@ class TermWizardStore {
         v.put("registrationOpensAt", t.registrationOpensAt());
         v.put("registrationClosesAt", t.registrationClosesAt());
         v.put("resultsPublishedAt", t.resultsPublishedAt());
+        v.put("round2ClosesAt", t.round2ClosesAt());
+        v.put("round2ResultsBy", t.round2ResultsBy());
         v.put("roommateHours", t.roommateHours());
         v.put("depositHours", t.depositHours());
         v.put("balanceDueAt", t.balanceDueAt());
@@ -166,11 +168,6 @@ class TermWizardStore {
     boolean invoicesExist(long termId) {
         TermInvoices port = invoices.getIfAvailable();
         return port != null && port.anyIssued(termId);
-    }
-
-    /** The items the Term offers: every one when {@code offer} is empty. */
-    static <T> List<T> offered(List<T> items, Set<Long> offer, Function<T, Long> id) {
-        return offer.isEmpty() ? items : items.stream().filter(x -> offer.contains(id.apply(x))).toList();
     }
 
     List<Catalog.RoomTypeInfo> activeTypes() {

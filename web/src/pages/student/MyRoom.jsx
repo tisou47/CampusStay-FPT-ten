@@ -70,7 +70,7 @@ function Room({ data }) {
   // Your bed's items and the shared ones (the roommates' personal sets are not yours).
   const furnitureCount = furnitureItems?.filter((i) => !i.personal || i.bed === a.bed).length
 
-  const nextTermAttention = data.nextTerm?.state === 'Awaiting extension' || data.nextTerm?.fee?.status === 'Unpaid'
+  const nextTermAttention = data.nextTerm?.fee?.status === 'Unpaid'
 
   const tabs = [
     { key: 'overview', label: t('Room details'), icon: Bed },
@@ -93,7 +93,7 @@ function Room({ data }) {
           }
           className="shrink-0"
         >
-          {t('You do not continue next Term. Photograph every item and the meters, declare what is not Good, and submit before you check out at the desk.')}
+          {t('You do not continue next Term. Photograph every item and the meters, declare what is not Good, and submit: submitting checks you out.')}
         </Alert>
       )}
       {termination && (
@@ -109,7 +109,7 @@ function Room({ data }) {
         >
           {t('Reason: {reason}.', { reason: tr(termination.reason) })}
           {termination.note ? ' ' + termination.note : ''}
-          {termination.status !== 'Checked out' && ' ' + t('Check out at the desk by {date}.', { date: formatDate(termination.moveOutBy) })}
+          {termination.status !== 'Checked out' && ' ' + t('Check out by {date}.', { date: formatDate(termination.moveOutBy) })}
         </Alert>
       )}
       {!resident && a.status === 'Assigned – unpaid' && (
@@ -128,7 +128,7 @@ function Room({ data }) {
               <DoorCodeCard />
               <BalanceCard balance={balance} />
               {!checkIn?.checkedInAt && !resident && <LateCheckInCard />}
-              <RoomQuickLinksCard rulesUrl={data.rulesUrl} />
+              <RoomQuickLinksCard rulesUrl={data.rulesUrl} leaving={Boolean(termination) || data.nextTerm?.state === 'Not continuing'} />
             </div>
           </div>
         )}
@@ -165,6 +165,21 @@ export default function MyRoom() {
         <LoadingState />
       ) : data === undefined ? (
         <ErrorState error={query.error} onRetry={query.reload} />
+      ) : !data.allocation && data.checkedOut ? (
+        <Card padding="none" className="flex min-h-0 flex-1 flex-col">
+          <EmptyBlock
+            icon={LogOut}
+            title={t('You checked out · {room} · Bed {bed}', { room: data.checkedOut.room, bed: data.checkedOut.bed })}
+            action={
+              <Button variant="primary" size="lg" icon={LogOut} to="/student/room/check-out">
+                See the check-out
+              </Button>
+            }
+          >
+            {t('You checked out of {room} on {date}.', { room: data.checkedOut.room, date: formatDate(data.checkedOut.at) })}{' '}
+            {t('Your settlement and the refund of your utility deposit are on the check-out page.')}
+          </EmptyBlock>
+        </Card>
       ) : !data.allocation ? (
         <Card padding="none" className="flex min-h-0 flex-1 flex-col">
           <EmptyBlock

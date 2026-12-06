@@ -1,5 +1,7 @@
 /* Vietnamese texts shown only by the Admin portal (ADR-25, WEB-ADM-32); loaded with it, after ./vi-office.js. */
 export default {
+  "Minutes after a Family Day time slot when students are reminded of guests still inside": "Số phút sau khung giờ Ngày thăm thân thì nhắc sinh viên có khách chưa ra",
+  "A Manager rejected the student's \"I have transferred\"": "Quản lý từ chối báo \"Tôi đã chuyển khoản\" của sinh viên",
   "Date: Last 7 days": "Ngày: 7 ngày qua",
   "Move {item} up": "Đưa {item} lên",
   "Move {item} down": "Đưa {item} xuống",
@@ -61,7 +63,6 @@ export default {
   "Estimated monthly utility per student": "Điện nước ước tính mỗi tháng của một sinh viên",
   "Months held (minimum 2)": "Số tháng giữ (tối thiểu 2)",
   "Utility deposit per student": "Cọc điện nước mỗi sinh viên",
-  "Block room changes and swaps while a utility invoice is overdue": "Chặn đổi phòng và hoán đổi khi còn hóa đơn điện nước quá hạn",
   "Eligibility rules saved": "Đã lưu điều kiện đăng ký",
   "They apply from {term}.": "Áp dụng từ {term}.",
   "the next term that opens": "học kỳ tiếp theo được mở",
@@ -193,7 +194,7 @@ export default {
   "Used for student application IDs and invoice prefixes.": "Dùng cho mã đơn sinh viên và tiền tố hóa đơn.",
   "Stay duration": "Thời gian lưu trú",
   "Total period:": "Toàn bộ thời gian:",
-  "Select the dormitory buildings available for this term.": "Chọn các tòa ký túc xá khả dụng cho học kỳ này.",
+  "The term uses every room of every active block.": "Học kỳ dùng mọi phòng của mọi tòa đang hoạt động.",
   "{n} of {total} blocks selected": "Đã chọn {n}/{total} tòa",
   "New student reservation": "Giữ chỗ tân sinh viên",
   "Quick price presets:": "Mức giá gợi ý nhanh:",
@@ -273,7 +274,7 @@ export default {
   "Residents of {term} leave by {date}: check-in starts on or after that day.": "Sinh viên của {term} rời đi trước {date}: nhận phòng bắt đầu từ ngày đó.",
   "The request asked for Blocks {codes}.": "Đề nghị chọn Tòa {codes}.",
   "{n} of {beds} beds now.": "Hiện là {n}/{beds} giường.",
-  "Beds the term offers with the room tier of each room in this term (Managers set them in room tiers by term), next to the places asked for and the applications so far. Saved blocks and rooms count.": "Số giường học kỳ cung cấp theo hạng của từng phòng trong học kỳ (Quản lý đặt ở Hạng phòng theo học kỳ), bên cạnh số chỗ được đề nghị và số đơn đăng ký đến nay. Tính theo tòa và phòng đã lưu.",
+  "Beds the term offers with the room tier of each room in this term (Managers set them in room tiers by term), next to the places asked for and the applications so far.": "Số giường học kỳ cung cấp theo hạng của từng phòng trong học kỳ (Quản lý đặt ở Hạng phòng theo học kỳ), bên cạnh số chỗ được đề nghị và số đơn đăng ký đến nay.",
   "Not matching their class": "Chưa đạt hạng",
   "Places asked": "Số chỗ đề nghị",
   "Prices are locked": "Giá đã khóa",

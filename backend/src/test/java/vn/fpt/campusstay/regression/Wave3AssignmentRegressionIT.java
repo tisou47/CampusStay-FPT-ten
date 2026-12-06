@@ -80,7 +80,7 @@ class Wave3AssignmentRegressionIT {
     private String furniture(long allocation, String item, String staff) throws Exception {
         return RegressionSupport.body(mvc.perform(put("/check-outs/" + allocation + "/furniture")
                 .header(HttpHeaders.AUTHORIZATION, staff).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"items\":[{\"itemId\":\"" + item + "\",\"condition\":\"Damaged\"}],\"studentPresent\":false}"))
+                .content("{\"items\":[{\"itemId\":\"" + item + "\",\"condition\":\"Damaged\"}]}"))
                 .andExpect(status().isOk()));
     }
 
@@ -112,9 +112,9 @@ class Wave3AssignmentRegressionIT {
         assertThat(damageInvoices(3)).as("C's DAMAGE Invoices after the second check-out").isEqualTo(1);
     }
 
-    /** TC-ASG-402 (BE-ASG-20): a student listed without a Block is waitlisted when the run's last Block is committed. */
+    /** TC-ASG-402 (BE-ASG-20): a student listed without a Block is Not placed when Round 1 is published. */
     @Test
-    void blocklessItemIsWaitlisted() throws Exception {
+    void blocklessItemIsNotPlaced() throws Exception {
         List<RegressionSupport.Applied> apps = r.approved("2-bed", "Basic", 6, 7);
         String run = r.startRun();
         long runId = Long.parseLong(run.substring("RUN-".length()));
@@ -123,19 +123,43 @@ class Wave3AssignmentRegressionIT {
                 WHERE run_id = :run AND application_id = (SELECT id FROM app_application WHERE code = :c)
                 """).param("run", runId).param("c", apps.get(1).id()).update();
         r.postJson("/assignment-runs/" + run + "/commit", r.manager(), "{\"block\":\"A\",\"reason\":\"Test\"}").andExpect(status().is2xxSuccessful());
+        r.publish(1);
         assertThat(jdbc.sql("SELECT status FROM app_application WHERE code = :c").param("c", apps.get(1).id())
-                .query(String.class).single()).isEqualTo("WAITLISTED");
+                .query(String.class).single()).isEqualTo("NOT_PLACED");
     }
 
-    /** TC-ASG-403 (BE-ASG-13): the desk cannot record a late arrival past the last day the online request allows. */
+    /** TC-ASG-403 (BE-ASG-13): the desk cannot record a late arrival past the last day the online request allows (the day is the rule's since R9; once that day passed: 409). */
     @Test
     void deskLateCheckInIsLimited() throws Exception {
         r.livesIn(8, "A-307", "A", false);
+        // Once the last day for a late check-in passed, the desk cannot record one (409).
+        Long term = jdbc.sql("""
+                SELECT a.term_id FROM asg_allocation a JOIN auth_student s ON s.user_id = a.student_id
+                WHERE s.student_code = 'SE190008' AND a.status = 'ACTIVE'
+                """).query(Long.class).single();
+        java.util.Map<String, Object> was = jdbc.sql("SELECT check_in_start, check_in_end FROM cfg_term WHERE id = :t")
+                .param("t", term).query().singleRow();
+        jdbc.sql("UPDATE cfg_term SET check_in_start = CURRENT_DATE - 61, check_in_end = CURRENT_DATE - 60 WHERE id = :t")
+                .param("t", term).update();
+        try {
+            var over = mvc.perform(multipart("/late-check-ins").param("studentCode", "SE190008")
+                    .param("reason", "Flight delayed").header(HttpHeaders.AUTHORIZATION, r.bearer(TestAuth.STAFF_A)))
+                    .andReturn().getResponse();
+            assertThat(over.getStatus()).as(over.getContentAsString()).isEqualTo(409);
+            assertThat(over.getContentAsString()).contains("LATE_CHECK_IN_OVER");
+        } finally {
+            jdbc.sql("UPDATE cfg_term SET check_in_start = :s, check_in_end = :e WHERE id = :t")
+                    .param("s", was.get("check_in_start")).param("e", was.get("check_in_end")).param("t", term).update();
+        }
         var res = mvc.perform(multipart("/late-check-ins").param("studentCode", "SE190008")
                 .param("reason", "Flight delayed").param("requestedFor", "2031-12-01")
                 .header(HttpHeaders.AUTHORIZATION, r.bearer(TestAuth.STAFF_A))).andReturn().getResponse();
-        assertThat(res.getStatus()).as(res.getContentAsString()).isEqualTo(400);
-        assertThat(res.getContentAsString()).contains("requestedFor");
+        // Since spec 2026-12-06 R9 nobody chooses the day: the sent one is ignored, the rule's last day is kept.
+        assertThat(res.getStatus()).as(res.getContentAsString()).isEqualTo(200);
+        assertThat(jdbc.sql("""
+                SELECT requested_for < DATE '2031-12-01' FROM asg_late_check_in l JOIN asg_allocation a ON a.id = l.allocation_id
+                JOIN auth_student s ON s.user_id = a.student_id WHERE s.student_code = 'SE190008'
+                """).query(Boolean.class).single()).isTrue();
     }
 
     /** TC-ASG-404 (BE-ASG-14): a second online late check-in is refused before its evidence file is stored. */
@@ -163,7 +187,7 @@ class Wave3AssignmentRegressionIT {
      */
     @Test
     void lateCheckInAndCheckOutDraftFollowAMove() {
-        long arriving = r.livesIn(10, "A-309", "A", false);
+        long arriving = r.livesIn(14, "A-304", "A", false);
         jdbc.sql("""
                 INSERT INTO asg_late_check_in (allocation_id, reason, requested_for, window_closed_at, status, deadline)
                 VALUES (:a, 'Visa', DATE '2031-01-08', now(), 'APPROVED', DATE '2031-01-08')

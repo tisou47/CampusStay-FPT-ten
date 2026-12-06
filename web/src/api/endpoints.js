@@ -127,6 +127,7 @@ export const api = {
     cancel: (id, body) => http.post(`/applications/${id}/cancel`, body),
     /** A waitlisted Application: leave the waitlist → { applicationId, refund }; the whole Deposit is refunded (A-61). */
     withdraw: (id) => http.post(`/applications/${id}/withdraw`),
+    toRound2: (id, body) => http.post(`/applications/${id}/round2`, body),
     // Back office
     list: g('/applications'),
     /** Staff decision on one Application: { decision: 'Approved'|'Rejected', note } (note required when rejecting). */
@@ -157,15 +158,6 @@ export const api = {
     addUpdate: (id, body) => http.post(`/maintenance-requests/${id}/updates`, body),
   },
   /* ---------------------------------------------------------------- Term transition (Change Spec v2 phase 6) */
-  /** Extension and end of stay (spec §6.10). */
-  stay: {
-    /** { terms, reason } → { id, status, automatic, note }. */
-    extend: (body) => http.post('/students/me/stay/extension', body),
-    /** { reason } → { id, status, automatic, note }: the Bed kept for the next Term is released. */
-    end: (body) => http.post('/students/me/stay/end', body),
-    requests: g('/stay-requests'),
-    decide: (id, body) => http.post(`/stay-requests/${id}/decision`, body),
-  },
   /** Every open next-Term request of a window, decided in bulk: { items: [{ kind, id }], decision, reason }. */
   nextTermRequests: {
     list: g('/next-term-requests'),
@@ -179,15 +171,11 @@ export const api = {
     /** Manager: preview with blockers, then issue the next-Term fees: { termId }. */
     fees: g('/next-term-fees'),
     issueFees: (body) => http.post('/next-term-fees/issue', body),
+    /** Manager: remind a continuing resident who owes an overdue Invoice, or end their next-Term stay (R10). */
+    remindDebtor: (allocationId) => http.post(`/next-term-fees/debtors/${allocationId}/remind`),
+    endForDebt: (allocationId) => http.post(`/next-term-fees/debtors/${allocationId}/end`),
     /** Leavers, movers and Rooms whose residents change between two Terms. */
     turnover: g('/turnover'),
-  },
-  /** Operational moves during a Term (spec §6.13): nothing is charged. */
-  operationalMoves: {
-    /** { allocationId } or { q: student code } → the student, free Beds, reasons. */
-    options: g('/operational-moves/options'),
-    move: (body) => http.post('/operational-moves', body),
-    list: g('/operational-moves'),
   },
   /** Enrollment reconciliation of a Term (spec §6.12). */
   reconciliations: {
@@ -203,6 +191,9 @@ export const api = {
     /** Student form options: the next-Term Bed, Room Types/Classes, the next Term's prices, the window, reasons. */
     options: g('/room-changes/options'),
     create: (body) => http.post('/room-changes', body),
+    /** Before M3 the student changes their Submitted request (same body as create) or cancels it. */
+    update: (id, body) => http.put(`/room-changes/${id}`, body),
+    cancel: (id) => http.post(`/room-changes/${id}/cancel`),
     // Back office
     list: g('/room-changes'),
     matchingBeds: (id, opts) => http.get(`/room-changes/${id}/matching-beds`, undefined, opts),
@@ -211,9 +202,8 @@ export const api = {
   swaps: {
     /** Student: invite a specific Student to swap. Body { studentCode, reason }. */
     create: (body) => http.post('/swaps', body),
-    board: g('/swap-board'),
-    savePost: (body) => http.put('/swap-board/my-post', body),
-    requestPost: (postId) => http.post(`/swap-board/posts/${postId}/request`),
+    /** The sender cancels their invitation before M3, accepted or not. */
+    cancel: (id) => http.post(`/swaps/${id}/cancel`),
     invitation: (id, opts) => http.get(`/swap-invitations/${id}`, undefined, opts),
     respond: (id, body) => http.post(`/swap-invitations/${id}/respond`, body),
     // Back office
@@ -240,10 +230,10 @@ export const api = {
     resolveConflict: (runId, applicationId, body) => http.post(`/assignment-runs/${runId}/conflicts/${applicationId}/resolve`, body),
     /** A Manager commits a Block: { block }. Allocations, Balance Invoices and notifications follow at once (ADR-19, C-38). */
     commit: (runId, body) => http.post(`/assignment-runs/${runId}/commit`, body),
-    /** Round 2 of a Term (FR-APP-07): { termId, waitlisted, openOffers, freeBeds }. */
-    round2: (termId, opts) => http.get('/round2', { termId }, opts),
-    /** A Manager offers the free Beds to the waitlisted students: { termId } → { offered, waitlisted, freeBeds }. */
-    runRound2: (body) => http.post('/round2/run', body),
+    /** The Term's rounds (A-84): { items: [{ round, closesAt, deadline, publishedAt, runStatus }] }. */
+    rounds: (termId, opts) => http.get('/assignment-rounds', { termId }, opts),
+    /** A Manager publishes a round (A-84) → { placed, notPlaced, cancelled, late }. */
+    publishRound: (termId, round) => http.post(`/assignment-rounds/${termId}/${round}/publish`, {}),
     /**
      * Who Round 2 reached (A-58): { termId, status (Pending, Accepted, Declined, Expired, Withdrawn, No offer), q, page,
      * pageSize } → { items: [{ id, applicationId, studentName, studentCode, requested, status, offeredAt, expiresAt,
@@ -261,7 +251,6 @@ export const api = {
     setOutOfService: (code, body) => http.post(`/inventory/rooms/${code}/out-of-service`, body),
     backInService: (code) => http.post(`/inventory/rooms/${code}/back-in-service`),
     /** multipart file (CSV or XLSX, a column of Room codes) → { rooms: [{ code, block, floor }], unknown: [code] }. */
-    roomCodes: (formData) => http.post('/inventory/room-codes', formData),
     /** The Room panel: its Room Class in the Term and the next one, furniture conformance, items, door code state. */
     details: (code, query, opts) => http.get(`/inventory/rooms/${code}/details`, query, opts),
     /** The Room hub: { details, sections: { residents, meterReadings, maintenance, inspections } } (spec §11.3). */
@@ -660,23 +649,19 @@ export const api = {
   },
   checkOutFurniture: {
     view: (allocationId, opts) => http.get(`/check-outs/${allocationId}/furniture`, undefined, opts),
-    /** { items: [{ itemId, condition, note, amount, overrideReason, managerReview }], studentPresent }. */
+    /** { items: [{ itemId, condition, note, amount, overrideReason }], electricity, water }: settled at the confirmation. */
     record: (allocationId, body) => http.put(`/check-outs/${allocationId}/furniture`, body),
-    /** Staff answer a student's disagreement after checking again: { answer }; the student is asked to agree. */
-    answerDispute: (allocationId, body) => http.post(`/check-outs/${allocationId}/dispute/answer`, body),
-    reviews: g('/check-out-reviews'),
-    decide: (allocationId, itemId, body) => http.post(`/check-out-reviews/${allocationId}/${itemId}`, body),
-    /** Shared damage the student declined (owner decision 25/11/2026): { keep, note }. */
-    decideClaim: (claimId, body) => http.post(`/check-out-reviews/claims/${claimId}`, body),
     mine: g('/students/me/check-out'),
-    agree: () => http.post('/students/me/check-out/agree'),
-    /** The student's meter readings before check-out: { electricity, water } (a photo of the meters first, taken in the app). */
-    saveMeters: (body) => http.put('/students/me/check-out/meters', body),
-    /** Submits the check-out declaration: every item and the meters with a photo; final after this. */
-    submit: () => http.post('/students/me/check-out/submit'),
-    /** The student does not agree: { itemIds, reason }; the Staff member who recorded the charges answers. */
-    dispute: (body) => http.post('/students/me/check-out/dispute', body),
-    answerClaim: (id, body) => http.post(`/students/me/damage-claims/${id}`, body),
+    /** { electricity, water }: submits the declaration (every item and both meter photos) and checks the student out. */
+    submit: (body) => http.post('/students/me/check-out/submit', body),
+    /** { note }: Staff flag a self check-out for verification (spec 2026-12-06 R6). */
+    flag: (allocationId, body) => http.post(`/check-outs/${allocationId}/flag`, body),
+    /** { electricity, water, items }: Staff's record of a flagged report; the settlement is corrected by difference. */
+    verify: (allocationId, body) => http.post(`/check-outs/${allocationId}/verification`, body),
+    /** Rooms to check at the turnover (R5): { term, items: [{ room, reasons, reports }] }. */
+    turnover: (scope) => http.get('/check-outs/turnover', { block: scope?.block }),
+    /** { items: [{ itemId, condition }] }: Staff's record of a Room; corrects the reports it contradicts. */
+    recordRoom: (room, block, body) => http.put(`/check-outs/turnover/${encodeURIComponent(room)}`, body, { query: { block } }),
   },
 
   exports: {

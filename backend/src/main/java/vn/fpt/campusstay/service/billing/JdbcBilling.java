@@ -8,6 +8,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -354,6 +355,24 @@ class JdbcBilling implements Billing {
 
     @Override
     @Transactional(readOnly = true)
+    public Set<Long> withOverdueInvoice(Collection<Long> studentIds) {
+        if (studentIds.isEmpty()) {
+            return Set.of();
+        }
+        return Set.copyOf(jdbc.sql("SELECT DISTINCT i.student_id FROM bil_invoice i WHERE i.student_id = ANY(:students) AND "
+                        + InvoiceStore.DEBT)
+                .param("students", studentIds.toArray(Long[]::new)).query(Long.class).list());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean hasClaimWaiting(long studentId) {
+        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM bil_payment_claim WHERE student_id = :s AND status = 'CLAIMED')")
+                .param("s", studentId).query(Boolean.class).single();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public long studentsWithOverdueInvoice() {
         return jdbc.sql("SELECT count(DISTINCT i.student_id) FROM bil_invoice i WHERE " + InvoiceStore.DEBT)
                 .query(Long.class).single();
@@ -542,6 +561,18 @@ class JdbcBilling implements Billing {
 
     @Override
     @Transactional(readOnly = true)
+    public Optional<MeterValue> readingBeforeCheckOut(long roomId, long allocationId) {
+        return settlements.meterBeforeCheckOut(roomId, allocationId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<MeterValue> checkOutShareStart(long roomId, long allocationId) {
+        return settlements.checkOutShareStart(roomId, allocationId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public Map<Long, MeterValue> lastReadings(Collection<Long> roomIds) {
         return settlements.lastMeters(roomIds);
     }
@@ -570,7 +601,16 @@ class JdbcBilling implements Billing {
     @Override
     @Transactional(readOnly = true, noRollbackFor = ApiException.class) // callers estimate again without the reading
     public Settlement estimateCheckOut(SettlementRequest request) {
-        return settlements.compute(request).settlement();
+        Settlement s = settlements.compute(request).settlement();
+        return request.mover() ? moverSettlement(request) : s;
+    }
+
+    /**
+     * A mover's check-out (spec 2026-12-06 R4): damage only; the close bills both Rooms' Utility by time and the
+     * Utility Deposit carries over to the new Room.
+     */
+    private static Settlement moverSettlement(SettlementRequest r) {
+        return new Settlement(0, null, 0, 0, r.damageCharge(), -r.damageCharge(), null, null, null);
     }
 
     @Override
@@ -580,7 +620,6 @@ class JdbcBilling implements Billing {
             throw new IllegalArgumentException("A check-out settlement needs the final meter reading");
         }
         CheckOutSettlements.Computed computed = settlements.compute(r);
-        Settlement s = computed.settlement();
         Instant now = Instant.now(clock);
         jdbc.sql("""
                 INSERT INTO bil_meter_cut (room_id, cut_date, electricity, water, reason, allocation_id, recorded_by)
@@ -589,17 +628,155 @@ class JdbcBilling implements Billing {
                 .param("room", r.roomId()).param("day", LocalDate.ofInstant(now, TimeConfig.CAMPUS_ZONE))
                 .param("electricity", r.electricity()).param("water", r.water()).param("allocation", r.allocationId())
                 .param("by", recordedBy).update();
+        if (r.mover()) {
+            Settlement s = moverSettlement(r);
+            Optional<IssuedInvoice> invoice = r.damageCharge() <= 0 ? Optional.empty()
+                    : Optional.of(issueCharge(new ChargeRequest(r.termId(), r.studentId(), r.allocationId(),
+                            r.buildingId(), "DAMAGE", "Check-out damage", r.damageCharge(),
+                            List.of(new ChargeLine("Damage charge", r.damageCharge())),
+                            now.plus(Duration.ofDays(utility.prices().paymentDueDays())),
+                            "Check-out · Room " + r.room())));
+            return new SettledCheckOut(s, Optional.empty(), invoice);
+        }
+        return settle(computed, r.termId(), r.studentId(), r.allocationId(), r.buildingId(), r.room(), "Check-out", now);
+    }
+
+    @Override
+    public Correction correctCheckOut(SettlementRequest r, long recordedBy) {
+        record Cut(long id, Instant at, BigDecimal electricity, BigDecimal water) {
+        }
+        Cut cut = jdbc.sql("""
+                SELECT id, created_at, electricity, water FROM bil_meter_cut
+                WHERE allocation_id = :a AND reason = 'CHECK_OUT' ORDER BY id DESC LIMIT 1 FOR UPDATE
+                """).param("a", r.allocationId())
+                .query((rs, i) -> new Cut(rs.getLong("id"), rs.getTimestamp("created_at").toInstant(),
+                        rs.getBigDecimal("electricity"), rs.getBigDecimal("water")))
+                .optional().orElse(null);
+        long before = 0;
+        long after = 0;
+        if (cut != null) {
+            BigDecimal electricity = r.electricity() == null ? cut.electricity() : r.electricity();
+            BigDecimal water = r.water() == null ? cut.water() : r.water();
+            // A mover's Utility is billed by the close from the corrected cut: only the damage is corrected here.
+            if (!r.mover()) {
+                before = settlements.shareAt(r.roomId(), r.studentId(), cut.id(), cut.at(), cut.electricity(), cut.water());
+                after = settlements.shareAt(r.roomId(), r.studentId(), cut.id(), cut.at(), electricity, water);
+            }
+            jdbc.sql("UPDATE bil_meter_cut SET electricity = :e, water = :w WHERE id = :id").param("e", electricity)
+                    .param("w", water).param("id", cut.id()).update();
+        } else if (r.electricity() != null || r.water() != null) {
+            // A check-out recorded without a reading (an older desk check-out): only the furniture can be corrected.
+            throw ApiException.conflict("NO_CHECK_OUT_READING",
+                    "This check-out has no meter reading to correct. Record the furniture only.");
+        }
+        long difference = after - before + r.damageCharge();
+        Instant now = Instant.now(clock);
+        record Pending(long id, long amount, long paid) {
+        }
+        Optional<Pending> pending = jdbc.sql("""
+                SELECT id, amount, paid_amount FROM bil_refund
+                WHERE source_type = 'CHECK_OUT' AND source_id = :a AND status = 'PENDING' FOR UPDATE
+                """).param("a", r.allocationId())
+                .query((rs, i) -> new Pending(rs.getLong("id"), rs.getLong("amount"), rs.getLong("paid_amount")))
+                .optional();
+        long rest = difference;
+        if (pending.isPresent()) {
+            Pending p = pending.get();
+            // More owed comes off the refund; less owed goes back on it, up to what was held.
+            long amount = Math.max(0, Math.min(p.paid(), p.amount() - difference));
+            rest = difference - (p.amount() - amount);
+            jdbc.sql("UPDATE bil_refund SET amount = :amount, version = version + 1 WHERE id = :id")
+                    .param("amount", amount).param("id", p.id()).update();
+        }
+        String room = "Room " + r.room();
+        if (rest > 0) {
+            List<ChargeLine> lines = new ArrayList<>();
+            if (after != before) {
+                lines.add(new ChargeLine("Utility share after Staff's reading", after - before));
+            }
+            if (r.damageCharge() != 0) {
+                lines.add(new ChargeLine("Damage after Staff's record", r.damageCharge()));
+            }
+            if (rest != difference) {
+                lines.add(new ChargeLine("Taken from the pending refund", rest - difference));
+            }
+            issueCharge(new ChargeRequest(r.termId(), r.studentId(), r.allocationId(), r.buildingId(), "DAMAGE",
+                    "Check-out correction", rest, lines,
+                    now.plus(Duration.ofDays(utility.prices().paymentDueDays())), "Check-out correction · " + room));
+        } else if (rest < 0 && r.mover()) {
+            // A mover has no deposit refund to put it back on: less damage first comes off the unpaid damage Invoices
+            // (voided, the rest issued again), and only what was paid is refunded.
+            long credit = -rest;
+            List<long[]> unpaid = jdbc.sql("""
+                    SELECT id, amount FROM bil_invoice
+                    WHERE allocation_id = :a AND type = 'DAMAGE' AND (title LIKE 'Check-out damage%' OR title LIKE 'Check-out correction%')
+                      AND status IN ('UNPAID', 'OVERDUE') ORDER BY id DESC
+                    """).param("a", r.allocationId()).query((rs, i) -> new long[] {rs.getLong(1), rs.getLong(2)})
+                    .list();
+            for (long[] inv : unpaid) {
+                if (credit <= 0 || !voidUnpaid(inv[0], "Check-out corrected by Staff")) {
+                    continue;
+                }
+                long kept = inv[1] - Math.min(inv[1], credit);
+                credit -= inv[1] - kept;
+                if (kept > 0) {
+                    issueCharge(new ChargeRequest(r.termId(), r.studentId(), r.allocationId(), r.buildingId(), "DAMAGE",
+                            "Check-out correction", kept, List.of(new ChargeLine("Damage after Staff's record", kept)),
+                            now.plus(Duration.ofDays(utility.prices().paymentDueDays())),
+                            "Check-out correction · " + room));
+                }
+            }
+            if (credit > 0) {
+                insertRefund(new RefundDraft(r.termId(), r.studentId(), r.buildingId(), null, "OTHER", r.allocationId(),
+                        "Check-out correction · " + room, null, credit, credit, false));
+            }
+        } else if (rest < 0) {
+            insertRefund(new RefundDraft(r.termId(), r.studentId(), r.buildingId(), null, "OTHER", r.allocationId(),
+                    "Check-out correction · " + room, null, -rest, -rest, false));
+        }
+        audit.record("CHECK_OUT_CORRECTED", AuditLog.Tone.INFO, "Allocation", r.allocationId(), room,
+                Map.of("shareBefore", before, "shareAfter", after, "damage", r.damageCharge(), "difference",
+                        difference));
+        return new Correction(before, after, difference);
+    }
+
+    /**
+     * Settles a stay that ended without a check-out once the month covering its end is closed (spec 2026-12-06 R2,
+     * called by {@link MeterService#close}): the shares the closes kept and the unpaid Invoices are taken from the
+     * Utility Deposit, as a check-out does. Once per stay.
+     */
+    void settleNoCheckOut(RoomStays.Stay stay, List<Long> stayAllocations, long buildingId, String room) {
+        List<Long> ids = stayAllocations.isEmpty() ? List.of(stay.allocationId()) : stayAllocations;
+        if (jdbc.sql("INSERT INTO bil_no_check_out_settlement (allocation_id) VALUES (:a) ON CONFLICT DO NOTHING")
+                .param("a", stay.allocationId()).update() == 0) {
+            return;
+        }
+        Instant now = Instant.now(clock);
+        long share = jdbc.sql("""
+                SELECT coalesce(sum(amount), 0) FROM bil_deferred_utility
+                WHERE allocation_id IN (:ids) AND settled_at IS NULL
+                """).param("ids", ids).query(Long.class).single();
+        jdbc.sql("UPDATE bil_deferred_utility SET settled_at = :now WHERE allocation_id IN (:ids) AND settled_at IS NULL")
+                .param("now", Timestamp.from(now)).param("ids", ids).update();
+        String until = "until " + DateTimeFormatter.ofPattern("dd/MM/yyyy")
+                .format(LocalDate.ofInstant(stay.to(), TimeConfig.CAMPUS_ZONE));
+        settle(settlements.withoutReading(stay.termId(), stay.studentId(), ids, share, until), stay.termId(),
+                stay.studentId(), stay.allocationId(), buildingId, room, "No check-out", now);
+    }
+
+    private SettledCheckOut settle(CheckOutSettlements.Computed computed, long termId, long studentId,
+            long allocationId, long buildingId, String room, String source, Instant now) {
+        Settlement s = computed.settlement();
         settleFromDeposit(computed.unpaidIds(), now);
-        TermSummary term = term(r.termId());
         Optional<Long> refundId = Optional.empty();
         Optional<IssuedInvoice> invoice = Optional.empty();
         if (s.refund() > 0) {
-            refundId = Optional.of(insertRefund(new RefundDraft(r.termId(), r.studentId(), r.buildingId(), null,
-                    "CHECK_OUT", r.allocationId(), "Utility Deposit settlement · Room " + r.room(),
+            refundId = Optional.of(insertRefund(new RefundDraft(termId, studentId, buildingId, null,
+                    "CHECK_OUT", allocationId, "Utility Deposit settlement · Room " + room,
                     fees.refundRule("UTILITY_DEPOSIT").map(FeePolicy.RefundRule::id).orElse(null), s.held(), s.refund(),
                     false)));
-            audit.record("REFUND_REQUESTED", AuditLog.Tone.INFO, "Allocation", r.allocationId(), "Room " + r.room(),
-                    Map.of("amount", s.refund(), "source", "Check-out", "status", "Pending"));
+            audit.record("REFUND_REQUESTED", AuditLog.Tone.INFO, "Allocation", allocationId, "Room " + room,
+                    Map.of("amount", s.refund(), "source", source, "status", "Pending"));
         } else if (s.refund() < 0) {
             List<Map<String, Object>> lines = new ArrayList<>();
             if (s.share() > 0) {
@@ -614,11 +791,11 @@ class JdbcBilling implements Billing {
             if (s.held() > 0) {
                 lines.add(Map.of("label", "Utility Deposit held", "amount", -s.held()));
             }
-            invoice = Optional.of(issueCharge(new ChargeRequest(r.termId(), r.studentId(), r.allocationId(), r.buildingId(),
+            invoice = Optional.of(issueCharge(new ChargeRequest(termId, studentId, allocationId, buildingId,
                     "DAMAGE", "Check-out balance", -s.refund(),
                     lines.stream().map(l -> new ChargeLine((String) l.get("label"), ((Number) l.get("amount")).longValue()))
                             .toList(),
-                    now.plus(Duration.ofDays(utility.prices().paymentDueDays())), "Check-out · Room " + r.room())));
+                    now.plus(Duration.ofDays(utility.prices().paymentDueDays())), source + " · Room " + room)));
         }
         return new SettledCheckOut(s, refundId, invoice);
     }

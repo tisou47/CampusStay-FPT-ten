@@ -10,6 +10,7 @@ import { Checkbox } from '@/components/ui/Choice'
 import { Alert, Card, Facts } from '@/components/ui/Display'
 import { formatDateTime, formatVnd } from '@/lib/format'
 import { WizardActions, WizardLayout, classLabel, clearDraft, isTwoBed, roommateLabel, stepPaths, useWizard } from './wizard'
+import { registrationCloses } from '../shared'
 import { t, tr } from '@/i18n'
 
 // SCR-APP-01 Application Wizard – 4 Review and submit (Figma 15:580)
@@ -56,7 +57,6 @@ export default function ApplyReview() {
             }
           : undefined,
         consent: draft.consent,
-        stayTerms: draft.stayTerms ?? 1,
       }),
     {
       onSuccess: (result) => {
@@ -111,7 +111,6 @@ export default function ApplyReview() {
             ['Room type', roomType?.name ?? '—'],
             ['Room tier', classLabel(helpers.roomClass(draft.roomClassId)) ?? '—'],
             ['Roommate', roommateLabel(draft, roomType) ?? '—'],
-            ['Stay length', t((draft.stayTerms ?? 1) === 1 ? '{n} term' : '{n} terms', { n: draft.stayTerms ?? 1 })],
           ]}
         />
         {usePrefs && (
@@ -152,9 +151,9 @@ export default function ApplyReview() {
       </section>
 
       <Alert type="warning" title="Room type and room tier are locked after submit" className="shrink-0">
-        {term?.registrationClosesAt
-          ? t('To change them, cancel this application and apply again before {date}.', { date: formatDateTime(term.registrationClosesAt) })
-          : t('To change them, cancel this application and apply again while registration is open.')}
+        {registrationCloses(term)
+          ? t('To change them, cancel this application and apply again before {date}. A paid deposit may not be refunded when you cancel: see the cancellation rule.', { date: formatDateTime(registrationCloses(term)) })
+          : t('To change them, cancel this application and apply again while registration is open. A paid deposit may not be refunded when you cancel: see the cancellation rule.')}
       </Alert>
     </WizardLayout>
   )

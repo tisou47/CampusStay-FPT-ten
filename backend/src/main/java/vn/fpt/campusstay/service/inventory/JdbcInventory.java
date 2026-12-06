@@ -80,21 +80,13 @@ class JdbcInventory implements Inventory {
         return ofBuilding(currentTerm(), buildingId);
     }
 
-    /**
-     * Also only the Blocks the Term uses, without the Rooms it leaves out (ADR-20, spec §6.4 step 3), and only the Room
-     * Types and Classes it offers.
-     */
+    /** In-service Beds of in-service Rooms of active Blocks: every Term uses every Room (spec 2026-12-05 R5). */
     private List<BedSlot> assignable(Long termId) {
         List<BedSlot> beds = jdbc.sql(SLOT + """
                 WHERE b.status = 'IN_SERVICE' AND r.status = 'IN_SERVICE' AND bu.status = 'ACTIVE'
                 ORDER BY r.code, b.label
                 """).param("term", termId).query(JdbcInventory::slot).list();
-        if (termId == null) {
-            return beds;
-        }
-        TermCatalog.TermRooms rooms = terms.rooms(termId);
-        return rooms.all() ? beds : beds.stream()
-                .filter(b -> rooms.uses(b.buildingId(), b.roomId(), b.roomTypeId(), b.roomClassId())).toList();
+        return beds;
     }
 
     private Map<Long, BedSlot> byId(Long termId, Collection<Long> bedIds) {
@@ -195,6 +187,17 @@ class JdbcInventory implements Inventory {
                 """).query((rs, i) -> Map.entry(rs.getString("observed"), rs.getInt("loss"))).list()
                 .forEach(e -> loss.put(e.getKey(), Math.max(0, Math.min(100, e.getValue()))));
         return loss;
+    }
+
+    @Override
+    public Map<Long, java.time.Instant> repairedAt(long roomId) {
+        Map<Long, java.time.Instant> result = new java.util.HashMap<>();
+        jdbc.sql("""
+                SELECT e.item_id, max(e.at) AS at FROM inv_furniture_event e JOIN inv_furniture_item i ON i.id = e.item_id
+                WHERE i.room_id = :room AND e.kind = 'REPAIR' AND e.to_value = 'Resolved' GROUP BY e.item_id
+                """).param("room", roomId)
+                .query((rs, n) -> result.put(rs.getLong("item_id"), rs.getTimestamp("at").toInstant())).list();
+        return result;
     }
 
     private static final Map<String, String> LEVEL_TO_HANDOVER = Map.of(

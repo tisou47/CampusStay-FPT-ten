@@ -103,7 +103,7 @@ class ResidenceIT {
         getAs("/students/me/allocation", first.auth())
                 .andExpect(jsonPath("$.allocation.status").value("Assigned – unpaid"))
                 .andExpect(jsonPath("$.allocation.codeReleased").value(false))
-                .andExpect(jsonPath("$.stayTerms").value(1));
+                .andExpect(jsonPath("$.stayTerms").doesNotExist());
         getAs("/students/me/door-code", first.auth())
                 .andExpect(jsonPath("$.status").value("Not ready"))
                 .andExpect(jsonPath("$.note").value("You receive the door code once your Balance is paid."));
@@ -179,9 +179,9 @@ class ResidenceIT {
                 """).param("app", late.applicationId()).query(String.class).single();
         mvc.perform(post("/late-check-ins/" + requestId + "/decision").header(HttpHeaders.AUTHORIZATION,
                 bearer(mvc, MANAGER_A)).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"decision\":\"Approved\",\"deadline\":\"2031-01-08\",\"balanceDue\":\"2031-01-09\"}"))
+                .content("{\"decision\":\"Approved\",\"balanceDue\":\"2031-12-31\"}"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.details.fields.balanceDue").value("The Balance is paid before check-in: choose a day up to 08/01/2031."));
+                .andExpect(jsonPath("$.details.fields.balanceDue", org.hamcrest.Matchers.startsWith("The Balance is paid before check-in")));
         mvc.perform(post("/late-check-ins/" + requestId + "/decision").header(HttpHeaders.AUTHORIZATION,
                 bearer(mvc, MANAGER_A)).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"decision\":\"Approved\",\"deadline\":\"2031-01-08\",\"balanceDue\":\"2031-01-07\"}"))

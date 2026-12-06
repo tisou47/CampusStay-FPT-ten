@@ -69,7 +69,7 @@ class AssignmentRegressionIT {
         jdbc.sql("UPDATE app_round2_option SET held = FALSE WHERE held").update();
         jdbc.sql("""
                 UPDATE asg_allocation SET status = 'CANCELLED', ended_at = now(), end_reason = 'CANCELLED'
-                WHERE status = 'ACTIVE' AND bed_id IN (SELECT b.id FROM inv_bed b JOIN inv_room r ON r.id = b.room_id
+                WHERE status IN ('HELD', 'ACTIVE') AND bed_id IN (SELECT b.id FROM inv_bed b JOIN inv_room r ON r.id = b.room_id
                                                       WHERE r.code = 'C-501')
                 """).update();
     }
@@ -99,16 +99,6 @@ class AssignmentRegressionIT {
                     .andExpect(status().isOk());
         }
         r.postJson("/assignment-runs/" + run + "/commit", r.manager(), "{\"block\":\"A\",\"reason\":\"Test\"}").andExpect(status().isNoContent());
-    }
-
-    /** TC-ASG-063 (Wave 1 regression): BE-ASG-01: committing Block A must not offer Round-2 options on Beds proposed in Block C of the same live run. */
-    @Test
-    void beAsg01_round2OffersExcludeBedsProposedInUncommittedBlocks() throws Exception {
-        String run = runWithBlockC(1, 2, 3);
-        commitA(run);
-        List<String> held = jdbc.sql("SELECT bed_id::text FROM app_round2_option WHERE held").query(String.class).list();
-        assertThat(held).as("held Round-2 options (Block C proposal: %s)", proposedBeds(run, "C"))
-                .doesNotContainAnyElementsOf(proposedBeds(run, "C"));
     }
 
     /** TC-ASG-064 (Wave 1 regression): BE-ASG-02: resolving an item must not place it in a Block that is already committed. */
@@ -160,25 +150,6 @@ class AssignmentRegressionIT {
         return JsonPath.read(RegressionSupport.body(r.postJson("/terminations", r.manager(), """
                 {"studentCode":"SE19%04d","reason":"Manager decision","note":"Repeated noise after midnight."}"""
                 .formatted(n)).andExpect(status().isOk())), "$.id");
-    }
-
-    /** TC-ASG-066 (Wave 1 regression): BE-ASG-05: a resident with an overdue termination cannot be moved (which would hand them a new Room). */
-    @Test
-    void beAsg05_moveRefusedWhileTerminationOverdue() throws Exception {
-        terminate(11, "A-107");
-        jdbc.sql("""
-                UPDATE asg_termination SET status = 'OVERDUE', overdue_at = now() WHERE allocation_id IN (
-                    SELECT a.id FROM asg_allocation a JOIN auth_user u ON u.id = a.student_id WHERE u.email = :e)
-                """).param("e", RegressionSupport.student(11)).update();
-        String allocation = jdbc.sql("""
-                SELECT a.id::text FROM asg_allocation a JOIN auth_user u ON u.id = a.student_id
-                WHERE u.email = :e AND a.status = 'ACTIVE'
-                """).param("e", RegressionSupport.student(11)).query(String.class).single();
-        var res = r.postJson("/operational-moves", r.bearer(vn.fpt.campusstay.TestAuth.STAFF_A), """
-                {"allocationId":"%s","bedId":"A-108-A","reason":"Room unusable","fromElectricity":120.5,"fromWater":10,
-                 "toElectricity":340,"toWater":22}""".formatted(allocation)).andReturn().getResponse();
-        assertThat(res.getStatus()).as("move of a resident with an OVERDUE termination: " + res.getContentAsString())
-                .isEqualTo(409);
     }
 
     /** TC-ASG-067 (Wave 1 regression): BE-ASG-07: cancelling a termination keeps a check-out that was pending for another reason. */

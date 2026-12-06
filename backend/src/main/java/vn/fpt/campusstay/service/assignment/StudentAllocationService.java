@@ -17,7 +17,9 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import vn.fpt.campusstay.config.TimeConfig;
 import vn.fpt.campusstay.service.application.Applications;
+import vn.fpt.campusstay.service.application.StudentAllocations;
 import vn.fpt.campusstay.security.CurrentUser;
 import vn.fpt.campusstay.security.Role;
 import vn.fpt.campusstay.service.auth.UserDirectory;
@@ -64,19 +66,21 @@ public class StudentAllocationService {
     }
 
     /**
-     * @param stayTerms   stay length of the Application (Terms the student wants to stay), null without one
      * @param termination the termination of the stay (not a cancelled one), null without one
-     * @param stay        the student's Stay (Terms committed and used), null before they became a resident
+     * @param stay        the student's Stay (Terms used), null before they became a resident
      * @param nextTerm    where the student stays in the next Term once its requests window opened, else null
+     * @param checkedOut  the Bed of the Term the student checked out of (then {@code allocation} is null), else null
      */
     public record MyRoom(TermRef term, AllocationView allocation, List<Roommate> roommates, Integer roommateCapacity,
-            CheckIn checkIn, Balance balance, ApplicationRef application, String rulesUrl, Integer stayTerms,
-            TerminationService.MyTermination termination, StayInfo stay, NextTermView nextTerm) {
+            CheckIn checkIn, Balance balance, ApplicationRef application, String rulesUrl,
+            TerminationService.MyTermination termination, StayInfo stay, NextTermView nextTerm, CheckedOut checkedOut) {
     }
 
-    /** @param termsLeft Terms left on the Stay after the current one; {@code status} {@code Active} or {@code Ended} */
-    /** @param maxTerms the longest stay allowed (stay.max_terms): extensions may go up to it */
-    public record StayInfo(int committedTerms, int termsUsed, int termsLeft, String status, int maxTerms) {
+    public record CheckedOut(String room, String bed, Instant at) {
+    }
+
+    /** @param status {@code Active} or {@code Ended} */
+    public record StayInfo(int termsUsed, String status) {
     }
 
     /**
@@ -93,15 +97,14 @@ public class StudentAllocationService {
     /**
      * The student's next Term (spec §6.10 step 1).
      *
-     * @param state      {@code Continuing}, {@code Awaiting extension} (the last Term of the Stay) or
-     *                   {@code Not continuing}
+     * @param state      {@code Continuing} or {@code Not continuing}
      * @param termPrice  the next Term's price of the Bed (the next-Term fee), null when not continuing
-     * @param endReason  why the student does not continue ({@code End of stay}, {@code Not extended} …), else null
+     * @param endReason  why the student does not continue ({@code Next-Term fee not paid}, {@code Not enrolled} …), else null
      * @param checkOutBy the day to check out of the current Term when not continuing
      */
     public record NextTermView(TermRef term, String state, String room, String bed, String roomTypeName,
-            String roomClassName, Long termPrice, int termsLeft, Fee fee, WindowView window, String endReason,
-            LocalDate checkOutBy) {
+            String roomClassName, Long termPrice, Fee fee, WindowView window, String endReason,
+            LocalDate checkOutBy, boolean moving) {
     }
 
     static final String UNPAID = "Assigned – unpaid";
@@ -124,12 +127,14 @@ public class StudentAllocationService {
     private final Stays stays;
     private final FeePolicy fees;
     private final RoomClassFurniture furniture;
+    private final StudentAllocations studentAllocations;
     private final Clock clock;
 
     public StudentAllocationService(JdbcClient jdbc, CurrentUser currentUser, TermCatalog terms,
             Applications applications, Inventory inventory, Catalog catalog,
             Billing billing, UserDirectory users, TerminationService terminations, Stays stays, FeePolicy fees,
-            RoomClassFurniture furniture, Clock clock) {
+            RoomClassFurniture furniture, StudentAllocations studentAllocations, Clock clock) {
+        this.studentAllocations = studentAllocations;
         this.stays = stays;
         this.furniture = furniture;
         this.fees = fees;
@@ -166,13 +171,13 @@ public class StudentAllocationService {
         Optional<Applications.Candidate> app = row.map(Row::applicationId).flatMap(id -> id == null ? Optional.empty()
                 : applications.find(id)).or(() -> applications.live(me, term.id()));
         ApplicationRef appRef = app.map(a -> new ApplicationRef(a.code(), label(a.status()))).orElse(null);
-        Integer stayTerms = app.map(Applications.Candidate::stayTerms).orElse(null);
         TermRef termRef = new TermRef(String.valueOf(term.id()), term.name(), term.stayStart(), term.stayEnd(),
                 term.resultsPublishedAt());
         Inventory.BedSlot bed = row.map(r -> inventory.beds(term.id(), List.of(r.bedId())).get(r.bedId())).orElse(null);
         if (bed == null) {
-            return new MyRoom(termRef, null, List.of(), null, null, null, appRef, null, stayTerms, null,
-                    stayInfo(me), nextTerm(me, term));
+            return new MyRoom(termRef, null, List.of(), null, null, null, appRef, null, null,
+                    stayInfo(me), nextTerm(me, term), studentAllocations.checkedOutOf(me, term.id())
+                            .map(c -> new CheckedOut(c.placement().room(), c.placement().bed(), c.at())).orElse(null));
         }
         Row allocation = row.get();
         Catalog.RoomClassInfo roomClass = catalog.roomClasses().stream().filter(c -> c.id() == bed.roomClassId())
@@ -210,19 +215,17 @@ public class StudentAllocationService {
                 .map(i -> new Balance(i.code(), i.amount(), i.status(), i.dueAt(), i.paidAt()))
                 .orElse(null);
         return new MyRoom(termRef, view, roommates, Math.max(0, roomBeds.size() - 1), checkIn, balance, appRef, null,
-                stayTerms, terminations.ofAllocation(allocation.id()).orElse(null), stayInfo(me), nextTerm(me, term));
+                terminations.ofAllocation(allocation.id()).orElse(null), stayInfo(me), nextTerm(me, term), null);
     }
 
     private StayInfo stayInfo(long me) {
-        return stays.stayOf(me).map(s -> new StayInfo(s.committedTerms(), s.termsUsed(),
-                Math.max(0, s.committedTerms() - s.termsUsed()), s.status().equals("ACTIVE") ? "Active" : "Ended",
-                stays.maxStayTerms()))
+        return stays.stayOf(me).map(s -> new StayInfo(s.termsUsed(), s.status().equals("ACTIVE") ? "Active" : "Ended"))
                 .orElse(null);
     }
 
     private static final Map<String, String> ENDINGS = Map.of("END_OF_STAY", "End of stay", "NOT_EXTENDED",
             "Not extended", "FEE_NOT_PAID", "Next-Term fee not paid", "NOT_ENROLLED", "Not enrolled", "TERMINATED",
-            "Terminated");
+            "Terminated", "DEBT", "Overdue Invoice not paid");
 
     /** The Term after the one shown, once its requests window opened and the student held a Bed for it. */
     private NextTermView nextTerm(long me, TermSummary current) {
@@ -239,7 +242,7 @@ public class StudentAllocationService {
         }
         Optional<Held> row = jdbc.sql("""
                 SELECT id, bed_id, status, end_reason FROM asg_allocation
-                WHERE student_id = :me AND term_id = :t AND (status = 'ACTIVE' OR source = 'RENEWAL')
+                WHERE student_id = :me AND term_id = :t AND (status = 'ACTIVE' OR (renewal IS NOT NULL AND status = 'CANCELLED'))
                 ORDER BY (status = 'ACTIVE') DESC, id DESC LIMIT 1
                 """).param("me", me).param("t", w.termId())
                 .query((rs, i) -> new Held(rs.getLong("id"), rs.getLong("bed_id"), rs.getString("status"),
@@ -250,11 +253,10 @@ public class StudentAllocationService {
         }
         Held r = row.get();
         if (!r.status().equals("ACTIVE")) {
-            return new NextTermView(ref, "Not continuing", null, null, null, null, null, 0, null, window,
-                    ENDINGS.getOrDefault(r.endReason(), r.endReason()), w.previousCheckOutBy());
+            return new NextTermView(ref, "Not continuing", null, null, null, null, null, null, window,
+                    ENDINGS.getOrDefault(r.endReason(), r.endReason()), w.previousCheckOutBy(), false);
         }
         Inventory.BedSlot bed = inventory.beds(w.termId(), List.of(r.bedId())).get(r.bedId());
-        Stays.NextTerm n = stays.nextTerms(List.of(r.id())).get(r.id());
         Billing.InvoiceLine fee = billing.termFees(List.of(r.id())).get(r.id());
         String type = bed == null ? null : catalog.roomTypes().stream().filter(t -> t.id() == bed.roomTypeId())
                 .map(Catalog.RoomTypeInfo::name).findFirst().orElse(null);
@@ -262,10 +264,17 @@ public class StudentAllocationService {
                 .map(Catalog.RoomClassInfo::name).findFirst().orElse(null);
         OptionalLong price = bed == null ? OptionalLong.empty()
                 : fees.termPrice(w.termId(), bed.roomTypeId(), bed.roomClassId());
-        String state = n == null || n.continuing() ? "Continuing" : "Awaiting extension";
-        return new NextTermView(ref, state, bed == null ? null : bed.roomCode(), bed == null ? null : bed.bedLabel(),
-                type, roomClass, price.isPresent() ? price.getAsLong() : null, n == null ? 0 : n.termsLeft(),
-                fee == null ? null : new Fee(fee.code(), fee.amount(), fee.status(), fee.dueAt()), window, null, null);
+        // A next-Term Bed in another Room: the student moves and checks out of this Room by its deadline (R4).
+        boolean moving = bed != null && jdbc.sql("""
+                SELECT bed_id FROM asg_allocation WHERE student_id = :me AND term_id = :t
+                ORDER BY (status = 'ACTIVE') DESC, id DESC LIMIT 1
+                """).param("me", me).param("t", current.id()).query(Long.class).optional()
+                .map(b -> inventory.beds(current.id(), List.of(b)).get(b))
+                .filter(from -> from.roomId() != bed.roomId()).isPresent();
+        return new NextTermView(ref, "Continuing", bed == null ? null : bed.roomCode(), bed == null ? null : bed.bedLabel(),
+                type, roomClass, price.isPresent() ? price.getAsLong() : null,
+                fee == null ? null : new Fee(fee.code(), fee.amount(), fee.status(), fee.dueAt()), window, null,
+                moving ? w.previousCheckOutBy() : null, moving);
     }
 
     private TermSummary term(long me, Long termId) {
@@ -278,13 +287,27 @@ public class StudentAllocationService {
                 ORDER BY (renewal IS NOT NULL AND resident_at IS NULL), allocated_at DESC LIMIT 1
                 """).param("me", me).query(Long.class).optional()
                 .flatMap(terms::findPublished)
+                // Checked out: the Term they left while it runs (its stay end, the check-out), not the next one open.
+                .or(() -> jdbc.sql("""
+                        SELECT term_id FROM asg_allocation
+                        WHERE student_id = :me AND status = 'ENDED' AND end_reason = 'CHECK_OUT'
+                        ORDER BY ended_at DESC NULLS LAST, id DESC LIMIT 1
+                        """).param("me", me).query(Long.class).optional()
+                        .flatMap(terms::findPublished)
+                        .filter(t -> !LocalDate.now(clock.withZone(TimeConfig.CAMPUS_ZONE)).isAfter(t.stayEnd())))
                 .or(terms::openForRegistration)
+                // Registration closed with no Bed yet (Not placed, waiting for Round 2): the Term of the Application.
+                .or(() -> terms.publishedTerms().stream().filter(t -> applications.live(me, t.id()).isPresent())
+                        .findFirst())
                 .or(() -> terms.publishedTerms().stream().filter(TermSummary::current).findFirst())
                 .orElse(null);
     }
 
     /** {@code UNDER_REVIEW} → {@code Under Review}: the contract labels are the words in title case. */
     private static String label(String status) {
+        if (status.equals("NOT_PLACED")) {
+            return "Not placed"; // the contract's label (V177), not title case
+        }
         return Arrays.stream(status.toLowerCase(Locale.ROOT).split("_"))
                 .map(w -> Character.toUpperCase(w.charAt(0)) + w.substring(1))
                 .collect(Collectors.joining(" "));

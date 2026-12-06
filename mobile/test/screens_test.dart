@@ -21,6 +21,7 @@ import 'package:campusstay_student/screens/room.dart';
 import 'package:campusstay_student/session.dart';
 // ignore: deprecated_member_use (MOB-26: material_ui would be a new dependency; the app still builds with 3.47)
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -34,6 +35,9 @@ final _past = DateTime.now().toUtc().subtract(const Duration(days: 5)).toIso8601
 
 /// Answers by path; the requests are recorded in [calls].
 final calls = <String>[];
+
+/// The last body sent to each request (`POST /path`).
+final bodies = <String, String>{};
 Map<String, Object?> routes = {};
 
 void useApi(Map<String, Object?> answers) {
@@ -42,6 +46,7 @@ void useApi(Map<String, Object?> answers) {
   Api.client = MockClient((request) async {
     final path = request.url.path.replaceFirst(RegExp(r'^/api'), '');
     calls.add('${request.method} $path');
+    bodies['${request.method} $path'] = request.body;
     final answer = routes['${request.method} $path'] ?? routes[path];
     if (answer == null) return http.Response(jsonEncode({'message': 'Not found'}), 404);
     return http.Response.bytes(utf8.encode(jsonEncode(answer)), 200, headers: {'content-type': 'application/json'});
@@ -59,7 +64,10 @@ Future<void> show(WidgetTester tester, Widget screen) async {
   await tester.pumpWidget(
     MaterialApp(
       builder: _narrow
-          ? (context, child) => MediaQuery(data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(1.3)), child: child!)
+          ? (context, child) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(1.3)),
+              child: child!,
+            )
           : null,
       theme: campusTheme(),
       scaffoldMessengerKey: messenger,
@@ -74,6 +82,36 @@ Future<void> show(WidgetTester tester, Widget screen) async {
 const session = Session('token', 'Nguyễn Văn Demo', 'demo@fpt.edu.vn', 'SE000001', true, 'Verified');
 
 void main() {
+  testWidgets('a message with an action goes away by itself', (tester) async {
+    await show(tester, const Text('page'));
+    toast('Maintenance update', actionLabel: 'Open', onAction: () {});
+    await tester.pumpAndSettle();
+    expect(find.text('Maintenance update'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 12));
+    await tester.pumpAndSettle();
+    expect(find.text('Maintenance update'), findsNothing);
+  });
+
+  testWidgets('a title is not cut on a 360 dp phone with large text', (tester) async {
+    tester.view.physicalSize = const Size(720, 1600);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    demoServerNotifier.value = true;
+    addTearDown(() => demoServerNotifier.value = false);
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(1.3)),
+          child: child!,
+        ),
+        theme: campusTheme(),
+        home: const SubPage(title: 'Kiểm kê nhận phòng', body: SizedBox()),
+      ),
+    );
+    expect(tester.renderObject<RenderParagraph>(find.text('Kiểm kê nhận phòng')).didExceedMaxLines, isFalse);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   setUp(() => SharedPreferences.setMockInitialValues({})); // My Room keeps its offline copy there (MOB-22)
 
   group('helpers', () {
@@ -271,7 +309,9 @@ void main() {
     expect(calls, contains('POST /students/me/privacy/erasure'));
   });
 
-  testWidgets('Invoice payment: a rejected transfer shows the reason, the new deadline and what is left (D4)', (tester) async {
+  testWidgets('Invoice payment: a rejected transfer shows the reason, the new deadline and what is left (D4)', (
+    tester,
+  ) async {
     useApi({
       '/invoices/INV-1/payment': {
         'invoice': {'id': 'INV-1', 'title': 'Deposit', 'amount': 900000, 'status': 'Unpaid', 'dueAt': _future},
@@ -332,6 +372,21 @@ void main() {
     expect(find.text('Start application'), findsOneWidget);
   });
 
+  testWidgets('My Room: a checked-out student sees the Bed they left, not "no Room"', (tester) async {
+    useApi({
+      '/students/me/allocation': {
+        'allocation': null,
+        'application': {'id': 'APP-1', 'status': 'Allocated'},
+        'term': {'name': 'Fall 2026'},
+        'checkedOut': {'room': 'A-108', 'bed': 'C', 'at': '2026-12-06T12:11:00Z'},
+      },
+    });
+    await show(tester, const RoomScreen());
+    expect(find.text('You checked out · A-108 · Bed C'), findsOneWidget);
+    expect(find.text('See the check-out'), findsOneWidget);
+    expect(find.text('No Room assigned yet'), findsNothing);
+  });
+
   testWidgets('My Room: the Room, the door code, the next Term and its requests', (tester) async {
     useApi({
       '/students/me/allocation': {
@@ -349,14 +404,13 @@ void main() {
           {'name': 'Trần Thị Mẫu', 'bed': '2'},
         ],
         'roommateCapacity': 1,
-        'stay': {'committedTerms': 2, 'termsUsed': 1, 'termsLeft': 1},
+        'stay': {'termsUsed': 1},
         'nextTerm': {
           'term': {'name': 'Spring 2027'},
           'state': 'Continuing',
           'room': 'A101',
           'bed': '1',
           'termPrice': 3000000,
-          'termsLeft': 0,
           'window': {'closesAt': _future, 'filing': true, 'checkOutBy': '2026-12-31'},
         },
       },
@@ -384,7 +438,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Dormitory stay contract'), findsOneWidget);
     expect(find.text('Stay milestones & activity'), findsOneWidget);
-    expect(find.text('Extend my stay'), findsOneWidget);
+    // No extension and no end of stay (ADR-34): the Bed is kept for the next Term.
+    expect(find.text('Extend my stay'), findsNothing);
     expect(find.text('Change Room next Term'), findsOneWidget);
     expect(find.text('Change the Room Class'), findsNothing);
     await tester.scrollUntilVisible(find.text('Show door code'), 300);
@@ -521,7 +576,6 @@ void main() {
         'roomTypeName': '4-bed',
         'roomClassName': 'Standard',
         'twoBed': false,
-        'stayTerms': 2,
         'events': [
           {'title': 'Submitted', 'at': _past, 'state': 'done'},
         ],
@@ -541,8 +595,59 @@ void main() {
     await show(tester, const ApplicationScreen(id: 'APP-1'));
     expect(find.text('Pay the deposit to send your Application'), findsOneWidget);
     expect(find.text('Pay deposit'), findsOneWidget);
-    expect(find.text('2 Terms'), findsOneWidget);
     expect(find.text('Cancel application'), findsOneWidget);
+  });
+
+  Map<String, Object?> notPlacedApp(String chooseBy) => {
+    'id': 'APP-2',
+    'status': 'Not placed',
+    'termName': 'Spring 2027',
+    'roomTypeName': '4-bed',
+    'roomClassName': 'Standard',
+    'twoBed': false,
+    'events': const [],
+    'invoices': const [],
+    'notPlaced': {'reason': 'No empty Room of this kind is left.', 'chooseBy': chooseBy, 'depositPaid': 900000},
+  };
+
+  testWidgets('Application detail: a Not-placed student moves to Round 2 with the deposit carried over', (
+    tester,
+  ) async {
+    useApi({
+      '/applications/APP-2': notPlacedApp(_future),
+      '/catalog': {
+        'roomTypes': [
+          {'id': 'T4', 'name': '4-bed', 'beds': 4},
+        ],
+        'roomClasses': [
+          {'id': 'STD', 'name': 'Standard'},
+        ],
+        'prices': [
+          {'roomTypeId': 'T4', 'roomClassId': 'STD', 'termPrice': 3000000},
+        ],
+      },
+      'POST /applications/APP-2/round2': {'applicationId': 'APP-2', 'termPrice': 3000000, 'depositPaid': 900000},
+    });
+    await show(tester, const ApplicationScreen(id: 'APP-2'));
+    expect(find.text('No room for you in Round 1 yet'), findsOneWidget);
+    expect(find.text('Refund my deposit'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Go to Round 2').first);
+    await tester.pumpAndSettle();
+    // prefilled from the Application: the price and the balance left once the deposit is counted
+    expect(find.textContaining('2,100,000', findRichText: true), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Go to Round 2'));
+    await tester.pumpAndSettle();
+    expect(calls, contains('POST /applications/APP-2/round2'));
+  });
+
+  testWidgets('Application detail: after Round 2 registration closed a Not-placed student has no actions', (
+    tester,
+  ) async {
+    useApi({'/applications/APP-2': notPlacedApp(_past)});
+    await show(tester, const ApplicationScreen(id: 'APP-2'));
+    expect(find.text('Not placed in Round 1'), findsOneWidget);
+    expect(find.text('Go to Round 2'), findsNothing);
+    expect(find.text('Refund my deposit'), findsNothing);
   });
 
   testWidgets('Apply: the wizard goes from eligibility to the Room choice', (tester) async {
@@ -994,7 +1099,7 @@ void main() {
     expect(calls, isNot(contains('PUT /students/me/furniture/report')));
   });
 
-  testWidgets('My Room: the check-out card leads to the furniture charges to answer', (tester) async {
+  testWidgets('My Room: after the declaration the check-out card says Staff check the Room', (tester) async {
     useApi({
       '/students/me/allocation': {
         'term': {'name': 'Fall 2026'},
@@ -1004,55 +1109,38 @@ void main() {
       '/students/me/door-code': {'room': 'A101', 'status': 'Ready', 'changedAt': _past},
       '/students/me/late-check-in': {'request': null, 'canRequest': false},
       '/students/me/furniture': {'items': <Object>[]},
-      '/students/me/check-out': {
-        'saved': true,
-        'studentPresent': true,
-        'total': 200000,
-        'items': <Object>[],
-        'claims': [
-          {
-            'id': 'c1',
-            'status': 'Pending',
-            'type': 'Fridge',
-            'assetCode': 'FR-1',
-            'condition': 'Damaged',
-            'amount': 200000,
-            'dueAt': _future,
-          },
-        ],
-      },
+      '/students/me/check-out': {'saved': false, 'total': 0, 'items': <Object>[], 'declarationSubmittedAt': _past},
       '/students/me/handover': {'status': 'Not needed'},
     });
     await show(tester, const RoomScreen());
     await tester.tap(find.textContaining('Contract & utilities'));
     await tester.pumpAndSettle();
     expect(find.text('Check-out'), findsOneWidget);
-    expect(find.text('Confirm or decline the damage'), findsOneWidget);
-    await tester.tap(find.text('View furniture charges'));
-    await tester.pumpAndSettle();
-    expect(find.text('Did you damage Fridge FR-1?'), findsOneWidget);
+    expect(find.text('Declaration submitted'), findsOneWidget);
+    expect(find.textContaining('Staff check your Room and confirm your check-out'), findsOneWidget);
+    expect(find.text('Confirm or decline the damage'), findsNothing);
   });
 
-  testWidgets(
-    'Home: Check-in and Check-out are two tiles; Check-out asks for an answer once Staff record the charges',
-    (tester) async {
-      useApi({
-        '/students/me/home': {
-          'firstName': 'Demo',
-          'allocation': {'room': 'A902', 'bed': 'A', 'status': 'Resident'},
-          'invoices': {'due': 0, 'total': 0},
-          'openRequests': 0,
-        },
-        '/notifications': {'items': <Object>[], 'unread': 0},
-        '/students/me/handover': {'status': 'Final', 'finalizedAt': _past},
-        '/students/me/check-out': {'saved': true, 'studentPresent': true, 'claims': <Object>[]},
-      });
-      await show(tester, HomeScreen(session: session, openTab: (_, [_]) {}));
-      expect(find.text('Check-out'), findsOneWidget);
-      expect(find.text('Check-in'), findsOneWidget);
-      expect(find.text('Answer now'), findsOneWidget);
-    },
-  );
+  testWidgets('Home: Check-in and Check-out are two tiles; Check-out waits for Staff after the declaration', (
+    tester,
+  ) async {
+    useApi({
+      '/students/me/home': {
+        'firstName': 'Demo',
+        'allocation': {'room': 'A902', 'bed': 'A', 'status': 'Resident'},
+        'invoices': {'due': 0, 'total': 0},
+        'openRequests': 0,
+      },
+      '/notifications': {'items': <Object>[], 'unread': 0},
+      '/students/me/handover': {'status': 'Final', 'finalizedAt': _past},
+      '/students/me/check-out': {'saved': false, 'declarationSubmittedAt': _past},
+    });
+    await show(tester, HomeScreen(session: session, openTab: (_, [_]) {}));
+    expect(find.text('Check-out'), findsOneWidget);
+    expect(find.text('Check-in'), findsOneWidget);
+    expect(find.text('With Staff'), findsOneWidget);
+    expect(find.text('Answer now'), findsNothing);
+  });
 
   testWidgets('Check-out: the period, the furniture report Good by default, and a photo before saving', (tester) async {
     final items = [
@@ -1077,11 +1165,11 @@ void main() {
     });
     await show(tester, const CheckOutScreen());
     expect(find.text('Check-out period'), findsWidgets);
-    expect(find.text('Check out at the desk by'), findsOneWidget);
+    expect(find.text('Check out by'), findsOneWidget);
     expect(find.text('Your Bed'), findsOneWidget);
     expect(find.text('Shared items'), findsOneWidget);
     expect(find.textContaining('Take the photos still missing'), findsOneWidget);
-    expect(find.text('Next: Staff check at the desk'), findsOneWidget);
+    expect(find.text('Next: submit to check out'), findsOneWidget);
 
     await tester.ensureVisible(find.text('Damaged').last);
     await tester.pumpAndSettle();
@@ -1137,7 +1225,7 @@ void main() {
     expect(calls, contains('PUT /students/me/furniture/report'));
   });
 
-  testWidgets('Check-out: the student enters the meter readings', (tester) async {
+  testWidgets('Check-out: the student takes a photo of each meter', (tester) async {
     useApi({
       '/students/me/allocation': {
         'term': {'name': 'Fall 2026', 'stayEnd': '2026-12-31'},
@@ -1146,30 +1234,22 @@ void main() {
       '/students/me/furniture': {'items': <Object>[]},
       '/students/me/check-out': {
         'saved': false,
-        'claims': <Object>[],
         'items': <Object>[],
         'studentMeters': {
-          'photos': [
-            {'id': 'm1', 'url': 'http://localhost/files/m1'},
-          ],
+          'electricity': {'id': 'm1', 'url': 'http://localhost/files/m1', 'meter': 'Electricity'},
         },
       },
-      'PUT /students/me/check-out/meters': {'saved': false},
     });
     await show(tester, const CheckOutScreen());
-    await tester.ensureVisible(find.text('Readings saved'));
+    await tester.scrollUntilVisible(find.text('Water meter'), 400, scrollable: find.byType(Scrollable).first);
     await tester.pumpAndSettle();
-    expect(find.text('Take another photo'), findsOneWidget);
-    await tester.enterText(find.byType(TextField).at(0), '1234.5');
-    await tester.enterText(find.byType(TextField).at(1), '56');
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Save readings'));
-    await tester.pumpAndSettle();
-    expect(calls, contains('PUT /students/me/check-out/meters'));
-    expect(find.text('Readings saved'), findsOneWidget);
+    expect(find.text('Electricity meter'), findsOneWidget);
+    expect(find.text('Take it again'), findsOneWidget);
+    expect(find.text('Take a photo of the meter'), findsOneWidget);
+    expect(find.text('Save readings'), findsNothing);
   });
 
-  testWidgets('Check-out: the declaration is submitted once every item and the meters have a photo', (tester) async {
+  testWidgets('Check-out: submitting with every photo and both readings checks the student out', (tester) async {
     final photo = [
       {'id': 'p1', 'url': 'http://localhost/files/p1'},
     ];
@@ -1185,118 +1265,56 @@ void main() {
       },
       '/students/me/check-out': {
         'saved': false,
-        'claims': <Object>[],
         'items': <Object>[],
-        'studentMeters': {'electricity': 120, 'water': 8, 'photos': photo},
+        'studentMeters': {
+          'electricity': {'id': 'm1', 'url': 'http://localhost/files/m1'},
+          'water': {'id': 'm2', 'url': 'http://localhost/files/m2'},
+        },
       },
       'POST /students/me/check-out/submit': {'saved': false},
     });
     await show(tester, const CheckOutScreen());
-    await tester.scrollUntilVisible(
-      find.text('Submit check-out declaration'),
-      400,
-      scrollable: find.byType(Scrollable).first,
-    );
+    await tester.scrollUntilVisible(find.text('Submit and check out'), 400, scrollable: find.byType(Scrollable).first);
     await tester.pumpAndSettle();
     expect(find.text('A photo of every item (1/1)'), findsOneWidget);
-    await tester.tap(find.text('Submit check-out declaration'));
+    await tester.tap(find.text('Submit and check out'));
+    await tester.pumpAndSettle();
+    expect(find.text('Submit your check-out declaration?'), findsNothing); // the readings are still missing
+    await tester.enterText(find.widgetWithText(TextField, 'Electricity reading (kWh)'), '1100');
+    await tester.enterText(find.widgetWithText(TextField, 'Water reading (m³)'), '45.5');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Submit and check out'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Submit').last);
     await tester.pumpAndSettle();
     expect(calls, contains('POST /students/me/check-out/submit'));
+    expect(jsonDecode(bodies['POST /students/me/check-out/submit']!), {'electricity': 1100, 'water': 45.5});
   });
 
-  testWidgets('Check-out: the student disagrees with the charges and waits for Staff', (tester) async {
-    final charges = {
-      'saved': true,
-      'studentPresent': true,
-      'total': 480000,
-      'claims': <Object>[],
-      'items': [
-        {'itemId': 'i1', 'type': 'Bed', 'assetCode': 'BED-1', 'personal': true, 'bed': '1', 'amount': 480000},
-      ],
-      'declarationSubmittedAt': _past,
-    };
+  testWidgets('Check-out: after the check-out the charges are read-only, with nothing to agree to', (tester) async {
     useApi({
       '/students/me/allocation': {
         'term': {'name': 'Fall 2026', 'stayEnd': '2026-12-31'},
-        'nextTerm': {'state': 'Not continuing', 'checkOutBy': '2027-01-01'},
-      },
-      '/students/me/furniture': {'items': <Object>[]},
-      '/students/me/check-out': charges,
-      'POST /students/me/check-out/dispute': {
-        ...charges,
-        'dispute': {
-          'id': '1',
-          'status': 'Open',
-          'reason': 'It was there at check-in.',
-          'itemIds': ['i1'],
-        },
-      },
-    });
-    await show(tester, const CheckOutScreen());
-    await tester.scrollUntilVisible(find.text('Disagree'), 400, scrollable: find.byType(Scrollable).first);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Disagree'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Send to Staff'));
-    await tester.pumpAndSettle();
-    expect(find.text('Write why you do not agree.'), findsOneWidget);
-    await tester.enterText(find.byType(TextField).last, 'It was there at check-in.');
-    await tester.tap(find.text('Send to Staff'));
-    await tester.pumpAndSettle();
-    expect(calls, contains('POST /students/me/check-out/dispute'));
-  });
-
-  testWidgets('Check-out: an open disagreement hides Agree until Staff answer', (tester) async {
-    useApi({
-      '/students/me/allocation': {
-        'term': {'name': 'Fall 2026', 'stayEnd': '2026-12-31'},
-        'nextTerm': {'state': 'Not continuing', 'checkOutBy': '2027-01-01'},
+        'termination': {'status': 'Checked out', 'reason': 'Manager decision', 'moveOutBy': '2026-12-31'},
       },
       '/students/me/furniture': {'items': <Object>[]},
       '/students/me/check-out': {
         'saved': true,
-        'studentPresent': true,
         'total': 480000,
-        'claims': <Object>[],
-        'items': <Object>[],
-        'dispute': {'id': '1', 'status': 'Open', 'reason': 'It was there at check-in.', 'itemIds': <Object>[]},
-      },
-    });
-    await show(tester, const CheckOutScreen());
-    await tester.scrollUntilVisible(
-      find.text('You do not agree: Staff are checking again'),
-      400,
-      scrollable: find.byType(Scrollable).first,
-    );
-    expect(find.text('Agree with the charges'), findsNothing);
-    expect(find.text('Disagree'), findsNothing);
-  });
-
-  testWidgets('Check-out: once Staff record the charges the report is read-only and the charges show', (tester) async {
-    useApi({
-      '/students/me/allocation': {
-        'term': {'name': 'Fall 2026', 'stayEnd': '2026-12-31'},
-        'termination': {'status': 'Terminated', 'reason': 'Manager decision', 'moveOutBy': '2026-12-31'},
-      },
-      '/students/me/furniture': {
         'items': [
-          {'itemId': 'i2', 'assetCode': 'CH-1', 'type': 'Chair', 'reportable': true, 'reportedCondition': 'Damaged'},
+          {'itemId': 'i1', 'type': 'Bed', 'assetCode': 'BED-1', 'personal': true, 'bed': '1', 'amount': 480000},
         ],
-      },
-      '/students/me/check-out': {
-        'saved': true,
-        'studentPresent': true,
-        'total': 0,
-        'items': <Object>[],
-        'claims': <Object>[],
+        'declarationSubmittedAt': _past,
+        'checkedOutAt': _past,
+        'settlement': {'held': 600000, 'share': 50000, 'unpaid': 0, 'damage': 480000, 'refund': 70000},
       },
     });
     await show(tester, const CheckOutScreen());
-    expect(find.text('Read the charges and agree'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Furniture charges'), 400, scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    expect(find.text('Disagree'), findsNothing);
+    expect(find.text('Agree with the charges'), findsNothing);
     expect(find.textContaining('Save declaration'), findsNothing);
-    expect(find.text("Waiting for Staff's check"), findsNothing);
   });
 
   testWidgets('Home: a student not continuing next Term sees the Check-out tile', (tester) async {
@@ -1321,7 +1339,11 @@ void main() {
 
   testWidgets('Home: the Check-out tile stays after the check-out and says it is done', (tester) async {
     useApi({
-      '/students/me/home': {'firstName': 'Demo', 'invoices': {'due': 0, 'total': 0}, 'openRequests': 0},
+      '/students/me/home': {
+        'firstName': 'Demo',
+        'invoices': {'due': 0, 'total': 0},
+        'openRequests': 0,
+      },
       '/notifications': {'items': <Object>[], 'unread': 0},
       '/students/me/check-out': {'saved': true, 'claims': <Object>[], 'checkedOutAt': _past},
     });

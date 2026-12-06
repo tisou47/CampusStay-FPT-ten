@@ -5,6 +5,8 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+
 /**
  * What a registration-period request proposes and what the wizard builds from it (spec §6.3, §6.4). Fields may be
  * null: a request sends what the Manager knows, a Draft fills in step by step; {@link TermTimelines} says what is
@@ -21,12 +23,13 @@ public final class TermPlan {
      */
     public record Timeline(Instant publishAt, Instant requestsOpenAt, Instant requestsCloseAt, Instant decisionsDueAt,
             Instant reconciliationDueAt, Instant feesIssueAt, Instant feesDueAt, Instant registrationOpensAt,
-            Instant registrationClosesAt, Instant resultsPublishedAt, Integer roommateHours, Integer depositHours,
-            Instant balanceDueAt, LocalDate checkInStart, LocalDate checkInEnd, LocalDate checkOutBy) {
+            Instant registrationClosesAt, Instant resultsPublishedAt, Instant round2ClosesAt, Instant round2ResultsBy,
+            Integer roommateHours, Integer depositHours, Instant balanceDueAt, LocalDate checkInStart, LocalDate checkInEnd,
+            LocalDate checkOutBy) {
 
         public static Timeline empty() {
-            return new Timeline(null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-                    null, null);
+            return new Timeline(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
+                    null, null, null);
         }
 
         /** Whether any renewal milestone is filled in. */
@@ -72,20 +75,18 @@ public final class TermPlan {
     }
 
     /**
-     * A Manager's proposal.
+     * A Manager's proposal. Requests stored before 05/12/2026 also hold Blocks, Rooms left out, Room Types and Room
+     * Classes; every Term now uses every Room (spec 2026-12-05 R5), so those are ignored.
      *
-     * @param blocks             codes of the Blocks to use; empty = every active Block
-     * @param excludedRooms      Room codes to leave out
      * @param prices             price per Bed of each Room Type × Room Class; with {@code basePrices} and
      *                           {@code surcharges} the server computes them (BR-10), so a request reads like any other
-     * @param roomTypes          ids of the Room Types to offer; null or empty = every active one (same for roomClasses)
      * @param reservedNewPercent share of the Beds kept for new students, in percent; null = the default
      * @param depositPercent     Deposit in percent of the Term price; null = the default (same for utilityDeposit)
      * @param houseRules         house rules students read for this Term; null = the Term before's (same for faq)
      */
-    public record Proposal(Timeline timeline, List<String> blocks, List<String> excludedRooms, List<Places> places,
-            List<Price> prices, List<BasePrice> basePrices, List<Surcharge> surcharges, List<String> roomTypes,
-            List<String> roomClasses, BigDecimal reservedNewPercent, BigDecimal depositPercent, Long utilityDeposit,
-            String houseRules, List<Faq> faq) {
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record Proposal(Timeline timeline, List<Places> places,
+            List<Price> prices, List<BasePrice> basePrices, List<Surcharge> surcharges, BigDecimal reservedNewPercent,
+            BigDecimal depositPercent, Long utilityDeposit, String houseRules, List<Faq> faq) {
     }
 }

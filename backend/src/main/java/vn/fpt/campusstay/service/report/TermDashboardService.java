@@ -143,7 +143,6 @@ public class TermDashboardService {
                        count(a.id) AS allocated
                 FROM rpt_v_bed b
                 JOIN rpt_v_room_class rc ON rc.room_id = b.room_id AND rc.term_id = :t
-                JOIN rpt_v_term_room tr ON tr.room_id = b.room_id AND tr.term_id = :t AND tr.used
                 LEFT JOIN rpt_v_allocation a ON a.bed_id = b.bed_id AND a.term_id = :t AND a.status = 'ACTIVE'
                 WHERE""" + ReportScope.inService("b") + """
                 GROUP BY b.room_type_id, rc.room_class_id, trim(b.gender)
@@ -191,8 +190,7 @@ public class TermDashboardService {
         }
         return jdbc.sql("""
                 SELECT (SELECT count(*) FROM rpt_v_room_change WHERE term_id = :t AND status IN ('SUBMITTED', 'PENDING'))
-                     + (SELECT count(*) FROM rpt_v_swap WHERE term_id = :t AND status IN ('PENDING', 'TO_MANAGER')) -- as the fee blocker: an unanswered invitation expires (BE-3RD-17)
-                     + (SELECT count(*) FROM rpt_v_stay_request WHERE term_id = :t AND status = 'SUBMITTED') AS open,
+                     + (SELECT count(*) FROM rpt_v_swap WHERE term_id = :t AND status IN ('PENDING', 'TO_MANAGER')) AS open, -- as the fee blocker: an unanswered invitation expires (BE-3RD-17)
                        (SELECT count(*) FROM rpt_v_allocation
                         WHERE term_id = :t AND status = 'ACTIVE' AND renewal = 'CONTINUING') AS continuing,
                        (SELECT count(*) FROM rpt_v_invoice WHERE term_id = :t AND type = 'TERM_FEE' AND status <> 'VOID')
@@ -200,7 +198,7 @@ public class TermDashboardService {
                        (SELECT count(*) FROM rpt_v_invoice
                         WHERE term_id = :t AND type = 'TERM_FEE' AND status IN ('PAID', 'REFUNDED')) AS paid,
                        (SELECT count(*) FROM rpt_v_allocation
-                        WHERE term_id = :t AND source = 'RENEWAL' AND status = 'CANCELLED') AS released
+                        WHERE term_id = :t AND renewal IS NOT NULL AND status = 'CANCELLED') AS released
                 """).param("t", termId)
                 .query((rs, i) -> new Transition(rs.getLong("open"), rs.getLong("continuing"), rs.getLong("issued"),
                         rs.getLong("paid"), rs.getLong("released")))

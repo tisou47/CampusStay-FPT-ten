@@ -22,7 +22,7 @@ import 'requests.dart';
 /// links), Furniture & equipment (the Room's furniture by type), and Contract & utilities (the stay contract, its
 /// milestones, the next Term with its requests, the Balance, the door code (shown 30 seconds, every view audited),
 /// late check-in). `GET /students/me/allocation`, `/students/me/door-code` (+ `/reveal`), `/students/me/furniture`,
-/// `/students/me/late-check-in`, `POST /students/me/stay/extension|end`.
+/// `/students/me/late-check-in`.
 /// My Room's data, and the last copy kept on the phone for the desk when the network fails (MOB-22, N1): the check-in
 /// pass and the Room still show, marked "offline, as of …" (`_offlineAt`). Signing out clears the preferences, so the
 /// copy goes with the student.
@@ -56,6 +56,32 @@ class RoomScreen extends StatelessWidget {
       builder: (context, data, reload) {
         final a = data.obj('allocation');
         final term = data.obj('term');
+        final left = data.obj('checkedOut');
+        if (a == null && left != null) {
+          // Checked out of this Term's Bed: say so, with the settlement one tap away (as Home does).
+          return Cards(
+            children: [
+              EmptyState(
+                icon: Icons.logout_rounded,
+                title: t(
+                  'You checked out · ${roomBed(left.str('room'), left.str('bed'))}',
+                  'Bạn đã trả phòng · ${roomBed(left.str('room'), left.str('bed'))}',
+                ),
+                body: t(
+                  'You checked out on ${day(left.str('at'))}. Your settlement and the refund of your utility deposit are on the check-out page.',
+                  'Bạn đã trả phòng ngày ${day(left.str('at'))}. Kết quả quyết toán và khoản hoàn cọc điện nước có trong trang trả phòng.',
+                ),
+                action: FilledButton(
+                  onPressed: () async {
+                    await push(context, const CheckOutScreen());
+                    await reload();
+                  },
+                  child: Text(t('See the check-out', 'Xem kết quả trả phòng')),
+                ),
+              ),
+            ],
+          );
+        }
         if (a == null) {
           final app = data.obj('application');
           return Cards(
@@ -130,9 +156,9 @@ class _RoomState extends State<_Room> {
     final resident = a.str('status') == 'Resident';
     final next = data.obj('nextTerm');
     final attention =
-        (balance != null && balance.str('status') != 'Paid') ||
-        next?.str('state') == 'Awaiting extension' ||
-        next?.obj('fee')?.str('status') == 'Unpaid';
+        (balance != null && balance.str('status') != 'Paid') || next?.obj('fee')?.str('status') == 'Unpaid';
+    // A student who leaves (terminated, or no Bed next Term) has no next-Term Bed to change or swap.
+    final leaving = termination != null || next?.str('state') == 'Not continuing';
 
     return Cards(
       children: [
@@ -156,8 +182,8 @@ class _RoomState extends State<_Room> {
               ?termination.str('note'),
               if (termination.str('status') != 'Checked out')
                 t(
-                  'Check out at the desk by ${day(termination.str('moveOutBy'))}.',
-                  'Trả phòng tại quầy trước ${day(termination.str('moveOutBy'))}.',
+                  'Check out by ${day(termination.str('moveOutBy'))}.',
+                  'Trả phòng trước ${day(termination.str('moveOutBy'))}.',
                 ),
             ].join(' '),
           ),
@@ -234,16 +260,18 @@ class _RoomState extends State<_Room> {
                     trailing: const Icon(Icons.open_in_new, size: 18, color: Tokens.fgSecondary),
                     onTap: () => openUrl(data.text('rulesUrl')),
                   ),
-                StatusRow(
-                  icon: Icons.swap_horiz,
-                  title: t('Request a Room change for next Term', 'Yêu cầu đổi phòng cho học kỳ sau'),
-                  onTap: () => _open(const NewRoomChangeScreen()),
-                ),
-                StatusRow(
-                  icon: Icons.people_outline,
-                  title: t('Swap next-Term Beds with another student', 'Hoán đổi giường học kỳ sau với sinh viên khác'),
-                  onTap: () => _open(const SwapScreen()),
-                ),
+                if (!leaving) ...[
+                  StatusRow(
+                    icon: Icons.swap_horiz,
+                    title: t('Request a Room change for next Term', 'Yêu cầu đổi phòng cho học kỳ sau'),
+                    onTap: () => _open(const NewRoomChangeScreen()),
+                  ),
+                  StatusRow(
+                    icon: Icons.people_outline,
+                    title: t('Swap next-Term Beds with another student', 'Hoán đổi giường học kỳ sau với sinh viên khác'),
+                    onTap: () => _open(const SwapScreen()),
+                  ),
+                ],
               ],
             ),
           ],
@@ -385,12 +413,8 @@ class _RoomHero extends StatelessWidget {
                 // Block, floor, type and tier are the line under the Room above, not repeated here.
                 Line(t('Furniture', 'Nội thất'), furnitureText),
                 Line(t('Allocated on', 'Ngày xếp phòng'), day(a.str('allocatedAt'))),
-                if (stay != null) ...[
-                  Line(t('Stay length', 'Số kỳ đăng ký'), terms(stay.number('committedTerms'))),
-                  if (a.str('residentSince') != null)
-                    Line(t('Terms used', 'Số học kỳ đã ở'), '${stay.number('termsUsed') ?? 0}'),
-                ] else if (data.number('stayTerms') != null)
-                  Line(t('Stay length', 'Số kỳ đăng ký'), terms(data.number('stayTerms'))),
+                if (stay != null && a.str('residentSince') != null)
+                  Line(t('Terms used', 'Số học kỳ đã ở'), '${stay.number('termsUsed') ?? 0}'),
                 if (a.str('residentSince') != null) Line(t('Resident since', 'Cư dân từ'), day(a.str('residentSince'))),
               ],
             ),
@@ -741,15 +765,13 @@ class _CheckOutCardState extends State<_CheckOutCard> {
     final leaving = next?.str('state') == 'Not continuing';
     final c = _charges;
     final saved = c?.flag('saved') ?? false;
-    final claims = c?.objects('claims').where((x) => x.str('status') == 'Pending').length ?? 0;
-    final agreed = c?.str('agreedAt') != null;
-    final checkedOut = termination?.str('status') == 'Checked out';
-    if (termination == null && !leaving && !saved && claims == 0) return const SizedBox.shrink();
+    final submittedAt = c?.str('declarationSubmittedAt');
+    final checkedOut = termination?.str('status') == 'Checked out' || c?.str('checkedOutAt') != null;
+    if (termination == null && !leaving && !saved && !checkedOut) return const SizedBox.shrink();
     final by = termination?.str('moveOutBy') ?? next?.obj('window')?.str('checkOutBy') ?? next?.str('checkOutBy');
     final declared = (widget.furniture ?? const <Json>[]).where((i) => i.str('reportedCondition') != null).length;
 
     return Panel(
-      border: claims > 0 || (saved && !agreed) ? Tone.warning.mark.withValues(alpha: 0.5) : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 12,
@@ -773,10 +795,10 @@ class _CheckOutCardState extends State<_CheckOutCard> {
                 child: Tag(
                   checkedOut
                       ? t('Checked out', 'Đã trả phòng')
-                      : agreed
-                      ? t('Charges agreed', 'Đã đồng ý khoản đền')
+                      : submittedAt != null
+                      ? t('Declaration submitted', 'Đã nộp kê khai')
                       : t('Check-out period', 'Đang trong kỳ trả phòng'),
-                  tone: checkedOut || agreed ? Tone.success : Tone.warning,
+                  tone: checkedOut ? Tone.success : (submittedAt != null ? Tone.info : Tone.warning),
                 ),
               ),
             ],
@@ -784,7 +806,7 @@ class _CheckOutCardState extends State<_CheckOutCard> {
           if (by != null && !checkedOut)
             InfoRow(
               icon: Icons.event_outlined,
-              name: t('Check out at the desk by', 'Trả phòng tại quầy trước'),
+              name: t('Check out by', 'Trả phòng trước'),
               value: day(by),
             ),
           if (termination != null)
@@ -796,30 +818,20 @@ class _CheckOutCardState extends State<_CheckOutCard> {
           else if (leaving && next?.str('endReason') != null)
             InfoRow(icon: Icons.info_outline, name: t('Reason', 'Lý do'), value: label(next!.str('endReason'))),
           // The steps of the check-out are on the Check-out page (one list, not a second one here).
-          if (claims > 0)
-            Alert(
-              tone: Tone.warning,
-              title: t('Confirm or decline the damage', 'Xác nhận hoặc từ chối hư hỏng'),
-              body: t(
-                'Staff ask you to confirm damage to a shared item.',
-                'Nhân viên đề nghị bạn xác nhận hư hỏng một món đồ chung.',
-              ),
-            )
-          else if (saved && !agreed)
-            Alert(
-              tone: Tone.warning,
-              title: t('Read the charges and agree', 'Hãy xem khoản đền và bấm đồng ý'),
-              body: t(
-                'Staff can complete your check-out once you agree.',
-                'Nhân viên hoàn tất trả phòng sau khi bạn đồng ý.',
-              ),
-            ),
-          if (saved || claims > 0)
+          if (checkedOut)
             BusyButton(
-              label: t('View furniture charges', 'Xem tiền đền nội thất'),
+              label: t('View the settlement', 'Xem kết quả quyết toán'),
               icon: Icons.receipt_long_outlined,
-              outlined: !(claims > 0 || (saved && !agreed)),
+              outlined: true,
               onPressed: () => widget.open(const CheckOutScreen()),
+            )
+          else if (submittedAt != null)
+            Text(
+              t(
+                'Staff check your Room and confirm your check-out; you get a notification with the settlement.',
+                'Nhân viên sẽ kiểm tra phòng và xác nhận trả phòng; bạn sẽ nhận thông báo kết quả quyết toán.',
+              ),
+              style: const TextStyle(fontSize: 13.5, color: Tokens.fgSecondary),
             )
           else if (!checkedOut)
             Text(
@@ -867,8 +879,6 @@ class _StayContract extends StatelessWidget {
     final paid = balance?.str('status') == 'Paid';
     final standard = t('Standard', 'Tiêu chuẩn');
     final used = stay?.number('termsUsed') ?? 1;
-    final total = stay?.number('committedTerms') ?? 1;
-    final left = stay?.number('termsLeft');
     return Panel(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -916,15 +926,7 @@ class _StayContract extends StatelessWidget {
                 '${label(a.str('roomTypeName')).isEmpty ? standard : label(a.str('roomTypeName'))} · '
                 '${label(a.str('roomClassName')).isEmpty ? standard : label(a.str('roomClassName'))}',
           ),
-          InfoRow(
-            icon: Icons.schedule,
-            name: t('Stay commitment', 'Thời gian cam kết ở'),
-            value: stay == null
-                ? terms(data.number('stayTerms') ?? 1)
-                : left != null
-                ? t('$used of $total Terms used · $left Terms left', 'Đã ở $used/$total kỳ · còn $left kỳ')
-                : t('$used of $total Terms used', 'Đã ở $used/$total kỳ'),
-          ),
+          InfoRow(icon: Icons.schedule, name: t('Terms stayed', 'Số học kỳ đã ở'), value: terms(used)),
           if (balance != null)
             Container(
               padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
@@ -1127,97 +1129,13 @@ class _BalanceCard extends StatelessWidget {
 }
 
 // The next Term (spec §6.10, web `NextTermCard`): the Bed, its fee, the requests window, and while it is open the
-/// requests that change it (extension, Room change, swap, end of stay); before the window a short plan.
+/// requests that change it (Room change, swap); before the window a short plan. Every resident keeps the Bed at M2;
+/// not paying the next-Term fee by M7 releases it (spec 2026-12-05: no extension or end of stay).
 class _NextTermCard extends StatelessWidget {
   const _NextTermCard({required this.data, required this.reload});
 
   final Json data;
   final Future<void> Function() reload;
-
-  Future<void> _extend(BuildContext context, int max) async {
-    var count = 1;
-    final reason = TextEditingController();
-    final ok = await confirm(
-      context,
-      title: t('Extend my stay', 'Gia hạn hợp đồng ở'),
-      yes: t('Extend', 'Gia hạn'),
-      content: StatefulBuilder(
-        builder: (context, setState) => Column(
-          mainAxisSize: MainAxisSize.min,
-          spacing: 12,
-          children: [
-            Choice<int>(
-              name: t('Terms to add', 'Số kỳ thêm'),
-              values: [for (var i = 1; i <= max; i++) i],
-              text: terms,
-              value: count,
-              onChanged: (v) => setState(() => count = v ?? 1),
-            ),
-            Input(
-              controller: reason,
-              label: t('Reason (optional)', 'Lý do (không bắt buộc)'),
-              lines: 2,
-              maxLength: 500,
-            ),
-            Note(
-              t(
-                'Approved at once when you are enrolled and owe nothing overdue; otherwise Staff decide. Each Term is still billed on its own.',
-                'Duyệt ngay khi bạn đang học và không nợ quá hạn; nếu không, nhân viên quyết định. Mỗi kỳ vẫn được lập hoá đơn riêng.',
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-    if (ok) {
-      final text = reason.text.trim();
-      await _send('/students/me/stay/extension', {'terms': count, if (text.isNotEmpty) 'reason': text});
-    }
-    reason.dispose();
-  }
-
-  Future<void> _end(BuildContext context, Json n) async {
-    final reason = TextEditingController();
-    final w = n.obj('window');
-    final ok = await confirm(
-      context,
-      title: t('End my stay after this Term', 'Kết thúc hợp đồng ở sau học kỳ này'),
-      body: t(
-        'Your Bed for ${n.obj('term')?.text('name')} is released at once. You check out at the desk by ${day(w?.str('checkOutBy') ?? n.str('checkOutBy'))}; the Utility Deposit is settled then. Nothing is charged for ending now.',
-        'Giường của bạn cho ${n.obj('term')?.text('name')} được trả lại ngay. Bạn trả phòng tại quầy trước ${day(w?.str('checkOutBy') ?? n.str('checkOutBy'))}; cọc điện nước được quyết toán lúc đó. Kết thúc lúc này không mất phí.',
-      ),
-      yes: t('End my stay', 'Kết thúc lưu trú'),
-      no: t('Keep my Bed', 'Giữ giường'),
-      danger: true,
-      content: Input(
-        controller: reason,
-        label: t('Reason (optional)', 'Lý do (không bắt buộc)'),
-        lines: 2,
-        maxLength: 500,
-      ),
-    );
-    if (ok) {
-      final text = reason.text.trim();
-      await _send('/students/me/stay/end', {if (text.isNotEmpty) 'reason': text});
-    }
-    reason.dispose();
-  }
-
-  Future<void> _send(String path, Json body) async {
-    try {
-      final r = await Api.post(path, body);
-      toast(
-        label(r.str('note')).isNotEmpty
-            ? label(r.str('note'))
-            : (r.flag('automatic')
-                  ? t('Request approved.', 'Yêu cầu đã được duyệt.')
-                  : t('Request sent.', 'Đã gửi yêu cầu.')),
-      );
-      await reload();
-    } on ApiException catch (e) {
-      toast(e.fields['terms'] ?? e.message, error: true);
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -1234,8 +1152,8 @@ class _NextTermCard extends StatelessWidget {
         children: [
           Text(
             t(
-              'Registration for the next Term is not open yet. You will be notified when extension, Room change and swap requests become available before the current Term ends.',
-              'Chưa mở đợt đăng ký cho học kỳ tiếp theo. Bạn sẽ nhận được thông báo khi cổng đăng ký gia hạn, đổi phòng hoặc hoán đổi chỗ ở mở trước khi kết thúc học kỳ.',
+              'Registration for the next Term is not open yet. You will be notified when Room change and swap requests become available before the current Term ends.',
+              'Chưa mở đợt đăng ký cho học kỳ tiếp theo. Bạn sẽ nhận được thông báo khi có thể gửi yêu cầu đổi phòng hoặc hoán đổi chỗ ở trước khi kết thúc học kỳ.',
             ),
             style: const TextStyle(color: Tokens.fgSecondary),
           ),
@@ -1260,11 +1178,6 @@ class _NextTermCard extends StatelessWidget {
     final w = n.obj('window');
     final filing = w?.flag('filing') == true;
     final fee = n.obj('fee');
-    final stay = data.obj('stay');
-    // MOB-30: the configured longest stay (`stay.maxTerms`, stay.max_terms) less the Terms already committed, as the
-    // server checks it; 8 when an older server does not send it.
-    final maxTerms = (stay?.number('maxTerms') ?? 8).toInt().clamp(1, 99);
-    final left = (maxTerms - (stay?.number('committedTerms') ?? 0).toInt()).clamp(1, maxTerms);
     final state = n.str('state');
 
     return Section(
@@ -1279,8 +1192,8 @@ class _NextTermCard extends StatelessWidget {
               t('Reason: ${label(n.str('endReason'))}.', 'Lý do: ${label(n.str('endReason'))}.'),
               if (n.str('checkOutBy') != null)
                 t(
-                  'Check out at the desk by ${day(n.str('checkOutBy'))}.',
-                  'Trả phòng tại quầy trước ${day(n.str('checkOutBy'))}.',
+                  'Check out by ${day(n.str('checkOutBy'))}.',
+                  'Trả phòng trước ${day(n.str('checkOutBy'))}.',
                 ),
             ].join(' '),
           )
@@ -1300,23 +1213,13 @@ class _NextTermCard extends StatelessWidget {
               name: t('Next-Term fee', 'Phí học kỳ sau'),
               value: money(n.number('termPrice')),
             ),
-          if (state == 'Awaiting extension')
-            Alert(
-              tone: Tone.warning,
-              title: t('This is the last Term of your stay', 'Đây là học kỳ cuối của hợp đồng ở'),
-              body: t(
-                'Ask for an extension before ${moment(w?.str('closesAt'))} to keep your Bed. Otherwise it is released and you check out at the end of this Term.',
-                'Hãy xin gia hạn trước ${moment(w?.str('closesAt'))} để giữ giường. Nếu không, giường sẽ được trả lại và bạn trả phòng vào cuối kỳ này.',
-              ),
-            )
-          else
-            Text(
-              t(
-                'Terms left on your stay after this one: ${n.number('termsLeft') ?? 0}',
-                'Số học kỳ còn lại của hợp đồng ở sau học kỳ này: ${n.number('termsLeft') ?? 0}',
-              ),
-              style: const TextStyle(fontSize: 13.5, color: Tokens.fgSecondary),
+          Text(
+            t(
+              'Your Bed is kept for the next Term. Pay the next-Term fee when it is issued to keep it; unpaid, it is released and you check out when this Term ends.',
+              'Giường của bạn được giữ cho học kỳ sau. Hãy đóng phí học kỳ sau khi được phát hành để giữ giường; nếu không đóng, giường được trả lại và bạn trả phòng khi học kỳ này kết thúc.',
             ),
+            style: const TextStyle(fontSize: 13.5, color: Tokens.fgSecondary),
+          ),
           if (fee != null)
             Container(
               padding: const EdgeInsets.all(12),
@@ -1368,29 +1271,16 @@ class _NextTermCard extends StatelessWidget {
             spacing: 8,
             children: [
               BusyButton(
-                label: t('Extend my stay', 'Gia hạn hợp đồng ở'),
-                icon: Icons.event_repeat,
-                outlined: state != 'Awaiting extension',
-                onPressed: () => _extend(context, left),
+                label: t('Change Room next Term', 'Đổi phòng học kỳ sau'),
+                icon: Icons.swap_horiz,
+                outlined: true,
+                onPressed: () => open(const NewRoomChangeScreen()),
               ),
-              if (state == 'Continuing') ...[
-                BusyButton(
-                  label: t('Change Room next Term', 'Đổi phòng học kỳ sau'),
-                  icon: Icons.swap_horiz,
-                  outlined: true,
-                  onPressed: () => open(const NewRoomChangeScreen()),
-                ),
-                BusyButton(
-                  label: t('Swap Beds for next Term', 'Hoán đổi giường cho học kỳ sau'),
-                  icon: Icons.people_outline,
-                  outlined: true,
-                  onPressed: () => open(const SwapScreen()),
-                ),
-              ],
-              TextButton(
-                onPressed: () => _end(context, n),
-                style: TextButton.styleFrom(foregroundColor: Tone.error.fg),
-                child: Text(t('End my stay after this Term', 'Kết thúc hợp đồng ở sau học kỳ này')),
+              BusyButton(
+                label: t('Swap Beds for next Term', 'Hoán đổi giường cho học kỳ sau'),
+                icon: Icons.people_outline,
+                outlined: true,
+                onPressed: () => open(const SwapScreen()),
               ),
             ],
           ),
@@ -1531,7 +1421,6 @@ class _LateCheckInCardState extends State<_LateCheckInCard> {
   bool _failed = false;
   bool _open = false;
   final _reason = TextEditingController();
-  DateTime? _day;
   Picked? _file;
   bool _busy = false;
   Map<String, String> _errors = const {};
@@ -1559,9 +1448,6 @@ class _LateCheckInCardState extends State<_LateCheckInCard> {
     }
   }
 
-  static String _iso(DateTime d) =>
-      '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
-
   Future<void> _send() async {
     setState(() {
       _busy = true;
@@ -1571,7 +1457,7 @@ class _LateCheckInCardState extends State<_LateCheckInCard> {
     try {
       await Api.multipart(
         '/students/me/late-check-in',
-        {'reason': _reason.text.trim(), 'requestedFor': _iso(_day!)},
+        {'reason': _reason.text.trim()},
         [if (_file != null) ('evidence', _file!.path)],
       );
       toast(
@@ -1611,7 +1497,6 @@ class _LateCheckInCardState extends State<_LateCheckInCard> {
       trailing: r == null ? null : StatusChip(r.str('status')),
       children: [
         if (r != null) ...[
-          Line(t('Arrival asked for', 'Ngày xin đến'), day(r.str('requestedFor'))),
           if (r.str('status') == 'Approved') ...[
             Line(t('Approved until', 'Được duyệt tới'), day(r.str('deadline'))),
             Note(
@@ -1635,31 +1520,14 @@ class _LateCheckInCardState extends State<_LateCheckInCard> {
               error: _errors['reason'],
               onChanged: (_) => setState(() {}),
             ),
-            InkWell(
-              onTap: () async {
-                final now = serverNow();
-                final first = DateTime(now.year, now.month, now.day);
-                final last = latest != null && latest.isAfter(first) ? latest : first.add(const Duration(days: 60));
-                final picked = await showDatePicker(
-                  context: context,
-                  firstDate: first,
-                  lastDate: last,
-                  initialDate: _day ?? first,
-                );
-                if (picked != null) setState(() => _day = picked);
-              },
-              child: InputDecorator(
-                decoration: InputDecoration(
-                  labelText: t('Day you will arrive', 'Ngày bạn sẽ đến'),
-                  helperText: latest != null
-                      ? t('Up to ${day(d.str('latestDay'))}', 'Muộn nhất ${day(d.str('latestDay'))}')
-                      : null,
-                  errorText: _errors['requestedFor'],
-                  suffixIcon: const Icon(Icons.calendar_today_outlined),
+            // Nobody chooses the day: the check-in end plus the allowed days (spec 2026-12-06 R9).
+            if (latest != null)
+              Note(
+                t(
+                  'If a Manager approves, you may check in until ${day(d.str('latestDay'))}.',
+                  'Nếu Quản lý duyệt, bạn được nhận phòng đến ${day(d.str('latestDay'))}.',
                 ),
-                child: Text(_day == null ? '' : day(_iso(_day!))),
               ),
-            ),
             OutlinedButton.icon(
               onPressed: () async {
                 final f = await pickDocument();
@@ -1686,7 +1554,7 @@ class _LateCheckInCardState extends State<_LateCheckInCard> {
                   child: BusyButton(
                     label: t('Send request', 'Gửi yêu cầu'),
                     busy: _busy,
-                    onPressed: _reason.text.trim().isEmpty || _day == null || _file == null ? null : _send,
+                    onPressed: _reason.text.trim().isEmpty || _file == null ? null : _send,
                   ),
                 ),
               ],

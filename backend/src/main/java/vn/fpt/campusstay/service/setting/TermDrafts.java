@@ -7,11 +7,9 @@ import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
@@ -33,15 +31,13 @@ class TermDrafts {
      * A Term as the wizard sees it.
      *
      * @param prices          {@code roomTypeId:roomClassId} → price per Bed
-     * @param roomTypes       the Room Types it offers; empty = every active one (same for {@code roomClasses})
      * @param eligibilityKeys the criteria it opened with, null while it is a Draft (or published before V42)
      */
     record Term(long id, String code, String name, String status, LocalDate stayStart, LocalDate stayEnd,
             TermPlan.Timeline timeline, BigDecimal reservedNewPercent, BigDecimal depositPercent, Long utilityDeposit,
             Long matchingSnapshotId, List<String> eligibilityKeys, List<String> priorityGroupKeys, String houseRules,
             List<TermPlan.Faq> faq, List<TermPlan.Document> documents, int wizardStep,
-            Map<String, String> changeReasons, Instant publishedAt, Set<Long> blocks, Set<Long> excludedRooms,
-            Map<String, Long> prices, Set<Long> roomTypes, Set<Long> roomClasses) {
+            Map<String, String> changeReasons, Instant publishedAt, Map<String, Long> prices) {
 
         boolean draft() {
             return "DRAFT".equals(status);
@@ -67,17 +63,15 @@ class TermDrafts {
         field("feesDueAt", "Next-Term fee deadline (M7)", "DATETIME");
         field("registrationOpensAt", "Registration opens", "DATETIME");
         field("registrationClosesAt", "Registration closes", "DATETIME");
-        field("resultsPublishedAt", "Assignment results", "DATETIME");
+        field("resultsPublishedAt", "Round 1 results by", "DATETIME");
+        field("round2ClosesAt", "Round 2 registration closes", "DATETIME");
+        field("round2ResultsBy", "Round 2 results by", "DATETIME");
         field("roommateHours", "Roommate confirmation (hours)", "NUMBER");
         field("depositHours", "Deposit payment (hours)", "NUMBER");
         field("balanceDueAt", "Balance due", "DATETIME");
         field("checkInStart", "Check-in from", "DATE");
         field("checkInEnd", "Check-in until", "DATE");
         field("checkOutBy", "Check-out by", "DATE");
-        field("blocks", "Blocks used", "TEXT");
-        field("excludedRooms", "Rooms left out", "TEXT");
-        field("roomTypes", "Room Types offered", "TEXT");
-        field("roomClasses", "Room Classes offered", "TEXT");
         field("reservedNewPercent", "Beds kept for new students", "PERCENT");
         field("depositPercent", "Deposit", "PERCENT");
         field("utilityDeposit", "Utility Deposit", "MONEY");
@@ -94,8 +88,9 @@ class TermDrafts {
     private static final String COLUMNS = """
             id, code, name, status, stay_start, stay_end, publish_at, requests_open_at, requests_close_at,
             decisions_due_at, reconciliation_due_at, fees_issue_at, fees_due_at, registration_opens_at,
-            registration_closes_at, results_published_at, roommate_hours, deposit_hours, balance_due_at, check_in_start,
-            check_in_end, check_out_by, reserved_new_percent, deposit_percent, utility_deposit, matching_snapshot_id,
+            registration_closes_at, results_published_at, round2_closes_at, round2_results_by, roommate_hours,
+            deposit_hours, balance_due_at, check_in_start, check_in_end, check_out_by, reserved_new_percent, deposit_percent,
+            utility_deposit, matching_snapshot_id,
             eligibility_keys::text AS eligibility_keys, priority_group_keys::text AS priority_group_keys, house_rules,
             faq::text AS faq, documents::text AS documents, wizard_step, change_reasons::text AS change_reasons,
             published_at
@@ -168,7 +163,8 @@ class TermDrafts {
                 UPDATE cfg_term SET publish_at = :m1, requests_open_at = :m2, requests_close_at = :m3,
                        decisions_due_at = :m4, reconciliation_due_at = :m5, fees_issue_at = :m6, fees_due_at = :m7,
                        registration_opens_at = :opens, registration_closes_at = :closes, results_published_at = :results,
-                       roommate_hours = :roommate, deposit_hours = :deposit, balance_due_at = :balance,
+                       round2_closes_at = :r2closes, round2_results_by = :r2results, roommate_hours = :roommate,
+                       deposit_hours = :deposit, balance_due_at = :balance,
                        check_in_start = :checkInStart, check_in_end = :checkInEnd, check_out_by = :checkOutBy,
                        updated_at = app_now(), version = version + 1
                 WHERE id = :id
@@ -177,7 +173,8 @@ class TermDrafts {
                 .param("m4", ts(t.decisionsDueAt())).param("m5", ts(t.reconciliationDueAt()))
                 .param("m6", ts(t.feesIssueAt())).param("m7", ts(t.feesDueAt()))
                 .param("opens", ts(t.registrationOpensAt())).param("closes", ts(t.registrationClosesAt()))
-                .param("results", ts(t.resultsPublishedAt())).param("roommate", t.roommateHours())
+                .param("results", ts(t.resultsPublishedAt())).param("r2closes", ts(t.round2ClosesAt()))
+                .param("r2results", ts(t.round2ResultsBy())).param("roommate", t.roommateHours())
                 .param("deposit", t.depositHours()).param("balance", ts(t.balanceDueAt()))
                 .param("checkInStart", t.checkInStart()).param("checkInEnd", t.checkInEnd())
                 .param("checkOutBy", t.checkOutBy()).param("id", id)
@@ -185,34 +182,9 @@ class TermDrafts {
     }
 
     @Transactional(propagation = Propagation.MANDATORY)
-    void writeRooms(long id, Set<Long> blocks, Set<Long> excludedRooms, BigDecimal reservedNewPercent) {
-        jdbc.sql("DELETE FROM cfg_term_block WHERE term_id = :id").param("id", id).update();
-        for (long b : blocks) {
-            jdbc.sql("INSERT INTO cfg_term_block (term_id, building_id) VALUES (:id, :b)").param("id", id).param("b", b)
-                    .update();
-        }
-        jdbc.sql("DELETE FROM cfg_term_room_excluded WHERE term_id = :id").param("id", id).update();
-        for (long r : excludedRooms) {
-            jdbc.sql("INSERT INTO cfg_term_room_excluded (term_id, room_id) VALUES (:id, :r)").param("id", id)
-                    .param("r", r).update();
-        }
+    void writeReserved(long id, BigDecimal reservedNewPercent) {
         jdbc.sql("UPDATE cfg_term SET reserved_new_percent = :p, updated_at = app_now(), version = version + 1 WHERE id = :id")
                 .param("p", reservedNewPercent).param("id", id).update();
-    }
-
-    /** The Room Types and Room Classes the Term offers; empty = every active one. */
-    @Transactional(propagation = Propagation.MANDATORY)
-    void writeOffer(long id, Set<Long> roomTypes, Set<Long> roomClasses) {
-        jdbc.sql("DELETE FROM cfg_term_room_type WHERE term_id = :id").param("id", id).update();
-        for (long t : roomTypes) {
-            jdbc.sql("INSERT INTO cfg_term_room_type (term_id, room_type_id) VALUES (:id, :t)").param("id", id)
-                    .param("t", t).update();
-        }
-        jdbc.sql("DELETE FROM cfg_term_room_class WHERE term_id = :id").param("id", id).update();
-        for (long c : roomClasses) {
-            jdbc.sql("INSERT INTO cfg_term_room_class (term_id, room_class_id) VALUES (:id, :c)").param("id", id)
-                    .param("c", c).update();
-        }
     }
 
     /** Replaces the price table; {@code null} money keeps the default (read through {@link FeePolicy}). */
@@ -259,11 +231,6 @@ class TermDrafts {
     }
 
     private Term withTables(Term t) {
-        Set<Long> blocks = new LinkedHashSet<>(jdbc.sql("SELECT building_id FROM cfg_term_block WHERE term_id = :id ORDER BY 1")
-                .param("id", t.id()).query(Long.class).list());
-        Set<Long> excluded = new LinkedHashSet<>(jdbc.sql(
-                "SELECT room_id FROM cfg_term_room_excluded WHERE term_id = :id ORDER BY 1")
-                .param("id", t.id()).query(Long.class).list());
         Map<String, Long> prices = new LinkedHashMap<>();
         jdbc.sql("SELECT room_type_id, room_class_id, price FROM cfg_term_price WHERE term_id = :id")
                 .param("id", t.id())
@@ -271,23 +238,18 @@ class TermDrafts {
                         rs.getLong("price")))
                 .list()
                 .forEach(e -> prices.put(e.getKey(), e.getValue()));
-        Set<Long> types = new LinkedHashSet<>(jdbc.sql(
-                "SELECT room_type_id FROM cfg_term_room_type WHERE term_id = :id ORDER BY 1")
-                .param("id", t.id()).query(Long.class).list());
-        Set<Long> classes = new LinkedHashSet<>(jdbc.sql(
-                "SELECT room_class_id FROM cfg_term_room_class WHERE term_id = :id ORDER BY 1")
-                .param("id", t.id()).query(Long.class).list());
         return new Term(t.id(), t.code(), t.name(), t.status(), t.stayStart(), t.stayEnd(), t.timeline(),
                 t.reservedNewPercent(), t.depositPercent(), t.utilityDeposit(), t.matchingSnapshotId(),
                 t.eligibilityKeys(), t.priorityGroupKeys(), t.houseRules(), t.faq(), t.documents(), t.wizardStep(),
-                t.changeReasons(), t.publishedAt(), blocks, excluded, prices, types, classes);
+                t.changeReasons(), t.publishedAt(), prices);
     }
 
     private Term map(ResultSet rs) throws SQLException {
         TermPlan.Timeline timeline = new TermPlan.Timeline(at(rs, "publish_at"), at(rs, "requests_open_at"),
                 at(rs, "requests_close_at"), at(rs, "decisions_due_at"), at(rs, "reconciliation_due_at"),
                 at(rs, "fees_issue_at"), at(rs, "fees_due_at"), at(rs, "registration_opens_at"),
-                at(rs, "registration_closes_at"), at(rs, "results_published_at"), integer(rs, "roommate_hours"),
+                at(rs, "registration_closes_at"), at(rs, "results_published_at"), at(rs, "round2_closes_at"),
+                at(rs, "round2_results_by"), integer(rs, "roommate_hours"),
                 integer(rs, "deposit_hours"), at(rs, "balance_due_at"), rs.getObject("check_in_start", LocalDate.class),
                 rs.getObject("check_in_end", LocalDate.class), rs.getObject("check_out_by", LocalDate.class));
         long snapshot = rs.getLong("matching_snapshot_id");
@@ -306,7 +268,7 @@ class TermDrafts {
                 rs.getInt("wizard_step"),
                 json.readValue(rs.getString("change_reasons"), new TypeReference<Map<String, String>>() {
                 }),
-                at(rs, "published_at"), Set.of(), Set.of(), Map.of(), Set.of(), Set.of());
+                at(rs, "published_at"), Map.of());
     }
 
     private List<String> list(String text) {

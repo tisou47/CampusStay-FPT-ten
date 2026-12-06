@@ -12,6 +12,8 @@ import static vn.fpt.campusstay.TestAuth.STAFF_A;
 import static vn.fpt.campusstay.TestAuth.bearer;
 
 import com.jayway.jsonpath.JsonPath;
+import java.util.List;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,14 +25,16 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
 
 import vn.fpt.campusstay.service.assignment.RenewalService;
 
 /**
- * Next-Term Room-Change Requests (spec §6.10, D-14): a continuing resident asks during the requests window, Staff of
- * the Block decide with a free matching Bed of the next Term; the student moves there next Term and pays its price
- * then, so nothing is charged or credited now (TC-REQ-001…003).
+ * Next-Term Room-Change Requests (spec §6.10, D-14, spec 2026-12-05 §3.2): a continuing resident asks once per Term
+ * between M2 and M3 and may change or cancel the request until M3; Staff of the Block decide from M3 with a free
+ * matching Bed of the next Term; the student moves there next Term and pays its price then, so nothing is charged or
+ * credited now (TC-REQ-001…003, TC-REQ-525…527).
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -74,14 +78,43 @@ class RoomChangeIT {
     }
 
     /**
+     * TC-REQ-529 (race): two Staff approve two room changes into the same free Bed at the same moment: one gets it,
+     * the other is told the Bed was taken, and the Bed holds one next-Term Allocation.
+     */
+    @Test
+    void twoApprovalsIntoOneBedAtOnce() throws Exception {
+        renewal.resident(8, "A-304", "A");
+        renewal.resident(9, "A-304", "B");
+        renewals.openDue();
+        String first = ask(bearer(mvc, student(8)), "type", "4-bed", "Standard", "Price");
+        String second = ask(bearer(mvc, student(9)), "type", "4-bed", "Standard", "Price");
+        renewal.closeFiling();
+        String staff = bearer(mvc, STAFF_A);
+        String bed = JsonPath.read(getAs("/room-changes/" + first + "/matching-beds", staff)
+                .andReturn().getResponse().getContentAsString(), "$.items[0].bedId");
+        assertThat(JsonPath.<List<String>>read(getAs("/room-changes/" + second + "/matching-beds", staff)
+                .andReturn().getResponse().getContentAsString(), "$.items[*].bedId")).contains(bed);
+        String body = "{\"decision\":\"Approved\",\"bedId\":\"%s\"}".formatted(bed);
+        List<MvcResult> results = Races.atOnce(
+                () -> stay.postJson("/room-changes/" + first + "/decision", staff, body).andReturn(),
+                () -> stay.postJson("/room-changes/" + second + "/decision", staff, body).andReturn());
+        assertThat(results).extracting(r -> r.getResponse().getStatus()).containsExactlyInAnyOrder(200, 409);
+        assertThat(results.stream().filter(r -> r.getResponse().getStatus() == 409).findFirst().orElseThrow()
+                .getResponse().getContentAsString()).containsAnyOf("BED_TAKEN", "BED_NOT_AVAILABLE");
+        assertThat(jdbc.sql("""
+                SELECT count(*) FROM (SELECT bed_id FROM asg_allocation WHERE term_id = :t AND status = 'ACTIVE'
+                                      GROUP BY bed_id HAVING count(*) > 1) d
+                """).param("t", next).query(Long.class).single()).isZero();
+    }
+
+    /**
      * TC-REQ-001: the options show the next-Term Bed and the next Term's prices; a request for another Room Type, one
-     * open request per window; validation; a student without a Bed kept for the next Term, or in the last Term of the
-     * Stay, cannot ask yet.
+     * request per Term; validation; a student without a Bed kept for the next Term cannot ask.
      */
     @Test
     void studentAsks() throws Exception {
-        renewal.resident(3, "A-301", "A", 2);
-        renewal.resident(4, "A-304", "A", 1);
+        renewal.resident(3, "A-301", "A");
+        renewal.resident(4, "A-304", "A");
         stay.livesIn(8, "A-304", "B", false);
         renewals.openDue();
         String auth = bearer(mvc, student(3));
@@ -111,7 +144,7 @@ class RoomChangeIT {
         stay.postJson("/room-changes", auth, "{\"kind\":\"type\",\"roomTypeId\":\"%s\",\"roomClassId\":\"%s\",\"reason\":\"Health\"}"
                 .formatted(flow.roomTypeId("6-bed"), flow.roomClassId("Standard")))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.code").value("OPEN_REQUEST"));
+                .andExpect(jsonPath("$.code").value("ALREADY_FILED"));
         getAs("/room-changes/options", auth).andExpect(jsonPath("$.hasOpenRequest").value(true))
                 .andExpect(jsonPath("$.canAsk").value(false));
         getAs("/students/me/requests?kind=room-changes", auth)
@@ -123,9 +156,6 @@ class RoomChangeIT {
                 .andExpect(jsonPath("$.items[0].summary", containsString(RenewalFlow.NEXT_NAME)))
                 .andExpect(jsonPath("$.items[0].summary", containsString("4-bed · Standard")));
 
-        stay.postJson("/room-changes", bearer(mvc, student(4)), "{\"kind\":\"same\",\"reason\":\"Health\"}")
-                .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.code").value("EXTEND_FIRST"));
         stay.postJson("/room-changes", bearer(mvc, student(8)), "{\"kind\":\"same\",\"reason\":\"Health\"}")
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("NO_NEXT_TERM_BED"));
@@ -138,11 +168,12 @@ class RoomChangeIT {
      */
     @Test
     void staffApprove() throws Exception {
-        renewal.resident(5, "A-302", "A", 3);
+        renewal.resident(5, "A-302", "A");
         renewals.openDue();
         String auth = bearer(mvc, student(5));
         String id = ask(auth, "type", "4-bed", "Standard", "Price");
         String staff = bearer(mvc, STAFF_A);
+        renewal.closeFiling();
 
         getAs("/room-changes?termId=" + next + "&status=Pending&kind=type", staff)
                 .andExpect(status().isOk())
@@ -183,11 +214,12 @@ class RoomChangeIT {
     /** TC-REQ-003: a rejection needs a listed reason; the student sees it; students may not decide. */
     @Test
     void staffReject() throws Exception {
-        renewal.resident(7, "A-401", "A", 2);
+        renewal.resident(7, "A-401", "A");
         renewals.openDue();
         String auth = bearer(mvc, student(7));
         String id = ask(auth, "type", "6-bed", "Standard", "Price");
         String staff = bearer(mvc, STAFF_A);
+        renewal.closeFiling();
         stay.postJson("/room-changes/" + id + "/decision", staff, "{\"decision\":\"Rejected\"}")
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.details.fields.reason").isString());
@@ -203,5 +235,111 @@ class RoomChangeIT {
         getAs("/room-changes?termId=" + next + "&status=Rejected", staff)
                 .andExpect(jsonPath("$.items[?(@.id == '%s')].decision.reason".formatted(id),
                         hasItem("No matching Bed available")));
+    }
+
+    /**
+     * TC-REQ-525: before M3 the student changes their Submitted request (kind, Room Type, reason, details); its SLA stays;
+     * another student cannot; after M3 it can no longer be changed.
+     */
+    @Test
+    void editBeforeM3() throws Exception {
+        renewal.resident(9, "A-303", "A");
+        renewals.openDue();
+        String auth = bearer(mvc, student(9));
+        String id = ask(auth, "type", "4-bed", "Standard", "Price");
+        String sla = jdbc.sql("SELECT sla_due_at::text FROM req_room_change WHERE code = :c").param("c", id)
+                .query(String.class).single();
+        getAs("/room-changes/options", auth)
+                .andExpect(jsonPath("$.myRequest.id").value(id))
+                .andExpect(jsonPath("$.myRequest.kind").value("type"))
+                .andExpect(jsonPath("$.myRequest.roomTypeId").value(flow.roomTypeId("4-bed")));
+        put("/room-changes/" + id, bearer(mvc, student(10)), "{\"kind\":\"same\",\"reason\":\"Health\"}")
+                .andExpect(status().isNotFound());
+        put("/room-changes/" + id, auth, "{\"kind\":\"same\",\"reason\":\"Health\",\"details\":\"Quieter floor.\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(id));
+        assertThat(jdbc.sql("SELECT kind || '|' || reason_code || '|' || details || '|' || sla_due_at::text FROM req_room_change WHERE code = :c")
+                .param("c", id).query(String.class).single()).isEqualTo("SAME|HEALTH|Quieter floor.|" + sla);
+        renewal.closeFiling();
+        put("/room-changes/" + id, auth, "{\"kind\":\"same\",\"reason\":\"Price\"}")
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("NOT_EDITABLE"));
+        getAs("/room-changes/options", auth).andExpect(jsonPath("$.myRequest").doesNotExist());
+    }
+
+    /** TC-REQ-526: the student cancels before M3; it still counts as their one room change, so a new one is refused. */
+    @Test
+    void cancelBlocksANewOne() throws Exception {
+        renewal.resident(9, "A-303", "A");
+        renewals.openDue();
+        String auth = bearer(mvc, student(9));
+        String id = ask(auth, "type", "4-bed", "Standard", "Price");
+        getAs("/students/me/requests?kind=room-changes", auth).andExpect(jsonPath("$.items[0].canChange").value(true));
+        stay.postJson("/room-changes/" + id + "/cancel", auth, "{}").andExpect(status().isNoContent());
+        getAs("/students/me/requests?kind=room-changes", auth)
+                .andExpect(jsonPath("$.items[0].status").value("Cancelled"))
+                .andExpect(jsonPath("$.items[0].canChange").value(false));
+        stay.postJson("/room-changes/" + id + "/cancel", auth, "{}")
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("NOT_EDITABLE"));
+        stay.postJson("/room-changes", auth, "{\"kind\":\"same\",\"reason\":\"Health\"}")
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("ALREADY_FILED"));
+        getAs("/room-changes/options", auth).andExpect(jsonPath("$.canAsk").value(false))
+                .andExpect(jsonPath("$.unavailable").isString());
+    }
+
+    /**
+     * TC-REQ-527: nothing is decided before M3 (DECISIONS_NOT_OPEN, approval or rejection); the SLA starts at M3: due M3 +
+     * the Block's timer, at the latest M4.
+     */
+    @Test
+    void decidedFromM3WithTheSlaFromM3() throws Exception {
+        renewal.resident(9, "A-303", "A");
+        renewals.openDue();
+        String id = ask(bearer(mvc, student(9)), "type", "4-bed", "Standard", "Price");
+        String staff = bearer(mvc, STAFF_A);
+        stay.postJson("/room-changes/" + id + "/decision", staff,
+                "{\"decision\":\"Rejected\",\"reason\":\"No matching Bed available\"}")
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("DECISIONS_NOT_OPEN"));
+        assertThat(jdbc.sql("""
+                SELECT r.sla_due_at > t.requests_close_at AND r.sla_due_at <= t.decisions_due_at
+                FROM req_room_change r JOIN cfg_term t ON t.id = r.term_id WHERE r.code = :c
+                """).param("c", id).query(Boolean.class).single()).isTrue();
+        renewal.closeFiling();
+        stay.postJson("/room-changes/" + id + "/decision", staff,
+                "{\"decision\":\"Rejected\",\"reason\":\"No matching Bed available\"}")
+                .andExpect(status().isOk());
+    }
+
+    private ResultActions put(String path, String auth, String body) throws Exception {
+        return mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(path)
+                .header(HttpHeaders.AUTHORIZATION, auth).contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                .content(body));
+    }
+
+    /**
+     * TC-REQ-528: debt always blocks (spec 2026-12-06 R10): with Admin's old switch off, a student with an overdue
+     * Invoice can neither ask for a room change nor invite a swap.
+     */
+    @Test
+    void debtAlwaysBlocksChangesAndSwaps() throws Exception {
+        renewal.resident(3, "A-301", "A");
+        renewal.resident(4, "A-304", "A");
+        renewals.openDue();
+        renewal.overdueUtility(3, 100_000);
+        jdbc.sql("UPDATE cfg_utility_policy SET block_changes_when_overdue = FALSE WHERE id = 1").update();
+        try {
+            String auth = bearer(mvc, student(3));
+            stay.postJson("/room-changes", auth,
+                    "{\"kind\":\"type\",\"roomTypeId\":\"%s\",\"roomClassId\":\"%s\",\"reason\":\"Health\"}"
+                            .formatted(flow.roomTypeId("4-bed"), flow.roomClassId("Standard")))
+                    .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("OVERDUE_INVOICE"));
+            stay.postJson("/swaps", auth, "{\"studentCode\":\"SE190004\"}")
+                    .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("OVERDUE_INVOICE"));
+        } finally {
+            jdbc.sql("UPDATE cfg_utility_policy SET block_changes_when_overdue = TRUE WHERE id = 1").update();
+        }
     }
 }

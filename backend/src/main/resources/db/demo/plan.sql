@@ -12,7 +12,7 @@
 -- =====================================================================
 
 -- ---------- timeline ----------
--- k: days of the cycle already gone (A 0, B 25, C 42, D 51); e: days left in Term N (D: Term N ended 6 days ago).
+-- k: days of the cycle already gone (A 0, B 30, C 42, D 51); e: days left in Term N (D: Term N ended 6 days ago).
 -- Every Term follows the rules of the wizard (TermTimelines): Term N's stay ends on n_end and its residents leave by
 -- the next day (check-out by n_end + 1); Staff inspect the Rooms new residents will receive on n_end + 1 and n_end + 2
 -- (pre-arrival inspection); Term N+1 starts with its check-in window on n_end + 3 (check-in start = stay start, never
@@ -20,8 +20,8 @@
 CREATE TEMP TABLE demo_t ON COMMIT DROP AS
 WITH p AS (
     SELECT {{stage}}::text AS stage, {{now}} AS now, {{today}} AS today,
-           CASE {{stage}} WHEN 'A' THEN 0 WHEN 'B' THEN 25 WHEN 'C' THEN 42 ELSE 51 END AS k,
-           CASE {{stage}} WHEN 'A' THEN 45 WHEN 'B' THEN 20 WHEN 'C' THEN 3 ELSE -6 END AS e),
+           CASE {{stage}} WHEN 'A' THEN 0 WHEN 'B' THEN 30 WHEN 'C' THEN 42 ELSE 51 END AS k,
+           CASE {{stage}} WHEN 'A' THEN 45 WHEN 'B' THEN 15 WHEN 'C' THEN 3 ELSE -6 END AS e),
 d AS (
     SELECT p.*, p.today + p.e - 111 AS n_start, p.today + p.e AS n_end, p.today + p.e + 3 AS x_start,
            p.today + p.e + 114 AS x_end
@@ -60,11 +60,15 @@ SELECT c.stage, c.now, c.today, c.n_start, c.n_end, c.x_start, c.x_end,
        ((c.today + 13 - c.k) + TIME '17:00') AT TIME ZONE 'Asia/Ho_Chi_Minh' AS x_m4,
        ((c.today + 17 - c.k) + TIME '17:00') AT TIME ZONE 'Asia/Ho_Chi_Minh' AS x_m5,
        ((c.today + 19 - c.k) + TIME '09:00') AT TIME ZONE 'Asia/Ho_Chi_Minh' AS x_m6,
-       ((c.today + 30 - c.k) + TIME '17:00') AT TIME ZONE 'Asia/Ho_Chi_Minh' AS x_m7,
+       ((c.today + 27 - c.k) + TIME '17:00') AT TIME ZONE 'Asia/Ho_Chi_Minh' AS x_m7,
+       -- the two rounds (spec 2026-12-04 §4): Round 1's results deadline opens Round-2 registration; each round is
+       -- published on its deadline (B on: Round 1, C on: Round 2)
        ((c.today - 4 - c.k) + TIME '08:00') AT TIME ZONE 'Asia/Ho_Chi_Minh' AS x_reg_open,
        ((c.today + 9 - c.k) + TIME '17:00') AT TIME ZONE 'Asia/Ho_Chi_Minh' AS x_reg_close,
-       ((c.today + 15 - c.k) + TIME '09:00') AT TIME ZONE 'Asia/Ho_Chi_Minh' AS x_results,
-       ((c.today + 28 - c.k) + TIME '17:00') AT TIME ZONE 'Asia/Ho_Chi_Minh' AS x_balance_due,
+       ((c.today + 28 - c.k) + TIME '09:00') AT TIME ZONE 'Asia/Ho_Chi_Minh' AS x_results,
+       ((c.today + 35 - c.k) + TIME '17:00') AT TIME ZONE 'Asia/Ho_Chi_Minh' AS x_r2_close,
+       ((c.today + 38 - c.k) + TIME '09:00') AT TIME ZONE 'Asia/Ho_Chi_Minh' AS x_r2_results,
+       ((c.today + 40 - c.k) + TIME '17:00') AT TIME ZONE 'Asia/Ho_Chi_Minh' AS x_balance_due,
        NULL::bigint AS n_id, NULL::bigint AS x_id
 FROM c;
 
@@ -85,7 +89,7 @@ WHERE s.student_code IN ('SE210001', 'SE210002', 'SE210003', 'SE210004', 'SE2100
 -- Rooms the scenarios use: nobody else lives there in Term N, and no new student gets them in N+1.
 CREATE TEMP TABLE demo_rooms ON COMMIT DROP AS
 SELECT r.id AS room_id, r.code FROM inv_room r
-WHERE r.code IN ('A-501', 'A-502', 'A-503', 'A-505', 'A-506', 'A-507', 'A-508', 'A-509', 'A-603', 'A-605', 'A-701',
+WHERE r.code IN ('A-501', 'A-502', 'A-503', 'A-505', 'A-506', 'A-507', 'A-508', 'A-509', 'A-606', 'A-605', 'A-701',
                  'A-702', 'A-703', 'A-704', 'A-705', 'A-801', 'A-802', 'A-803', 'E-501');
 
 
@@ -117,30 +121,30 @@ INSERT INTO demo_reserved SELECT student_id, code FROM demo_handover;
 -- In the check-in week (D) Term N is over: these Term N cases give way to the check-in of Term N+1 (demo_checkin).
 DELETE FROM demo_handover USING demo_t t WHERE t.stage = 'D';
 -- ---------- residents of Term N ----------
--- fate at the start of the requests window: CONTINUING (stay length left), LAST (last Term of the Stay), NONE.
+-- fate at the start of the requests window: CONTINUING (keeps the Bed) or NONE (leaving already).
 CREATE TEMP TABLE demo_res ON COMMIT DROP AS
-WITH scen (code, room, bed, scenario, committed, fate) AS (VALUES
-    ('SE210001', 'A-501', 'A', 'S08', 3, 'CONTINUING'),
-    ('SE210003', 'A-502', 'A', 'S09', 1, 'LAST'),
-    ('SE210002', 'E-501', 'A', 'S10', 1, 'LAST'),
-    ('SE210004', 'A-503', 'A', 'S11', 2, 'CONTINUING'),
-    ('SE210006', 'A-505', 'A', 'S12', 2, 'CONTINUING'),
-    ('SE210007', 'A-506', 'A', 'S13', 2, 'CONTINUING'),
-    ('SE210012', 'A-507', 'A', 'S14', 2, 'CONTINUING'),
-    ('SE210013', 'A-605', 'A', 'S14', 2, 'CONTINUING'),
-    ('SE210014', 'A-508', 'A', 'S15', 2, 'CONTINUING'),
-    ('SE210019', 'A-508', 'B', 'S15', 2, 'CONTINUING'),
-    ('SE210024', 'A-508', 'C', 'S15', 3, 'CONTINUING'),
-    ('SE210026', 'A-508', 'D', 'S15', 2, 'CONTINUING'),
-    ('SE200001', 'A-701', 'A', 'S19', 2, 'CONTINUING'),
-    ('SE200003', 'A-702', 'A', 'S20', 2, 'CONTINUING'),
-    ('SE200004', 'A-703', 'A', 'S21', 2, 'NONE'),
-    ('SE200005', 'A-704', 'A', 'S22', 2, 'CONTINUING'),
-    ('SE200007', 'A-705', 'A', 'S23', 2, 'CONTINUING'),
-    ('SE200009', 'A-801', 'A', 'S28', 2, 'CONTINUING'),
-    ('SE200010', 'A-802', 'A', 'S29', 2, 'CONTINUING')),
+WITH scen (code, room, bed, scenario, fate) AS (VALUES
+    ('SE210001', 'A-501', 'A', 'S08', 'CONTINUING'),
+    ('SE210003', 'A-502', 'A', 'S09', 'CONTINUING'),
+    ('SE210002', 'E-501', 'A', 'S10', 'CONTINUING'),
+    ('SE210004', 'A-503', 'A', 'S11', 'CONTINUING'),
+    ('SE210006', 'A-505', 'A', 'S12', 'CONTINUING'),
+    ('SE210007', 'A-506', 'A', 'S13', 'CONTINUING'),
+    ('SE210012', 'A-507', 'A', 'S14', 'CONTINUING'),
+    ('SE210013', 'A-605', 'A', 'S14', 'CONTINUING'),
+    ('SE210014', 'A-508', 'A', 'S15', 'CONTINUING'),
+    ('SE210019', 'A-508', 'B', 'S15', 'CONTINUING'),
+    ('SE210024', 'A-508', 'C', 'S15', 'CONTINUING'),
+    ('SE210026', 'A-508', 'D', 'S15', 'CONTINUING'),
+    ('SE200001', 'A-701', 'A', 'S19', 'CONTINUING'),
+    ('SE200003', 'A-702', 'A', 'S20', 'CONTINUING'),
+    ('SE200004', 'A-703', 'A', 'S21', 'NONE'),
+    ('SE200005', 'A-704', 'A', 'S22', 'CONTINUING'),
+    ('SE200007', 'A-705', 'A', 'S23', 'CONTINUING'),
+    ('SE200009', 'A-801', 'A', 'S28', 'CONTINUING'),
+    ('SE200010', 'A-802', 'A', 'S29', 'CONTINUING')),
 placed AS (
-    SELECT s.user_id AS student_id, b.id AS bed_id, sc.scenario, sc.committed, sc.fate
+    SELECT s.user_id AS student_id, b.id AS bed_id, sc.scenario, sc.fate
     FROM scen sc JOIN auth_student s ON s.student_code = sc.code
     JOIN inv_room r ON r.code = sc.room JOIN inv_bed b ON b.room_id = r.id AND b.label = sc.bed),
 beds AS (
@@ -156,52 +160,48 @@ students AS (
     WHERE u.demo AND u.status = 'ACTIVE' AND s.cohort <> 'K22'
       AND s.user_id NOT IN (SELECT student_id FROM demo_reserved)),
 bulk AS (
-    SELECT st.student_id, be.bed_id, NULL::text AS scenario,
-           1 + abs(hashtext('gia-han' || st.student_id)) % 3 AS committed
+    SELECT st.student_id, be.bed_id, NULL::text AS scenario
     FROM beds be JOIN students st ON st.gender = be.gender AND st.n = be.n),
 everyone AS (
-    SELECT student_id, bed_id, scenario, committed, fate FROM placed
+    SELECT student_id, bed_id, scenario, fate FROM placed
     UNION ALL
-    SELECT student_id, bed_id, scenario, committed, CASE WHEN committed = 1 THEN 'LAST' ELSE 'CONTINUING' END FROM bulk)
+    SELECT student_id, bed_id, scenario, 'CONTINUING' FROM bulk)
 SELECT e.student_id, s.student_code AS code, u.display_name AS name, s.gender, e.bed_id, b.label AS bed_label,
        r.id AS room_id, r.code AS room_code, r.building_id, bl.code AS block, r.room_type_id, r.room_class_id,
-       e.committed, e.fate, e.scenario, abs(hashtext('fate' || e.student_id)) % 100 AS h,
+       e.fate, e.scenario, abs(hashtext('fate' || e.student_id)) % 100 AS h,
        NULL::text AS x_state, NULL::text AS fee, NULL::text AS leave, NULL::bigint AS x_bed_id
 FROM everyone e JOIN auth_student s ON s.user_id = e.student_id JOIN auth_user u ON u.id = e.student_id
 JOIN inv_bed b ON b.id = e.bed_id JOIN inv_room r ON r.id = b.room_id JOIN inv_building bl ON bl.id = r.building_id;
 
 -- What the next-Term Allocation is at this stage:
---   AWAITING (A only), CONTINUING, NOT_EXTENDED (released at M3), END_OF_STAY (approved when filed), FEE_NOT_PAID
---   (C, at M7).
-UPDATE demo_res r SET x_state = CASE
-    WHEN r.fate = 'NONE' THEN NULL
-    -- An end of stay is approved when it is filed (M2 + 6 hours), so from stage A on (StayRequestService.end).
-    WHEN r.scenario = 'S11' THEN 'END_OF_STAY'
-    WHEN t.stage = 'A' THEN CASE WHEN r.fate = 'LAST' THEN 'AWAITING' ELSE 'CONTINUING' END
-    WHEN r.fate = 'LAST' AND (r.scenario = 'S10' OR (r.scenario IS NULL AND r.h % 2 = 0)) THEN 'CONTINUING'
-    WHEN r.fate = 'LAST' THEN 'NOT_EXTENDED'
-    ELSE 'CONTINUING' END
-FROM demo_t t;
+--   CONTINUING, or FEE_NOT_PAID (from B, at M7). Nobody extends or ends the stay (spec 2026-12-05 R2, R3).
+UPDATE demo_res r SET x_state = CASE WHEN r.fate = 'NONE' THEN NULL ELSE 'CONTINUING' END;
 
--- The next-Term fee (B and C): PAID, CLAIMED (awaiting confirmation) or UNPAID. B is before M7 (60 % paid, 10 %
--- claimed); by C 90 % paid and the rest released their Bed at M7.
+-- The next-Term fee (from B): PAID, CLAIMED (awaiting confirmation) or UNPAID. B is three days after M7: 80 % paid,
+-- 10 % claimed (a claim waiting keeps the Bed until a Manager decides), the rest released their Bed at M7; by C the
+-- claims were confirmed.
 UPDATE demo_res r SET fee = CASE
     WHEN r.scenario IN ('S08') THEN 'PAID'
-    WHEN r.scenario IN ('S19', 'S20', 'S22') THEN 'UNPAID'
+    -- S09 and S11 did not pay: they leave at M7 (the only way to leave at the end of a Term).
+    WHEN r.scenario IN ('S09', 'S11', 'S19', 'S20', 'S22') THEN 'UNPAID'
     WHEN r.scenario = 'S23' THEN 'CLAIMED'
-    WHEN t.stage = 'B' AND r.h < 60 THEN 'PAID' WHEN t.stage = 'B' AND r.h < 70 THEN 'CLAIMED'
+    WHEN r.scenario IN ('S12', 'S13', 'S14') THEN 'PAID' -- their requests, not their fee, are the story
+    WHEN t.stage = 'B' AND r.h < 80 THEN 'PAID' WHEN t.stage = 'B' AND r.h < 90 THEN 'CLAIMED'
     WHEN t.stage IN ('C', 'D') AND r.h < 90 THEN 'PAID' ELSE 'UNPAID' END
 FROM demo_t t WHERE t.stage IN ('B', 'C', 'D') AND r.x_state = 'CONTINUING';
 
 UPDATE demo_res r SET x_state = 'FEE_NOT_PAID'
-FROM demo_t t WHERE t.stage IN ('C', 'D') AND r.fee = 'UNPAID';
+FROM demo_t t WHERE t.stage IN ('B', 'C', 'D') AND r.fee = 'UNPAID';
 
 UPDATE demo_res r SET fee = 'PAID' FROM demo_t t WHERE t.stage IN ('C', 'D') AND r.fee = 'CLAIMED';
 
--- The next-Term Bed: the same one, except the approved room change of S12 (B, C) to A-603.
+-- The next-Term Bed: the same one, except the approved room change of S12 (B, C, D) to A-606 and the approved swap
+-- of S14 (B, C, D), whose two students exchange their Beds.
 UPDATE demo_res r SET x_bed_id = CASE
     WHEN r.scenario = 'S12' AND t.stage IN ('B', 'C', 'D')
-        THEN (SELECT b.id FROM inv_bed b JOIN inv_room ro ON ro.id = b.room_id WHERE ro.code = 'A-603' AND b.label = 'A')
+        THEN (SELECT b.id FROM inv_bed b JOIN inv_room ro ON ro.id = b.room_id WHERE ro.code = 'A-606' AND b.label = 'A')
+    WHEN r.scenario = 'S14' AND t.stage IN ('B', 'C', 'D')
+        THEN (SELECT o.bed_id FROM demo_res o WHERE o.scenario = 'S14' AND o.student_id <> r.student_id)
     ELSE r.bed_id END
 FROM demo_t t WHERE r.x_state IS NOT NULL;
 
@@ -213,7 +213,7 @@ UPDATE demo_res r SET leave = CASE
 FROM demo_t t WHERE t.stage IN ('C', 'D') AND (r.x_state IS NULL OR r.x_state <> 'CONTINUING') AND r.scenario IS DISTINCT FROM 'S21';
 
 -- ---------- new students applying for Term N+1 ----------
--- status at this stage; balance (B, C) PAID or UNPAID; late check-in PENDING or APPROVED.
+-- status and round at this stage; balance (from B) PAID or UNPAID; late check-in PENDING or APPROVED.
 CREATE TEMP TABLE demo_app ON COMMIT DROP AS
 WITH scen (code, scenario) AS (VALUES
     ('SE220002', 'S03'), ('SE220008', 'S04'), ('SE220003', 'S05'), ('SE220009', 'S06'), ('SE220004', 'S07'),
@@ -232,8 +232,20 @@ everyone AS (
 SELECT e.student_id, s.student_code AS code, u.display_name AS name, s.gender, e.scenario,
        abs(hashtext('apply' || e.student_id)) % 100 AS h,
        NULL::text AS status, NULL::text AS balance, NULL::text AS late, NULL::bigint AS x_bed_id,
-       NULL::bigint AS room_type_id, NULL::bigint AS room_class_id
+       NULL::bigint AS room_type_id, NULL::bigint AS room_class_id, 1::smallint AS round, FALSE AS left_out
 FROM everyone e JOIN auth_student s ON s.user_id = e.student_id JOIN auth_user u ON u.id = e.student_id;
+
+-- The two rounds (from B, Round 1 published): left_out = Round 1 found them no Room (Not placed). Not placed
+-- students choose until Round-2 registration closes: S34 and h ≥ 85 still choosing in B (in C S34's SE220012 went
+-- to Round 2, SE220013 took the refund, the others never chose: cancelled and refunded); h 80–84 already moved to
+-- Round 2; h 76–79 applied new in Round 2 (B: Submitted). Round 2 is published in C.
+UPDATE demo_app a SET left_out = TRUE
+FROM demo_t t WHERE t.stage <> 'A' AND (a.scenario = 'S34' OR (a.scenario IS NULL AND a.h >= 80));
+
+UPDATE demo_app a SET round = 2
+FROM demo_t t
+WHERE t.stage <> 'A' AND ((a.scenario IS NULL AND a.h BETWEEN 76 AND 84)
+                          OR (t.stage IN ('C', 'D') AND a.code = 'SE220012'));
 
 UPDATE demo_app a SET status = CASE
     WHEN t.stage = 'A' THEN CASE
@@ -243,8 +255,10 @@ UPDATE demo_app a SET status = CASE
         WHEN a.scenario = 'S17' THEN 'SUBMITTED'
         WHEN a.h < 15 THEN 'AWAITING_DEPOSIT' WHEN a.h < 50 THEN 'SUBMITTED' WHEN a.h < 70 THEN 'UNDER_REVIEW'
         ELSE 'APPROVED' END
-    WHEN a.scenario = 'S34' THEN 'WAITLISTED'
-    WHEN a.scenario IS NULL AND a.h >= 80 THEN 'WAITLISTED'
+    WHEN t.stage = 'B' AND a.left_out AND a.round = 1 THEN 'NOT_PLACED'
+    WHEN t.stage = 'B' AND a.left_out THEN 'APPROVED'
+    WHEN t.stage = 'B' AND a.round = 2 THEN 'SUBMITTED'
+    WHEN a.left_out AND a.round = 1 THEN 'CANCELLED'
     ELSE 'ALLOCATED' END
 FROM demo_t t;
 
@@ -255,12 +269,12 @@ UPDATE demo_app a SET balance = CASE
                 WHEN a.scenario = 'S17' THEN 'APPROVED' END
 FROM demo_t t WHERE a.status = 'ALLOCATED';
 
--- C: Balances not paid by their deadline were forfeited (the approved late check-in moved S17's deadline).
+-- C, D: Balances (of both rounds) not paid by their deadline were forfeited (the approved late check-in moved S17's deadline).
 UPDATE demo_app a SET status = 'FORFEITED'
 FROM demo_t t WHERE t.stage IN ('C', 'D') AND a.status = 'ALLOCATED' AND a.balance = 'UNPAID' AND a.late IS DISTINCT FROM 'APPROVED';
 
--- Beds for the Round-1 assignment: free in N+1 once the requests window closed (not held by a continuing
--- resident, not a scenario Room), matched by gender. Forfeited Allocations had a Bed too.
+-- Beds for the two rounds: free in N+1 once the requests window closed (not held by a continuing resident, not a
+-- scenario Room), matched by gender, Round 1 first. Forfeited Allocations had a Bed too.
 WITH held AS (
     SELECT x_bed_id AS bed_id FROM demo_res WHERE x_state IN ('CONTINUING', 'FEE_NOT_PAID')),
 free AS (
@@ -269,7 +283,7 @@ free AS (
     WHERE r.status = 'IN_SERVICE' AND b.status = 'IN_SERVICE' AND r.id NOT IN (SELECT room_id FROM demo_rooms)
       AND b.id NOT IN (SELECT bed_id FROM held)),
 assigned AS (
-    SELECT a.student_id, a.gender, row_number() OVER (PARTITION BY a.gender ORDER BY a.scenario NULLS LAST, a.h, a.student_id) AS n
+    SELECT a.student_id, a.gender, row_number() OVER (PARTITION BY a.gender ORDER BY a.round, a.scenario NULLS LAST, a.h, a.student_id) AS n
     FROM demo_app a WHERE a.status IN ('ALLOCATED', 'FORFEITED'))
 UPDATE demo_app a SET x_bed_id = f.bed_id
 FROM assigned s JOIN free f ON f.gender = s.gender AND f.n = s.n
@@ -369,7 +383,7 @@ SELECT r.id AS room_id,
 FROM inv_room r LEFT JOIN demo_util_room u ON u.room_id = r.id
 GROUP BY r.id;
 
--- Every new student who keeps a Bed of N+1 (and S12, who moves to A-603) and the state of their check-in inventory.
+-- Every new student who keeps a Bed of N+1 (and S12, who moves to A-606) and the state of their check-in inventory.
 -- Named cases (D1-D9) are the first student of nine Rooms of Block A; the others are spread by hash:
 --   READY       paid, code set, not started yet         DRAFT     started, due later
 --   MATCHED     filed, matching: final at once          MINOR     filed, one item Damaged: waits for Staff
@@ -412,7 +426,7 @@ UPDATE demo_checkin c SET state = 'WAITING'
 WHERE c.room_id = (SELECT room_id FROM demo_checkin WHERE named = 8);
 UPDATE demo_checkin c SET state = CASE WHEN c.state IN ('MINOR', 'MAJOR', 'VERIFYING') THEN 'MATCHED' ELSE c.state END
 WHERE c.room_id = (SELECT room_id FROM demo_checkin WHERE named = 9);
--- Everyone in the three clean demo rooms (D1's room, S12's A-603, and the extra READY room in Block A) starts READY from scratch (no handover yet).
+-- Everyone in the three clean demo rooms (D1's room, S12's A-606, and the extra READY room in Block A) starts READY from scratch (no handover yet).
 UPDATE demo_checkin c SET state = 'READY'
 WHERE c.room_id IN (
     SELECT room_id FROM demo_checkin WHERE named = 1 OR scenario = 'S12'

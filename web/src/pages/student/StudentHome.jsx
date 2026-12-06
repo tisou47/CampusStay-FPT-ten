@@ -11,7 +11,7 @@ import { ErrorState, LoadingState } from '@/components/ui/States'
 import { StatusTag } from '@/components/ui/Tag'
 import { daysFromToday, formatDate, formatDateRange, formatDateTime, formatVnd, greeting as greet } from '@/lib/format'
 import { BoardPanel, PeriodStrip } from './board'
-import { NextAction, StatusCard, StatusList, StatusRow } from './shared'
+import { NextAction, StatusCard, StatusList, StatusRow, registrationCloses } from './shared'
 import { hasDraft } from './apply/wizard'
 import { t, tr } from '@/i18n'
 
@@ -50,7 +50,8 @@ function HomeContent({ home }) {
   const checkedOut = !!checkOut.data?.checkedOutAt
   // A resident who leaves at the end of the Term (not continuing, or terminated): check-out is the next step.
   const mine = useQuery(['allocation', 'mine'], ({ signal }) => api.me.allocation(undefined, { signal }), { enabled: Boolean(home.allocation && home.checkedIn && !checkedOut) })
-  const leave = mine.data?.termination ?? (mine.data?.nextTerm?.state === 'Not continuing' ? mine.data.nextTerm : null)
+  const nextTerm = mine.data?.nextTerm
+  const leave = mine.data?.termination ?? (nextTerm?.state === 'Not continuing' || nextTerm?.moving ? nextTerm : null)
   const leaveBy = mine.data?.termination?.moveOutBy ?? mine.data?.nextTerm?.window?.checkOutBy ?? mine.data?.nextTerm?.checkOutBy
   const stage = stageOf(home)
   const { term, application: app, allocation, dueInvoice } = home
@@ -58,20 +59,23 @@ function HomeContent({ home }) {
 
   // A new student whose Term's registration has closed has nothing to apply for: say so, never a live button.
   const closed = stage === 'new' && !term?.registrationOpen
+  const closesAt = registrationCloses(term)
   const subtitle = {
     new: closed
-      ? term?.registrationClosesAt && new Date(term.registrationClosesAt) < new Date()
-        ? t('{term} registration closed on {date}.', { term: term.name, date: formatDateTime(term.registrationClosesAt) })
+      ? closesAt && new Date(closesAt) < new Date()
+        ? t('{term} registration closed on {date}.', { term: term.name, date: formatDateTime(closesAt) })
         : t('Registration is not open yet.')
-      : term?.registrationClosesAt
-        ? t('{term} registration is open until {date}.', { term: term.name, date: formatDateTime(term.registrationClosesAt) })
+      : closesAt
+        ? t('{term} registration is open until {date}.', { term: term.name, date: formatDateTime(closesAt) })
         : t('Registration is not open yet.'),
     'awaiting-deposit': t('Pay the deposit to send {id} to the dormitory office.', { id: app?.id }),
     applied: t('Your application is with the dormitory office.'),
-    allocated: dueInvoice
+    allocated: home.checkedOutAt
+      ? t('You checked out of {room} on {date}.', { room: allocation?.room, date: formatDate(home.checkedOutAt) })
+      : dueInvoice
       ? t('Your room for {term} is ready. Pay the balance to keep it.', { term: term?.name ?? t('this term') })
       : leave && !checkedOut && leaveBy
-        ? t('Check out at the desk by {date}.', { date: formatDate(leaveBy) })
+        ? t('Check out by {date}.', { date: formatDate(leaveBy) })
       : t('Your room for {term} is confirmed.', { term: term?.name ?? t('this term') }),
   }[stage]
 
@@ -83,7 +87,7 @@ function HomeContent({ home }) {
       </NextAction>
     )
   } else if (stage === 'new') {
-    const left = daysUntil(term?.registrationClosesAt)
+    const left = daysUntil(closesAt)
     next = (
       <NextAction
         icon={FileText}
@@ -145,12 +149,29 @@ function HomeContent({ home }) {
         The dormitory office reviews applications after registration closes, then assigns rooms and beds.
       </NextAction>
     )
+  } else if (home.checkedOutAt) {
+    // Checked out of this term's bed: say so, with the settlement one click away (what is still owed shows above).
+    next = (
+      <NextAction
+        icon={LogOut}
+        title={t('You checked out · {room} · Bed {bed}', { room: allocation.room, bed: allocation.bed })}
+        deadline={formatDateTime(home.checkedOutAt)}
+        deadlineIcon={CalendarCheck}
+        action={
+          <Button variant="primary" to="/student/room/check-out">
+            See the check-out
+          </Button>
+        }
+      >
+        Your settlement and the refund of your utility deposit are on the check-out page.
+      </NextAction>
+    )
   } else if (leave && !checkedOut) {
     next = (
       <NextAction
         icon={LogOut}
         title="Check-out period"
-        deadline={leaveBy ? t('Check out at the desk by {date}.', { date: formatDate(leaveBy) }) : null}
+        deadline={leaveBy ? t('Check out by {date}.', { date: formatDate(leaveBy) }) : null}
         deadlineIcon={CalendarCheck}
         action={
           <Button variant="primary" to="/student/room/check-out">
@@ -158,7 +179,7 @@ function HomeContent({ home }) {
           </Button>
         }
       >
-        You do not continue next Term. Photograph every item and the meters, declare what is not Good, and submit before you check out at the desk.
+        You do not continue next Term. Photograph every item and the meters, declare what is not Good, and submit: submitting checks you out.
       </NextAction>
     )
   } else {

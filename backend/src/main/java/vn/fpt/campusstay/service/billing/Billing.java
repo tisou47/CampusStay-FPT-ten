@@ -59,10 +59,9 @@ public interface Billing {
      * @param stayAllocationIds every Allocation of the student's Stay (Terms and moves): the Utility Deposit is held for
      *                          the whole Stay, so it is found on any of them
      * @param electricity       final reading in kWh; null (with {@code water}) for an estimate before the reading
-     * @param residents         residents of the Room for the last segment, the student included
      */
     record SettlementRequest(long termId, long studentId, long allocationId, List<Long> stayAllocationIds, long roomId,
-            String room, long buildingId, BigDecimal electricity, BigDecimal water, long damageCharge, int residents) {
+            String room, long buildingId, BigDecimal electricity, BigDecimal water, long damageCharge, boolean mover) {
     }
 
     /**
@@ -78,7 +77,7 @@ public interface Billing {
      * split by time between such cuts. Refuses a reading lower than the Room's latest one ({@code 400}, fields named
      * with {@code fieldPrefix}).
      *
-     * @param reason {@code MOVE} (an operational move) or {@code TURNOVER}
+     * @param reason {@code TURNOVER} ({@code MOVE} was the operational move, removed by ADR-34)
      */
     void recordMeterCut(long roomId, String room, BigDecimal electricity, BigDecimal water, String reason,
             Long allocationId, long recordedBy, String fieldPrefix);
@@ -110,6 +109,15 @@ public interface Billing {
     /** The Room's latest reading (a cut at a resident change or a monthly reading); empty when it has none. */
     Optional<MeterValue> lastReading(long roomId);
 
+    /**
+     * The Room's latest reading before the Allocation's check-out cut (its own cut and later readings left out): what a
+     * finished check-out's reading is compared with; {@link #lastReading} when it has no check-out cut.
+     */
+    Optional<MeterValue> readingBeforeCheckOut(long roomId, long allocationId);
+
+    /** The closed monthly reading a finished check-out's final Utility share started from; empty when none. */
+    Optional<MeterValue> checkOutShareStart(long roomId, long allocationId);
+
     /** {@link #lastReading} of many Rooms in one query: Room id → its latest reading; Rooms without one left out. */
     Map<Long, MeterValue> lastReadings(Collection<Long> roomIds);
 
@@ -139,9 +147,10 @@ public interface Billing {
      * @param refund      held − share − unpaid − damage; negative = what the student still owes
      * @param freeKwh     free electricity per person taken off the share (the days since the last reading), 0 for none
      * @param freeM3      free water per person taken off the share
+     * @param shareFrom   the Room's reading the share starts from (the last closed month), null without a reading
      */
     record Settlement(long held, String periodLabel, long share, long unpaid, long damage, long refund,
-            BigDecimal freeKwh, BigDecimal freeM3) {
+            BigDecimal freeKwh, BigDecimal freeM3, MeterValue shareFrom) {
     }
 
     /**
@@ -191,6 +200,22 @@ public interface Billing {
      * Invoices from the deposit, then requests the refund or invoices what is still owed.
      */
     SettledCheckOut settleCheckOut(SettlementRequest request, long recordedBy);
+
+    /**
+     * A check-out corrected by Staff's verification (spec 2026-12-06 R6): the share with {@code shareBefore} the
+     * student's reading and {@code shareAfter} Staff's, {@code difference} = their gap + the damage difference.
+     */
+    record Correction(long shareBefore, long shareAfter, long difference) {
+    }
+
+    /**
+     * Corrects a settled check-out by difference (spec R6): the check-out's meter cut takes Staff's reading
+     * ({@code request.electricity/water}, null keeps it), the share is computed again at the check-out instant and
+     * {@code request.damageCharge} is the damage difference. More owed: taken from the pending CHECK_OUT refund, the rest
+     * a DAMAGE Invoice "Check-out correction". Less owed: added to the pending refund, else an OTHER refund. Issued
+     * Invoices are never edited.
+     */
+    Correction correctCheckOut(SettlementRequest request, long recordedBy);
 
     /** Status label of the check-out refund of an Allocation ({@code Pending}, {@code Approved} …). */
     Optional<String> checkOutRefundStatus(long allocationId);
@@ -259,6 +284,12 @@ public interface Billing {
 
     /** Any Invoice of the student, from any Term, that is Overdue. */
     boolean hasOverdueInvoice(long studentId);
+
+    /** Those of the students with an Overdue Invoice of any Term, in one read. */
+    Set<Long> withOverdueInvoice(Collection<Long> studentIds);
+
+    /** Any payment claim of the student waiting for a Manager's confirmation. */
+    boolean hasClaimWaiting(long studentId);
 
     /** Students with an overdue Invoice of any Term (Admin › Who may apply counts them). */
     long studentsWithOverdueInvoice();

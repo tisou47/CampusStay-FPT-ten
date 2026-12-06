@@ -44,13 +44,14 @@ class EndpointRoleSweepIT {
             "GET /terms", "GET /banks", "GET /catalog", "POST /devices", "POST /devices/unregister",
             "GET /applications/eligibility", "POST /applications/roommate-check", "POST /applications",
             "GET /applications/{id}", "POST /applications/{id}/cancel", "POST /applications/{id}/withdraw",
+            "POST /applications/{id}/round2",
             "POST /roommate-invitations/{id}/respond", "POST /round2-offers/{id}/respond",
             "GET /invoices/{id}", "GET /invoices/{id}/payment", "POST /invoices/{id}/payment/refresh",
             "GET /invoices/{id}/receipt", "POST /invoices/{id}/claim",
             "GET /maintenance-requests/options", "POST /maintenance-requests", "GET /maintenance-requests/{id}",
             "POST /maintenance-requests/{id}/confirm", "POST /maintenance-requests/{id}/withdraw",
-            "GET /room-changes/options", "POST /room-changes",
-            "POST /swaps", "GET /swap-board", "PUT /swap-board/my-post", "POST /swap-board/posts/{id}/request",
+            "GET /room-changes/options", "POST /room-changes", "PUT /room-changes/{id}", "POST /room-changes/{id}/cancel",
+            "POST /swaps", "POST /swaps/{id}/cancel",
             "GET /swap-invitations/{id}", "POST /swap-invitations/{id}/respond");
 
     @Autowired

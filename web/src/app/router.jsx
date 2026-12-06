@@ -36,6 +36,7 @@ const MyApplications = () => import('@/pages/student/MyApplications')
 const ApplicationDetail = () => import('@/pages/student/ApplicationDetail')
 const RoommateInvitation = () => import('@/pages/student/RoommateInvitation')
 const Round2Offer = () => import('@/pages/student/Round2Offer')
+const Round2Choice = () => import('@/pages/student/Round2Choice')
 const MyInvoices = () => import('@/pages/student/MyInvoices')
 const InvoicePayment = () => import('@/pages/student/InvoicePayment')
 const InvoiceDetail = () => import('@/pages/student/InvoiceDetail')
@@ -47,7 +48,6 @@ const Notifications = () => import('@/pages/student/Notifications')
 const NewMaintenanceRequest = () => import('@/pages/student/NewMaintenanceRequest')
 const NewRoomChangeRequest = () => import('@/pages/student/NewRoomChangeRequest')
 const SwapSpecific = () => import('@/pages/student/SwapSpecific')
-const SwapBoard = () => import('@/pages/student/SwapBoard')
 const SwapInvitation = () => import('@/pages/student/SwapInvitation')
 const Verification = () => import('@/pages/student/Verification')
 const RegistrationPeriod = () => import('@/pages/student/RegistrationPeriod')
@@ -69,14 +69,11 @@ const MaintenanceQueue = () => import('@/pages/staff/MaintenanceQueue')
 const MaintenanceDetail = () => import('@/pages/staff/MaintenanceDetail')
 const RoomChangeQueue = () => import('@/pages/staff/RoomChangeQueue')
 const SwapRequests = () => import('@/pages/staff/SwapRequests')
-const OperationalMoves = () => import('@/pages/staff/OperationalMoves')
 const TermTransition = () => import('@/pages/transition/TermTransition')
 const CheckInDesk = () => import('@/pages/staff/CheckInDesk')
 const CheckOutOverview = () => import('@/pages/staff/check-out/OverviewPage')
 const CheckOutStudent = () => import('@/pages/staff/check-out/StudentCheckOutPage')
-const CheckOutMeters = () => import('@/pages/staff/check-out/MeterReadingPage')
-const CheckOutFurniture = () => import('@/pages/staff/check-out/FurnitureCheckPage')
-const CheckOutSettlement = () => import('@/pages/staff/check-out/SettlementPage')
+const CheckOutTurnover = () => import('@/pages/staff/check-out/TurnoverPage')
 const CheckinOverview = () => import('@/pages/staff/checkin-reports/OverviewPage')
 const CheckinStudentReports = () => import('@/pages/staff/checkin-reports/StudentReportsPage')
 const CheckinReportDetail = () => import('@/pages/staff/checkin-reports/ReportDetailPage')
@@ -90,7 +87,6 @@ const InspectionRoomPage = () => import('@/pages/staff/inspections/InspectionRoo
 // Manager — 07 Web – Manager
 const ManagerDashboard = () => import('@/pages/manager/ManagerDashboard')
 const Approvals = () => import('@/pages/manager/Approvals')
-const CheckOutReviews = () => import('@/pages/manager/CheckOutReviews')
 const BlockFinance = () => import('@/pages/manager/BlockFinance')
 const BlockStaff = () => import('@/pages/manager/BlockStaff')
 const RoutingRules = () => import('@/pages/manager/RoutingRules')
@@ -228,6 +224,7 @@ export const router = createBrowserRouter([
         { path: 'apply/review', ...page(ApplyReview) },
         { path: 'applications', ...page(MyApplications) },
         { path: 'applications/:id', ...page(ApplicationDetail) },
+        { path: 'applications/:id/round2', ...page(Round2Choice) },
         { path: 'roommate-invitation', ...page(RoommateInvitation) },
         { path: 'round-2-offer', ...page(Round2Offer) },
         { path: 'invoices', ...page(MyInvoices) },
@@ -240,7 +237,6 @@ export const router = createBrowserRouter([
         { path: 'requests/maintenance/new', ...page(NewMaintenanceRequest) },
         { path: 'requests/room-change/new', ...page(NewRoomChangeRequest) },
         { path: 'requests/swap/new', ...page(SwapSpecific) },
-        { path: 'requests/swap/board', ...page(SwapBoard) },
         { path: 'requests/swap/invitations/:id', ...page(SwapInvitation) },
         { path: 'notifications', ...page(Notifications) },
         { path: 'verification', ...page(Verification) },
@@ -268,15 +264,12 @@ export const router = createBrowserRouter([
         { path: 'room-changes/swaps', ...page(SwapRequests) },
         { path: 'next-term', ...page(TermTransition) },
         { path: 'next-term/:tab', ...page(TermTransition) },
-        { path: 'moves', ...page(OperationalMoves) },
         { path: 'check-in', ...page(CheckInDesk) },
         ...checkinReportRoutes,
         { path: 'final-reports', ...page(FinalReports) },
         { path: 'check-out', ...page(CheckOutOverview) },
+        { path: 'check-out/turnover', ...page(CheckOutTurnover) },
         { path: 'check-out/:id', ...page(CheckOutStudent) },
-        { path: 'check-out/:id/meters', ...page(CheckOutMeters) },
-        { path: 'check-out/:id/furniture', ...page(CheckOutFurniture) },
-        { path: 'check-out/:id/settlement', ...page(CheckOutSettlement) },
         { path: 'students', ...page(Students) },
         { path: 'students/:id', ...page(StudentHub) },
         { path: 'family-days', ...page(FamilyDays) },
@@ -294,7 +287,6 @@ export const router = createBrowserRouter([
         { index: true, ...page(ManagerDashboard) },
         { path: 'approvals', ...page(Approvals, { tab: 'late-check-in' }) },
         { path: 'approvals/late-check-in', ...page(Approvals, { tab: 'late-check-in' }) },
-        { path: 'approvals/check-out-charges', ...page(CheckOutReviews) },
         { path: 'applications', ...page(ApplicationQueue) },
         { path: 'applications/:id', ...page(ApplicationReview) },
         { path: 'assignment', ...page(AssignmentRuns) },
@@ -311,7 +303,6 @@ export const router = createBrowserRouter([
         { path: 'room-changes/swaps', ...page(SwapRequests) },
         { path: 'next-term', ...page(TermTransition) },
         { path: 'next-term/:tab', ...page(TermTransition) },
-        { path: 'moves', ...page(OperationalMoves) },
         { path: 'reconciliation', ...page(Reconciliation) },
         { path: 'inventory', ...page(Inventory) },
         { path: 'rooms/:code', ...page(RoomHub) },

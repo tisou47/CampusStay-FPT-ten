@@ -76,9 +76,9 @@ Tone toneOf(String? status) => switch (status) {
   'Awaiting confirmation' ||
   'Awaiting Deposit' ||
   'Awaiting Roommate' ||
-  'Awaiting extension' ||
   'Awaiting consent' ||
   'Waitlisted' ||
+  'Not placed' ||
   'Pending' ||
   'Pending verification' ||
   'Assigned – unpaid' ||
@@ -201,6 +201,7 @@ void toast(String text, {bool error = false, String? actionLabel, VoidCallback? 
       SnackBar(
         content: Text(text),
         backgroundColor: error ? Tone.error.mark : null,
+        persist: false, // one with an action stayed until tapped, over the page's own buttons
         action: actionLabel == null || onAction == null
             ? null
             : SnackBarAction(label: actionLabel, onPressed: onAction),
@@ -413,6 +414,16 @@ List<(String, String?, String)> scheduleRows(List<Json> timeline, [DateTime? now
 
 // ---------------------------------------------------------------- pieces
 
+/// A top bar title: with large text it shrinks to the room beside the demo clock and icons instead of being cut.
+class BarTitle extends StatelessWidget {
+  const BarTitle(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => FittedBox(fit: BoxFit.scaleDown, child: Text(text));
+}
+
 /// A sub-page with its own top bar and back arrow.
 class SubPage extends StatelessWidget {
   const SubPage({super.key, required this.title, required this.body, this.actions, this.bottom});
@@ -427,7 +438,7 @@ class SubPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(title), actions: [const DemoClockChip(), ...?actions]),
+    appBar: AppBar(title: BarTitle(title), actions: [const DemoClockChip(), ...?actions]),
     body: SafeArea(top: false, child: body),
     bottomNavigationBar: bottom == null
         ? null
@@ -466,8 +477,30 @@ class Cards extends StatelessWidget {
       padding: EdgeInsets.fromLTRB(16, 12, 16, bottom),
       itemCount: children.length,
       separatorBuilder: (_, _) => const SizedBox(height: 12),
-      itemBuilder: (_, i) => children[i],
+      // A card scrolled out of sight would be disposed and built again from its first data: forms lost what the
+      // student did (the check-out declaration's photos, 06/12/2026). Screens hold a few cards, so all stay alive.
+      itemBuilder: (_, i) => _KeptAlive(child: children[i]),
     );
+  }
+}
+
+class _KeptAlive extends StatefulWidget {
+  const _KeptAlive({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_KeptAlive> createState() => _KeptAliveState();
+}
+
+class _KeptAliveState extends State<_KeptAlive> with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return widget.child;
   }
 }
 
@@ -1503,7 +1536,7 @@ class BottomBar extends StatelessWidget {
                       child: Center(
                         child: AnimatedContainer(
                           duration: const Duration(milliseconds: 200),
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
                           decoration: BoxDecoration(
                             color: i == index ? Tokens.brandSubtle : Colors.transparent,
                             borderRadius: BorderRadius.circular(14),
@@ -1985,6 +2018,8 @@ class _DemoClockChipState extends State<DemoClockChip> {
               ),
               child: Text(
                 text,
+                // A demo aid: it keeps its size so large text leaves room for the title.
+                textScaler: TextScaler.noScaling,
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,

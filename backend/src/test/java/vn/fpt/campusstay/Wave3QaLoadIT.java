@@ -173,10 +173,12 @@ class Wave3QaLoadIT {
         // Registration closed yesterday: the run comes after it.
         jdbc.sql("""
                 INSERT INTO cfg_term (code, name, status, stay_start, stay_end, registration_opens_at,
-                                      registration_closes_at, results_published_at, roommate_hours, deposit_hours,
+                                      registration_closes_at, results_published_at, round2_closes_at, round2_results_by,
+                                      roommate_hours, deposit_hours,
                                       balance_due_at, check_in_start, check_in_end, check_out_by, published_at)
                 VALUES (:code, 'Load Test Term 2032', 'PUBLISHED', DATE '2032-01-05', DATE '2032-04-25',
-                        now() - interval '30 days', now() - interval '1 day', now() + interval '5 days', 48, 48,
+                        now() - interval '30 days', now() - interval '1 day', now() + interval '5 days',
+                        now() + interval '8 days', now() + interval '10 days', 48, 48,
                         now() + interval '20 days', DATE '2032-01-01', DATE '2032-01-04', DATE '2032-04-26', now())
                 ON CONFLICT (code) DO NOTHING
                 """).param("code", LOAD_TERM).update();
@@ -191,14 +193,14 @@ class Wave3QaLoadIT {
                 INSERT INTO app_application (code, term_id, student_id, room_type_id, room_class_id, term_price,
                                              surcharge_rate, deposit_amount, status, roommate_mode, contact,
                                              consent_matching, consent_rules, consented_at, deposit_due_at, submitted_at,
-                                             reviewed_at, student_name, student_code, gender, stay_terms)
+                                             reviewed_at, student_name, student_code, gender)
                 SELECT 'APP-LD-' || lpad(g.n::text, 6, '0'), :t, u.id, p.room_type_id, p.room_class_id, p.price,
                        0, 1200000, 'APPROVED', 'NONE',
                        jsonb_build_object('phone', s.phone, 'email', NULL, 'emergencyName', s.emergency_name,
                                           'relationship', s.emergency_relationship, 'emergencyPhone', s.emergency_phone),
                        TRUE, TRUE, now() - interval '20 days', now() - interval '18 days',
                        now() - interval '20 days' + g.n * interval '1 minute', now() - interval '2 days',
-                       u.display_name, s.student_code, s.gender, 1
+                       u.display_name, s.student_code, s.gender
                 FROM generate_series(1, :count) AS g(n)
                 JOIN auth_user u ON u.email = 'load' || lpad(g.n::text, 5, '0') || '@student.campusstay.test'
                 JOIN auth_student s ON s.user_id = u.id

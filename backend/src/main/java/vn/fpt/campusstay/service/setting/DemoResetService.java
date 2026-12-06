@@ -93,9 +93,7 @@ public class DemoResetService {
             new FileInfo("meter-readings", "demo-meter-readings-block-a.csv", "Meter readings of Block A, this month",
                     "Staff (staffa01) › Utility › Meter readings › Import CSV."),
             new FileInfo("door-codes", "demo-door-codes-block-a.csv", "New door codes of Block A",
-                    "Staff (staffa01) › Door codes › Import: the Rooms whose code must change."),
-            new FileInfo("rooms-left-out", "demo-rooms-left-out.csv", "Rooms a Term leaves out",
-                    "Manager › Registration-period request, or Admin › Term wizard › Rooms: Import Excel or CSV."));
+                    "Staff (staffa01) › Door codes › Import: the Rooms whose code must change."));
 
     /** Students of the scenarios: kept out of the special lines of the enrolled list. */
     private static final List<String> SCENARIO_CODES = List.of("SE210001", "SE210002", "SE210003", "SE210004", "SE210006",
@@ -115,14 +113,6 @@ public class DemoResetService {
             SE229907,Bui Van Tai,se229901@fpt.edu.vn,Male,2008-07-14,SE,K22,1,Hue,CENTRAL,Enrolled,FIRST_YEAR
             """;
 
-    // A-509 does not match its Room Class; Z-999 is no Room (the import lists it apart).
-    private static final String ROOMS_LEFT_OUT = """
-            Mã phòng
-            A-509
-            A-1012
-            E-1012
-            Z-999
-            """;
     private static final String ACTION = "DEMO_DATA_RESET";
     private static final Logger log = LoggerFactory.getLogger(DemoResetService.class);
 
@@ -132,13 +122,16 @@ public class DemoResetService {
                             + "publishing a Term (or a Manager asks for a registration period)."),
             new StageInfo("A", "Requests window and registration open",
                     "Term N is in stay; Term N+1 is published: continuing residents file room changes, swaps, Room Class "
-                            + "changes, extensions and end of stay, and new students register and pay their Deposit."),
-            new StageInfo("B", "Next-Term fees issued",
-                    "Requests are decided and the enrolled list reconciled; next-Term fees are issued and partly paid, "
-                            + "before their deadline (M7). New students are assigned and pay their Balance."),
+                            + "changes, and new students register and pay their Deposit."),
+            new StageInfo("B", "Round 1 published",
+                    "Requests are decided and the enrolled list reconciled; next-Term fees were due three days ago (M7): "
+                            + "unpaid ones released their Beds, claims still wait for a Manager. Round 1 is published: "
+                            + "most new students are assigned and pay their Balance, a few are Not placed and choose "
+                            + "Round 2 or a refund while Round-2 registration is open."),
             new StageInfo("C", "Turnover week",
-                    "Term N ends in three days: leavers check out, movers change Rooms, door codes are rotated, unpaid "
-                            + "fees released their Beds and Round 2 can fill the free Beds."),
+                    "Term N ends in three days: leavers check out, movers change Rooms, door codes are rotated. Round 2 "
+                            + "is published; Not-placed students who did not choose were cancelled and their Deposit "
+                            + "refund waits for a Manager."),
             new StageInfo("D", "Check-in week",
                     "Term N is over: leavers checked out by its deadline (one is overdue), Staff inspected the Rooms new "
                             + "residents receive and rotated their door codes, and Term N+1's check-in opened three days ago. "
@@ -335,8 +328,7 @@ public class DemoResetService {
         counts.put("applications", count("app_application"));
         counts.put("allocations", count("asg_allocation"));
         counts.put("invoices", count("bil_invoice"));
-        counts.put("requests", count("req_room_change") + count("req_swap")
-                + count("req_stay_request"));
+        counts.put("requests", count("req_room_change") + count("req_swap"));
         counts.put("maintenance", count("mnt_request"));
         audit.record(actor, ACTION, AuditLog.Tone.WARNING, "Demo data", code, "Stage " + code,
                 Map.of("stage", code, "counts", counts));
@@ -385,7 +377,6 @@ public class DemoResetService {
                 .orElseThrow(() -> ApiException.notFound("This demo file does not exist."));
         String csv = switch (kind) {
             case "student-list" -> STUDENT_LIST;
-            case "rooms-left-out" -> ROOMS_LEFT_OUT;
             case "enrolled-list" -> enrolledList();
             case "meter-readings" -> meterReadings();
             default -> doorCodes();
@@ -408,7 +399,7 @@ public class DemoResetService {
                     UNION
                     SELECT student_id FROM app_application
                     WHERE term_id = :term AND status IN ('AWAITING_DEPOSIT', 'SUBMITTED', 'UNDER_REVIEW', 'APPROVED',
-                                                         'WAITLISTED', 'ALLOCATED')),
+                                                         'WAITLISTED', 'NOT_PLACED', 'ALLOCATED')),
                 picked AS (
                     SELECT p.student_id, row_number() OVER (ORDER BY md5('enrolled' || s.student_code)) AS n
                     FROM people p JOIN auth_student s ON s.user_id = p.student_id

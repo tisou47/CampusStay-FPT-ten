@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router'
 import { Check, Download, FileText } from 'lucide-react'
 import { api } from '@/api/endpoints'
 import { useMutation, useQuery } from '@/api/hooks'
-import { useScopeQuery } from '@/app/session'
+import { useScopeQuery, useSession } from '@/app/session'
 import { useToast } from '@/app/toast'
 import { PageHeader } from '@/components/layout/BackOfficeLayout'
 import { Button } from '@/components/ui/Button'
@@ -27,9 +27,9 @@ import { t, tr } from '@/i18n'
 const statusFilters = [
   { value: 'Submitted,Under Review', label: 'Submitted or under review' },
   { value: '', label: 'All' },
-  ...['Submitted', 'Under Review', 'Approved', 'Allocated', 'Waitlisted', 'Rejected', 'Expired', 'Forfeited', 'Cancelled'].map((s) => ({ value: s, label: s })),
+  ...['Submitted', 'Under Review', 'Approved', 'Allocated', 'Not placed', 'Waitlisted', 'Rejected', 'Expired', 'Forfeited', 'Cancelled'].map((s) => ({ value: s, label: s })),
 ]
-const countTones = { Submitted: 'info', 'Under Review': 'info', Approved: 'info', Allocated: 'success', Waitlisted: 'warning', Rejected: 'error', Expired: 'neutral', Forfeited: 'neutral' }
+const countTones = { Submitted: 'info', 'Under Review': 'info', Approved: 'info', Allocated: 'success', 'Not placed': 'warning', Waitlisted: 'warning', Rejected: 'error', Expired: 'neutral', Forfeited: 'neutral' }
 const reviewable = (r) => ['Submitted', 'Under Review'].includes(r.status)
 
 export default function ApplicationQueue() {
@@ -37,6 +37,7 @@ export default function ApplicationQueue() {
   const base = useRoleBase()
   const [params] = useSearchParams()
   const scope = useScopeQuery()
+  const { terms, setTermId } = useSession()
   const { notify, notifyError } = useToast()
   const catalog = useCatalog()
   const [q, setQ] = useState('')
@@ -62,6 +63,18 @@ export default function ApplicationQueue() {
   const query = useQuery(['applications', filters], ({ signal }) => api.applications.list(filters, { signal }))
   const items = query.data?.items ?? []
   const counts = query.data?.counts ?? {}
+  // The work list counts every Term, this page one: an empty page says which other Term has Applications waiting.
+  const empty = query.data?.total === 0 && status === 'Submitted,Under Review'
+  const elsewhere = useQuery(
+    ['applications', 'other-terms', scope, terms.map((x) => x.id)],
+    async ({ signal }) => {
+      const others = await Promise.all(
+        terms.filter((x) => x.id !== scope.termId).map(async (x) => ({ ...x, waiting: (await api.applications.list({ ...scope, termId: x.id, status, page: 1, pageSize: 1 }, { signal })).total })),
+      )
+      return others.filter((x) => x.waiting > 0)
+    },
+    { enabled: empty },
+  )
 
   const selectable = items.filter(reviewable)
   const selectedVisible = selectable.filter((r) => selected.has(r.id))
@@ -149,6 +162,16 @@ export default function ApplicationQueue() {
           </Tag>
         ))}
       </div>
+
+      {empty &&
+        elsewhere.data?.map((x) => (
+          <div key={x.id} role="status" className="flex shrink-0 flex-wrap items-center gap-3 text-base text-fg">
+            {t('{n} applications wait for review in {term}.', { n: x.waiting, term: x.name })}
+            <Button onClick={() => setTermId(x.id)}>
+              {t('Show {term}', { term: x.name })}
+            </Button>
+          </div>
+        ))}
 
       <Table fill>
         <THead>

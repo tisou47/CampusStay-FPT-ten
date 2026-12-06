@@ -119,7 +119,7 @@ class RequestRulesIT {
     }
 
     private String escalatedRoomChange(int n, String room) throws Exception {
-        renewal.resident(n, room, "A", 2);
+        renewal.resident(n, room, "A");
         renewals.openDue();
         String code = JsonPath.read(stay.postJson("/room-changes", bearer(mvc, student(n)),
                 "{\"kind\":\"same\",\"reason\":\"Health\"}").andExpect(status().isOk()).andReturn().getResponse()
@@ -249,8 +249,8 @@ class RequestRulesIT {
     /** TC-REQ-514: a swap invitation is answered once, in time, with an answer; a rejection without a reason says who. */
     @Test
     void swapAnswers() throws Exception {
-        renewal.resident(8, "A-401", "A", 2);
-        renewal.resident(9, "A-402", "A", 2);
+        renewal.resident(8, "A-401", "A");
+        renewal.resident(9, "A-402", "A");
         renewals.openDue();
         String from = bearer(mvc, student(8));
         String to = bearer(mvc, student(9));
@@ -260,6 +260,7 @@ class RequestRulesIT {
         stay.postJson("/swap-invitations/" + declined + "/respond", to, "{\"accept\":true}")
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("INVITATION_CLOSED"));
 
+        fresh();
         String late = invite(from);
         jdbc.sql("UPDATE req_swap SET expires_at = now() - interval '1 minute' WHERE status = 'INVITED'")
                 .update();
@@ -267,16 +268,21 @@ class RequestRulesIT {
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("INVITATION_CLOSED"));
         jdbc.sql("UPDATE req_swap SET status = 'EXPIRED' WHERE status = 'INVITED'").update();
 
+        fresh();
         String rejected = invite(from);
         stay.postJson("/swap-invitations/" + rejected + "/respond", to, "{\"accept\":true}").andExpect(status().isNoContent());
+        renewal.closeFiling();
         stay.postJson("/swaps/" + rejected + "/decision", bearer(mvc, STAFF_A), "{\"decision\":\"Maybe\"}")
                 .andExpect(status().isBadRequest());
         stay.postJson("/swaps/" + rejected + "/decision", bearer(mvc, STAFF_A), "{\"decision\":\"Rejected\",\"reason\":\" \"}")
                 .andExpect(status().isNoContent());
         assertThat(reason()).isEqualTo("Rejected by Staff");
 
+        renewal.milestone("requests_close_at", "2 days");
+        fresh();
         String byManager = invite(from);
         stay.postJson("/swap-invitations/" + byManager + "/respond", to, "{\"accept\":true}").andExpect(status().isNoContent());
+        renewal.closeFiling();
         stay.postJson("/swaps/" + byManager + "/decision", manager, "{\"decision\":\"Rejected\"}")
                 .andExpect(status().isNoContent());
         assertThat(reason()).isEqualTo("Rejected by a Manager");
@@ -289,6 +295,11 @@ class RequestRulesIT {
                 "{\"items\":[{\"kind\":\"swap\",\"id\":\"SW-1\"}],\"decision\":\"Rejected\",\"reason\":\"%s\"}"
                         .formatted("x".repeat(501)))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.details.fields.reason").exists());
+    }
+
+    /** One swap invitation per sender and Term: each step of a test starts again without the earlier one. */
+    private void fresh() {
+        jdbc.sql("DELETE FROM req_swap WHERE term_id = :t").param("t", renewal.nextTermId()).update();
     }
 
     private String invite(String from) throws Exception {

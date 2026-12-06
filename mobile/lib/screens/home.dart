@@ -82,20 +82,16 @@ class HomeScreen extends StatelessWidget {
           'Final' => t('Final', 'Đã chốt'),
           _ => null,
         };
-        // At check-out (the stay ends: a termination or no Bed next Term; or Staff recorded the furniture charges, or
-        // ask to confirm damage) the tile becomes Check-out.
+        // At check-out (the stay ends: a termination or no Bed next Term) the tile says so; after the declaration is
+        // submitted it waits for Staff, who confirm the check-out and send the settlement.
         final checkOut = data[6];
         final stay = data.length > 7 ? data[7] : null;
-        final claims = checkOut?.objects('claims').where((c) => c.str('status') == 'Pending').length ?? 0;
-        final leaving = stay?.obj('termination') != null || stay?.obj('nextTerm')?.str('state') == 'Not continuing';
+        final next = stay?.obj('nextTerm');
+        final leaving = stay?.obj('termination') != null || next?.str('state') == 'Not continuing' || (next?.flag('moving') ?? false);
         // Check-in and Check-out are two tiles of their own: Check-out shows for a student with a Room, at check-out,
         // and after it (the page then says the check-out is done).
         final checkedOut = checkOut?.str('checkedOutAt') != null;
-        final toAgree =
-            !checkedOut &&
-            (checkOut?.flag('saved') ?? false) &&
-            checkOut?.str('agreedAt') == null &&
-            checkOut?.obj('dispute')?.str('status') != 'Open';
+        final declaredAt = checkOut?.str('declarationSubmittedAt');
 
         Future<void> open(Widget page) async {
           await push(context, page);
@@ -180,13 +176,10 @@ class HomeScreen extends StatelessWidget {
                 FeatureTile(
                   icon: Icons.logout_rounded,
                   label: t('Check-out', 'Trả phòng'),
-                  badge: claims + (toAgree ? 1 : 0),
                   note: checkedOut
                       ? t('Checked out', 'Đã trả phòng')
-                      : claims > 0 || toAgree
-                      ? t('Answer now', 'Cần trả lời')
-                      : checkOut?.str('agreedAt') != null
-                      ? t('Agreed', 'Đã đồng ý')
+                      : declaredAt != null
+                      ? t('With Staff', 'Đang chờ nhân viên')
                       : leaving
                       ? t('Check-out period', 'Kỳ trả phòng')
                       : null,
@@ -240,7 +233,7 @@ class HomeScreen extends StatelessWidget {
     final allocation = home.obj('allocation');
     final due = home.obj('dueInvoice');
     if (_closed(home)) {
-      final closes = term?.str('registrationClosesAt');
+      final closes = registrationCloses(term);
       return NextAction(
         icon: Icons.description_outlined,
         title: term != null
@@ -253,7 +246,7 @@ class HomeScreen extends StatelessWidget {
       );
     }
     if (stage == 'new') {
-      final left = timeLeft(term?.str('registrationClosesAt'));
+      final left = timeLeft(registrationCloses(term));
       return NextAction(
         icon: Icons.description_outlined,
         title: term != null
@@ -306,6 +299,21 @@ class HomeScreen extends StatelessWidget {
             : joinDot([app.str('id'), label(app.str('roomTypeName')), label(app.str('roomClassName'))]),
       );
     }
+    // Checked out of this Term's Bed: say so, with the settlement one tap away (web Home).
+    if (home.str('checkedOutAt') != null) {
+      return NextAction(
+        icon: Icons.logout_rounded,
+        title: t(
+          'You checked out · ${roomBed(allocation.str('room'), allocation.str('bed'))}',
+          'Bạn đã trả phòng · ${roomBed(allocation.str('room'), allocation.str('bed'))}',
+        ),
+        deadline: moment(home.str('checkedOutAt')),
+        action: FilledButton(
+          onPressed: () => open(const CheckOutScreen()),
+          child: Text(t('See the check-out', 'Xem kết quả trả phòng')),
+        ),
+      );
+    }
     // A resident who leaves at the end of the Term (no Bed next Term, or terminated): check-out is the next step (web Home).
     if (leaveBy != null) {
       return NextAction(
@@ -313,10 +321,10 @@ class HomeScreen extends StatelessWidget {
         title: t('Check-out period', 'Kỳ trả phòng'),
         deadline: leaveBy.isEmpty
             ? null
-            : t('Check out at the desk by ${day(leaveBy)}', 'Trả phòng tại quầy trước ${day(leaveBy)}'),
+            : t('Check out by ${day(leaveBy)}', 'Trả phòng trước ${day(leaveBy)}'),
         body: t(
-          'You do not continue next Term. Photograph every item and the meters, declare what is not Good, and submit before you check out at the desk.',
-          'Bạn không ở tiếp kỳ sau. Hãy chụp ảnh mọi món và công tơ, kê khai món không còn nguyên vẹn rồi nộp trước khi trả phòng tại quầy.',
+          'You do not continue next Term. Photograph every item and the meters, declare what is not Good, and submit: submitting checks you out.',
+          'Bạn không ở tiếp kỳ sau. Hãy chụp ảnh mọi món và công tơ, kê khai món không còn nguyên vẹn rồi nộp: nộp là hoàn tất trả phòng.',
         ),
         action: FilledButton(
           onPressed: () => open(const CheckOutScreen()),

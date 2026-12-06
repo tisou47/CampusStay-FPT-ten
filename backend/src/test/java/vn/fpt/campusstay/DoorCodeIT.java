@@ -16,6 +16,7 @@ import static vn.fpt.campusstay.TestAuth.STAFF_B2;
 import static vn.fpt.campusstay.TestAuth.bearer;
 
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
@@ -120,6 +121,32 @@ class DoorCodeIT {
                 .andExpect(jsonPath("$.total").value(2));
         // A Manager works for every Block (ADR-19).
         propose(bearer(mvc, MANAGER_B), "B-101", "135790").andExpect(status().isOk());
+    }
+
+    /**
+     * TC-INV-036 (race): two people confirm the same proposed code at the same moment: one confirms, the other is told
+     * there is nothing to confirm; the Room has one active code and its task is done once.
+     */
+    @Test
+    void twoConfirmsAtOnce() throws Exception {
+        String staff = bearer(mvc, STAFF_A);
+        String manager = bearer(mvc, TestAuth.MANAGER_A);
+        propose(staff, "A-202", "975310").andExpect(status().isOk());
+        List<Integer> codes = Races.atOnce(
+                () -> act(staff, "A-202", "confirm").andReturn().getResponse().getStatus(),
+                () -> act(manager, "A-202", "confirm").andReturn().getResponse().getStatus());
+        assertThat(codes).containsExactlyInAnyOrder(204, 409);
+        assertThat(jdbc.sql("""
+                SELECT count(*) FROM inv_door_code c JOIN inv_room r ON r.id = c.room_id
+                WHERE r.code = 'A-202' AND c.status = 'ACTIVE'
+                """).query(Long.class).single()).isEqualTo(1);
+        // A confirm and a cancel at once: either order leaves no proposal behind and one active code.
+        propose(staff, "A-202", "864200").andExpect(status().isOk());
+        Races.atOnce(() -> act(staff, "A-202", "confirm").andReturn(), () -> act(manager, "A-202", "cancel").andReturn());
+        assertThat(jdbc.sql("""
+                SELECT count(*) FILTER (WHERE c.status = 'ACTIVE') || '/' || count(*) FILTER (WHERE c.status = 'PROPOSED')
+                FROM inv_door_code c JOIN inv_room r ON r.id = c.room_id WHERE r.code = 'A-202'
+                """).query(String.class).single()).isEqualTo("1/0");
     }
 
     /** TC-INV-020 (validation, scope, permission): codes are 6 new digits; other Blocks and other roles are refused. */
