@@ -38,7 +38,7 @@ Two reading notes. The numbers count work that reached `main`; reviews, meetings
 |---|---|---|
 | Review 1 | 30/09/2026 (week 4) | topic, scope and the approach to a dormitory that is not yet operating |
 | Review 2 | 31/10/2026 (week 8) | Reports 1–5 and a working system on the running deployment (tag `review-2`) |
-| Defense 1.1 | December 2026 (date to be announced) | the system, Reports 1–7 and the test results; every member explains their part |
+| Defense 1.1 | December 2026 (date to be announced) | the system, Reports 1–7 and the test results; every member demonstrates and explains their workflows (section 4) |
 
 **Quality objectives.** `mvn verify` and the web checks pass before every merge; no High or Medium finding of the code review is left open before the defense; production is deployed from `main` only, by the pipeline.
 
@@ -50,7 +50,7 @@ Two reading notes. The numbers count work that reached `main`; reviews, meetings
 | R-02 | Azure for Students limits: a credit budget, a burstable (B-series) VM that is throttled when its CPU credits run out | The API slows down or stops during a demo | Budget alert at 80 %, weekly check of credit and CPU credits (runbook `infra/prod/README.md`); assignment runs and exports are short | Met, controlled |
 | R-03 | One VM, one database server: a single point of failure | Downtime or lost data | Managed PostgreSQL with Azure backups; a database backup before each deploy; containers restart on their own | Controlled |
 | R-04 | Gaps in the delivery pipeline found by the review (REPO-02, REPO-04, REPO-05, REPO-09): the web had no CI gate, the deploy trusted the server's SSH key on first use, and there was no rollback point | A broken web or API reaches production | Fixed in waves 1 and 2: web checks (tests, i18n, build) in CI, the server's SSH key pinned in a repository variable, backups before the migration runs | Fixed |
-| R-05 | Knowledge is concentrated: the leader wrote most of the code (section 4) | Members cannot explain parts of the system at the defense | Each member owns areas and workflows (section 4), follows the training plan (2.3), and explains and changes their part before Defense 1.1 | Open |
+| R-05 | Knowledge is concentrated: the leader wrote most of the code (section 4) | Members cannot explain parts of the system at the defense | Each member owns areas and the workflows they demonstrate at the defense (section 4), follows the training plan (2.3), and explains and changes their part before Defense 1.1 | Open |
 | R-06 | The AI assistant needs a model server (Ollama) that the team hosts itself | The assistant is unavailable | `ASSISTANT_BASE_URL` blank switches it off; the web hides the chat; door-code questions never reach the model | Controlled |
 | R-07 | Demo accounts with a known password exist in the production database (review finding BE-AUTH-01, the only Critical one) | Anyone could sign in as a demo Manager or Admin | The password of the back-office demo accounts is set on the server, outside git, before the defense; the demo tools are on only while rehearsing. This is a production change that needs the leader's approval | Open |
 | R-08 | Sign-in endpoints had no rate limit (BE-AUTH-02) | Demo accounts could be locked during a demo | Per-client and per-account limiter added in wave 1 | Fixed |
@@ -135,6 +135,16 @@ Roles accepted by the team on 23/11/2026, and the areas each member mainly wrote
 | Nguyễn Xuân Lộc | Full-stack developer | check-in hand-over, utility billing and check-out; Maintenance; web common, staff and student pages; shared components |
 | Võ Minh Luân | Full-stack developer | Staff shifts, workload and week schedules; Family Day; the AI assistant; Admin screens |
 | Trần Võ Quang Duy | Mobile and web developer | the Flutter student app; web transition pages |
+
+**Defense demonstration.** At the team meeting before Defense 1.1 the team split the workflows each member demonstrates and explains to the council. This split is about the defense, not about who wrote the code.
+
+Table: Workflows demonstrated at Defense 1.1
+| Member | Workflows demonstrated |
+|---|---|
+| Lê Thành Minh Trung | registration (Applications, Deposit) and assignment (the two rounds, results) |
+| Võ Minh Luân | requests: room change and swap; reconciliation of the next-Term list and the next-Term fee |
+| Nguyễn Xuân Lộc | check-in (hand-over and inventory) and maintenance |
+| Trần Võ Quang Duy | check-out |
 
 @include _ownership.md
 
