@@ -92,6 +92,25 @@ The sources still hold about 29 mentions of "extension", 29 of "waitlist" and 7 
   - `endpoints.json`, `permissions.json`, `states.json`, `messages.json`, `schema.json`, `tests.json`, `history.json`.
 - Diff the old and new data. The diff is the checklist of what each report must change.
 
+### Phase 0b: bring the Drive hand edits into the pipeline (user chose approach A, 07/12/2026)
+Finding of 07/12/2026: the documents on Drive are **not** the pipeline's output. After the build, someone edited them directly; no script in the project did it. The edits include:
+- hyperlinks to the `.drawio` files (Report3 19, Report4 80, Report6 8, Report7 110);
+- about 108 sentences "Figure N shows … (<name>.drawio)", with the figures renumbered;
+- content changes, for example in Report3: the 28 message tables merged into one (MSG001–MSG677), a Context column added, 9 entities added, with their Record of Changes rows;
+- a cover reading "CAPSTONE PROJECT REPORT" and "October 2026".
+
+Rebuilding straight from the pipeline would lose them. So, before any new content:
+- **Port:** diff each Drive `.docx` (text and structure) against the pipeline's build. Every Drive-only edit is ported into `src/*.md`, the generators or the build options.
+- **Links, automatic:** `data/drive-ids.json` maps each `.drawio` path to its Drive file ID, read through the Drive connector. The build adds the "Figure N shows … (<name>.drawio)" sentence with its hyperlink after every diagram figure, so a renumbering never breaks a link.
+- **Port check:** a rebuild of the *current* code must reproduce every Drive-only line, except lines listed in `tools/docs/build/port-exceptions.md` with the reason each was dropped (for example a TOC page number). Only then does Phase 1 start.
+- **The cover's date** becomes "December 2026" in every report (`COVER_PLACE_DATE`). The cover title follows the Drive version.
+
+### Images upright (user decision, 07/12/2026)
+Every image stands upright on the page, however wide or tall it is: no turned copies.
+- `md2html.mjs` stops using `<name>-r.png`, and `drawio.mjs` stops writing them. Old `-r.png` files are deleted from `docs/Diagrams` and from Drive (the only deletion, and part of this decision).
+- A diagram too wide to read at page width is laid out again top-to-bottom (ELK direction DOWN for generated ones; rearranged by hand for drawn ones) rather than turned.
+- Check: no `-r.png` is referenced by any built document, and every image's width fits the text width.
+
 ### Phase 1: content
 For each `src/*.md` (Reports 1–7 and the `_r3-*`, `_r4-*`, `_r5-*` parts):
 - Remove what the code no longer does: extension, end of stay, waitlist, swap board, Round-2 offers, desk-only check-out, Staff/Manager moves.
