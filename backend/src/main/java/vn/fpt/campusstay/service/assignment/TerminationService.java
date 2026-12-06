@@ -48,7 +48,7 @@ import vn.fpt.campusstay.service.setting.TermCatalog;
 
 /**
  * Terminations of a stay (spec §6.15, D-27): Utility debt (automatic, from Billing's rule), not enrolled,
- * or a Manager's decision with a reason. Notice sent → the student checks out at the desk by the move-out date
+ * or a Manager's decision with a reason. Notice sent → the student checks out (at the desk or on their own) by the move-out date
  * ({@code termination.move_out_days} after the start): Checked out; or a Manager cancels with a reason; or the date
  * passes: Overdue, Managers and the Block's Staff are told and the Room's door code is rotated, so the student can no
  * longer open the door. At the check-out the unused room fee is refunded by the rule (Termination, default 0 %;
@@ -303,7 +303,7 @@ public class TerminationService {
     }
 
     /**
-     * The terminated student checked out at the desk (Desk's transaction): the termination closes and the unused room
+     * The terminated student checked out (in the check-out transaction): the termination closes and the unused room
      * fee is refunded by its rule. @return whether a termination closed
      */
     @Transactional(propagation = Propagation.MANDATORY)

@@ -282,6 +282,11 @@ public class MaintenanceService {
                     """).param("now", Timestamp.from(now)).param("id", r.id()).update();
             requests.event(r.id(), me, "STUDENT", "Fix confirmed by the student", note, false, now);
         } else {
+            // Reopening sends staff back to the Room: only someone who still lives there may.
+            if (!audience.residentsOf(r.roomId()).contains(me)) {
+                throw ApiException.conflict("NOT_RESIDENT",
+                        "You no longer live in this Room, so the request cannot be reopened.");
+            }
             jdbc.sql("""
                     UPDATE mnt_request SET status = :status, resolved_at = NULL, confirmed_fixed = FALSE,
                            reopen_count = reopen_count + 1, version = version + 1

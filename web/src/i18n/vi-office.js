@@ -1740,7 +1740,7 @@ export default {
   "Email and push": "Email và thông báo đẩy",
   "Tonight at 20:00": "Tối nay lúc 20:00",
   "Tomorrow at 08:00": "Ngày mai lúc 08:00",
-  "Decide next-Term requests: room changes, swaps, extensions (Staff inside their Blocks)": "Quyết định yêu cầu kỳ sau: đổi phòng, hoán đổi, gia hạn (Staff trong tòa của mình)",
+  "Decide next-Term requests: room changes and swaps (Staff inside their Blocks)": "Quyết định yêu cầu kỳ sau: đổi phòng và hoán đổi (Staff trong tòa của mình)",
   "Keep or drop furniture charges a student did not accept at check-out": "Giữ hoặc bỏ tiền đền nội thất sinh viên không chấp nhận khi trả phòng",
   "Organise Family Days: create, publish, cancel and close them; cancel registrations": "Tổ chức Ngày thăm thân: tạo, công bố, huỷ, đóng; huỷ đăng ký",
   "Receive Family Day guests: check passes, check guests in and out (Staff inside their Blocks)": "Đón khách Ngày thăm thân: kiểm tra thẻ, cho khách vào và ra (Staff trong tòa của mình)",

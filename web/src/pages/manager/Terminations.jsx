@@ -19,7 +19,7 @@ import { t, tr } from '@/i18n'
 
 // SCR-ASG-12 Terminations — Manager › Residents (spec §6.15, D-27). A stay ends early for Utility debt (automatic,
 // after the final warning), because the student is not enrolled, or by a Manager's decision with a reason. Notice
-// sent → the student checks out at the desk by the move-out date (Checked out); past it the termination is Overdue,
+// sent → the student checks out (at the desk or on their own) by the move-out date (Checked out); past it the termination is Overdue,
 // Managers and Staff are told and the Room's door code changes. Only a Manager cancels, with a reason.
 // GET /terminations?termId&block&status&page&pageSize → { items: [{ id, studentName, studentCode, room, block, reason,
 //   note, status, moveOutBy, startedAt, startedBy, debt, endedAt, cancelReason }], total,

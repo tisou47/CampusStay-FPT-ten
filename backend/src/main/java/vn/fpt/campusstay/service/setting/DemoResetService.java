@@ -122,7 +122,7 @@ public class DemoResetService {
                             + "publishing a Term (or a Manager asks for a registration period)."),
             new StageInfo("A", "Requests window and registration open",
                     "Term N is in stay; Term N+1 is published: continuing residents file room changes, swaps, Room Class "
-                            + "changes, extensions and end of stay, and new students register and pay their Deposit."),
+                            + "changes, and new students register and pay their Deposit."),
             new StageInfo("B", "Round 1 published",
                     "Requests are decided and the enrolled list reconciled; next-Term fees were due three days ago (M7): "
                             + "unpaid ones released their Beds, claims still wait for a Manager. Round 1 is published: "
