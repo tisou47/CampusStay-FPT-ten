@@ -12,6 +12,8 @@ import static vn.fpt.campusstay.TestAuth.STAFF_A;
 import static vn.fpt.campusstay.TestAuth.bearer;
 
 import com.jayway.jsonpath.JsonPath;
+import java.util.List;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,6 +25,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
 
 import vn.fpt.campusstay.service.assignment.RenewalService;
@@ -72,6 +75,36 @@ class RoomChangeIT {
                 "{\"kind\":\"%s\",\"roomTypeId\":\"%s\",\"roomClassId\":\"%s\",\"reason\":\"%s\"}".formatted(kind,
                         flow.roomTypeId(roomType), flow.roomClassId(roomClass), reason))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(), "$.id");
+    }
+
+    /**
+     * TC-REQ-529 (race): two Staff approve two room changes into the same free Bed at the same moment: one gets it,
+     * the other is told the Bed was taken, and the Bed holds one next-Term Allocation.
+     */
+    @Test
+    void twoApprovalsIntoOneBedAtOnce() throws Exception {
+        renewal.resident(8, "A-304", "A");
+        renewal.resident(9, "A-304", "B");
+        renewals.openDue();
+        String first = ask(bearer(mvc, student(8)), "type", "4-bed", "Standard", "Price");
+        String second = ask(bearer(mvc, student(9)), "type", "4-bed", "Standard", "Price");
+        renewal.closeFiling();
+        String staff = bearer(mvc, STAFF_A);
+        String bed = JsonPath.read(getAs("/room-changes/" + first + "/matching-beds", staff)
+                .andReturn().getResponse().getContentAsString(), "$.items[0].bedId");
+        assertThat(JsonPath.<List<String>>read(getAs("/room-changes/" + second + "/matching-beds", staff)
+                .andReturn().getResponse().getContentAsString(), "$.items[*].bedId")).contains(bed);
+        String body = "{\"decision\":\"Approved\",\"bedId\":\"%s\"}".formatted(bed);
+        List<MvcResult> results = Races.atOnce(
+                () -> stay.postJson("/room-changes/" + first + "/decision", staff, body).andReturn(),
+                () -> stay.postJson("/room-changes/" + second + "/decision", staff, body).andReturn());
+        assertThat(results).extracting(r -> r.getResponse().getStatus()).containsExactlyInAnyOrder(200, 409);
+        assertThat(results.stream().filter(r -> r.getResponse().getStatus() == 409).findFirst().orElseThrow()
+                .getResponse().getContentAsString()).containsAnyOf("BED_TAKEN", "BED_NOT_AVAILABLE");
+        assertThat(jdbc.sql("""
+                SELECT count(*) FROM (SELECT bed_id FROM asg_allocation WHERE term_id = :t AND status = 'ACTIVE'
+                                      GROUP BY bed_id HAVING count(*) > 1) d
+                """).param("t", next).query(Long.class).single()).isZero();
     }
 
     /**

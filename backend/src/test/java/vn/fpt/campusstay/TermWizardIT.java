@@ -34,6 +34,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
 
 import com.jayway.jsonpath.JsonPath;
@@ -466,6 +467,30 @@ class TermWizardIT {
         String wizard = json("/admin/terms/" + id + "/wizard", admin);
         assertThat((List<String>) JsonPath.read(wizard, "$.timeline.extendOnly")).contains("round2ClosesAt");
         assertThat((List<String>) JsonPath.read(wizard, "$.timeline.extendOnly")).doesNotContain("round2ResultsBy");
+    }
+
+    /**
+     * TC-CFG-652 (race): two Drafts whose stays overlap are published at the same moment, and one Draft is published
+     * twice at once: one publish wins each time, the other is refused, and no two published Terms overlap.
+     */
+    @Test
+    void publishesAtOnce() throws Exception {
+        String admin = bearer(mvc, ADMIN);
+        String a = fullDraft(admin, "Race A 2037", "2037-05-10", "2037-08-20", "2037-05-09");
+        String b = fullDraft(admin, "Race B 2037", "2037-06-01", "2037-09-01", "2037-05-31");
+        List<MvcResult> overlap = Races.atOnce(
+                () -> mvc.perform(post("/admin/terms/" + a + "/publish").header(HttpHeaders.AUTHORIZATION, admin)).andReturn(),
+                () -> mvc.perform(post("/admin/terms/" + b + "/publish").header(HttpHeaders.AUTHORIZATION, admin)).andReturn());
+        assertThat(overlap).extracting(r -> r.getResponse().getStatus()).containsExactlyInAnyOrder(200, 409);
+        assertThat(overlap.stream().filter(r -> r.getResponse().getStatus() == 409).findFirst().orElseThrow()
+                .getResponse().getContentAsString()).contains("TERM_OVERLAP");
+        String c = fullDraft(admin, "Race C 2039", "2039-05-10", "2039-08-20", "2039-05-09");
+        List<Integer> twice = Races.atOnce(
+                () -> mvc.perform(post("/admin/terms/" + c + "/publish").header(HttpHeaders.AUTHORIZATION, admin))
+                        .andReturn().getResponse().getStatus(),
+                () -> mvc.perform(post("/admin/terms/" + c + "/publish").header(HttpHeaders.AUTHORIZATION, admin))
+                        .andReturn().getResponse().getStatus());
+        assertThat(twice).containsExactlyInAnyOrder(200, 409);
     }
 
     /**
