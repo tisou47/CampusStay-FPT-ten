@@ -1,25 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
-import {
-  Banknote,
-  Calendar,
-  CalendarCheck,
-  CalendarClock,
-  CalendarRange,
-  CircleCheck,
-  CircleDot,
-  Clock,
-  CreditCard,
-  FileText,
-  HandCoins,
-  Hash,
-  Layers,
-  Percent,
-  ReceiptText,
-  Scale,
-  Undo2,
-  Wallet,
-} from 'lucide-react'
+import { CreditCard, ReceiptText, Undo2 } from 'lucide-react'
 import { api } from '@/api/endpoints'
 import { useQuery } from '@/api/hooks'
 import { Button } from '@/components/ui/Button'
@@ -27,6 +8,7 @@ import { Alert } from '@/components/ui/Display'
 import { Pagination } from '@/components/ui/Pagination'
 import { EmptyBlock, QueryState, TableStatus } from '@/components/ui/States'
 import { Table, TBody, THead, Td, Th, Tr, stop } from '@/components/ui/Table'
+import { Tabs } from '@/components/ui/Tabs'
 import { StatusTag, Tag } from '@/components/ui/Tag'
 import { InfoTip } from '@/components/ui/Tooltip'
 import { cx } from '@/lib/cx'
@@ -57,34 +39,20 @@ const shell = 'flex shrink-0 flex-col overflow-hidden rounded-xl border border-l
 
 /* ---------------------------------------------------------------- Summary */
 
-// tone → value colour and glyph chip. `due` asks for action (brand ink), `paid` is done money (green),
-// `muted` is a zero or an empty value, so it steps back instead of shouting "0 ₫".
-const TILE_TONES = {
-  due: { value: 'text-fg-brand', chip: 'bg-primary-subtle text-fg-brand' },
-  paid: { value: 'text-success-fg', chip: 'bg-success-bg text-success-fg' },
-  default: { value: 'text-fg', chip: 'bg-subtle text-fg-secondary' },
-  muted: { value: 'text-fg-tertiary', chip: 'bg-subtle text-fg-tertiary' },
-}
+// tone → value colour: `due` asks for action (brand ink), `paid` is done money (green), `muted` is a zero or an
+// empty value, so it steps back instead of shouting "0 ₫". No glyphs: the label says what the figure is.
+const TILE_TONES = { due: 'text-fg-brand', paid: 'text-success-fg', default: 'text-fg', muted: 'text-fg-tertiary' }
 
-function SummaryTile({ icon: Glyph, label, tip, value, note, noteIcon: NoteGlyph, noteTone, tone = 'default', className }) {
-  const look = TILE_TONES[tone]
+function SummaryTile({ label, tip, value, note, noteTone, tone = 'default', className }) {
   return (
-    <section className={cx('flex min-w-0 flex-col gap-3 rounded-xl border border-line bg-surface p-4 shadow-card lg:p-5', className)}>
-      <div className="flex items-center gap-2.5">
-        <span aria-hidden="true" className={cx('flex size-8 shrink-0 items-center justify-center rounded-lg', look.chip)}>
-          <Glyph size={16} />
-        </span>
-        <h2 className="flex min-w-0 items-center gap-1.5 text-base font-medium text-fg-secondary">
-          <span className="truncate">{label}</span>
-          {tip && <InfoTip label={tip} />}
-        </h2>
-      </div>
-      <p className={cx('text-kpi font-semibold tabular', look.value)}>{value}</p>
-      <p className={cx('flex min-w-0 items-center gap-1.5 text-sm', noteTone ?? 'text-fg-tertiary')}>
-        {NoteGlyph && <NoteGlyph size={14} aria-hidden="true" className="shrink-0" />}
-        <span className="truncate" title={typeof note === 'string' ? note : undefined}>
-          {note}
-        </span>
+    <section className={cx('flex min-w-0 flex-col gap-1 rounded-xl border border-line bg-surface p-4 shadow-card lg:p-5', className)}>
+      <h2 className="flex min-w-0 items-center gap-1.5 text-sm font-medium text-fg-secondary">
+        <span className="truncate">{label}</span>
+        {tip && <InfoTip label={tip} />}
+      </h2>
+      <p className={cx('text-kpi font-semibold tabular', TILE_TONES[tone])}>{value}</p>
+      <p className={cx('truncate text-sm', noteTone ?? 'text-fg-tertiary')} title={typeof note === 'string' ? note : undefined}>
+        {note}
       </p>
     </section>
   )
@@ -98,24 +66,20 @@ function Summary({ summary, term }) {
   return (
     <div className={cx('grid shrink-0 grid-cols-1 gap-3 lg:gap-4', upcoming || !summary ? 'sm:grid-cols-3' : 'sm:grid-cols-2')}>
       <SummaryTile
-        icon={Banknote}
         label={t('Outstanding')}
         tip={t('Total of your invoices that are not paid yet.')}
         tone={!summary ? 'default' : outstanding > 0 ? 'due' : 'muted'}
         value={summary ? formatVnd(outstanding) : '—'}
         note={summary?.dueCount ? t(summary.dueCount === 1 ? '{n} invoice due · next {date}' : '{n} invoices due · next {date}', { n: summary.dueCount, date: formatDate(summary.nextDueAt) }) : t('Nothing to pay right now')}
-        noteIcon={summary && !summary.dueCount ? CircleCheck : summary?.dueCount ? Clock : undefined}
         noteTone={summary && !summary.dueCount ? 'text-success-fg' : summary?.dueCount ? 'text-fg-brand' : undefined}
       />
       <SummaryTile
-        icon={CreditCard}
         label={term ? t('Paid for {term}', { term: term.name }) : t('Paid')}
         tone={!summary ? 'default' : outstanding > 0 ? 'default' : paidTotal > 0 ? 'paid' : 'muted'}
         value={summary ? formatVnd(paidTotal) : '—'}
         note={summary?.paidCount ? t(summary.paidCount === 1 ? '{n} payment' : '{n} payments', { n: summary.paidCount }) : t('No payments yet')}
       />
       {(upcoming || !summary) && <SummaryTile
-        icon={Calendar}
         label={t('Next invoice')}
         tip={t('The next invoice the dormitory will issue to you, and its amount.')}
         tone={summary?.upcoming ? 'default' : 'muted'}
@@ -128,87 +92,26 @@ function Summary({ summary, term }) {
 
 /* ---------------------------------------------------------------- Tabs & Shared bits */
 
-function BillingSegmentedTabs({ items, value, onChange, pendingAmount, onPendingClick }) {
+/** One quiet line under the tabs: what the list holds, and anything waiting on the right. */
+function PanelIntro({ children, aside }) {
   return (
-    <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
-      <div
-        role="tablist"
-        aria-label={t('Payments')}
-        className="flex w-full shrink-0 gap-1.5 overflow-x-auto rounded-xl border border-line bg-surface p-1.5 shadow-card sm:w-fit scrollbar-none"
-      >
-        {items.map((item) => {
-          const active = item.key === value
-          const Glyph = item.icon
-          return (
-            <button
-              key={item.key}
-              id={`billing-tab-${item.key}`}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              aria-controls={`billing-panel-${item.key}`}
-              onClick={() => onChange(item.key)}
-              className={cx(
-                'flex flex-1 items-center justify-center gap-2 rounded-lg px-4 py-2 text-base font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus sm:flex-initial',
-                active ? 'bg-primary font-semibold text-fg-on-brand shadow-card' : 'text-fg-secondary hover:bg-subtle hover:text-fg',
-              )}
-            >
-              {Glyph && <Glyph size={16} aria-hidden="true" className={active ? 'text-fg-on-brand' : 'text-fg-tertiary'} />}
-              <span>{item.label}</span>
-              {item.count != null && (
-                <span
-                  className={cx(
-                    'rounded-full px-2 py-0.5 text-sm font-semibold tabular',
-                    active ? 'bg-surface/20 text-fg-on-brand' : 'bg-subtle text-fg-secondary',
-                  )}
-                >
-                  {formatNumber(item.count)}
-                </span>
-              )}
-              {item.dot && !active && <span aria-hidden="true" className="size-2 rounded-full bg-warning" />}
-            </button>
-          )
-        })}
-      </div>
-
-      {pendingAmount > 0 && value !== 'refunds' && (
-        <button
-          type="button"
-          onClick={onPendingClick}
-          className="inline-flex items-center gap-1.5 rounded-full bg-warning-bg px-3.5 py-1.5 text-sm font-medium text-warning-fg transition-colors hover:bg-subtle"
-        >
-          <Clock size={14} aria-hidden="true" className="shrink-0" />
-          <span className="tabular">{t('{amount} on its way to you', { amount: formatVnd(pendingAmount) })}</span>
-        </button>
-      )}
+    <div className="flex flex-col gap-2 border-b border-line px-4 py-3 sm:flex-row sm:items-center sm:justify-between lg:px-5">
+      <p className="text-sm text-fg-secondary">{children}</p>
+      {aside}
     </div>
   )
 }
 
-/** A table header with its glyph; `end` right-aligns it over a figure column. */
-function Head({ icon: Glyph, children, end = false }) {
-  return (
-    <span className={cx('inline-flex items-center gap-1.5', end && 'flex-row-reverse')}>
-      <Glyph size={14} aria-hidden="true" className="shrink-0 text-fg-tertiary" />
-      {t(children)}
-    </span>
-  )
-}
-
-function SectionHeader({ icon: Glyph, title, description, aside }) {
-  return (
-    <div className="flex flex-col gap-3 border-b border-line px-4 py-4 sm:flex-row sm:items-center sm:justify-between lg:px-5">
-      <div className="flex min-w-0 items-center gap-3">
-        <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary-subtle text-fg-brand">
-          <Glyph size={20} />
-        </span>
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <h2 className="text-h3 font-semibold text-fg">{title}</h2>
-          {description && <p className="text-sm text-fg-tertiary">{description}</p>}
-        </div>
-      </div>
-      {aside && <div className="flex shrink-0 items-center gap-2">{aside}</div>}
-    </div>
+/** Money on its way back to the student, as a small pill. */
+function OnItsWay({ amount, onClick }) {
+  const label = <span className="tabular">{t('{amount} on its way to you', { amount: formatVnd(amount) })}</span>
+  const classes = 'inline-flex shrink-0 items-center rounded-full bg-warning-bg px-3 py-1 text-sm font-medium text-warning-fg'
+  return onClick ? (
+    <button type="button" onClick={onClick} className={cx(classes, 'transition-colors hover:bg-subtle')}>
+      {label}
+    </button>
+  ) : (
+    <span className={classes}>{label}</span>
   )
 }
 
@@ -220,16 +123,12 @@ function Invoices({ query, page, pageSize, setPage, setPageSize, onReceipt }) {
   const total = query.data?.total ?? 0
   return (
     <section
-      id="billing-panel-invoices"
+      id="billing-panel"
       role="tabpanel"
-      aria-labelledby="billing-tab-invoices"
+      aria-labelledby="billing-panel-invoices"
       className={cx(shell, 'animate-fade-in')}
     >
-      <SectionHeader
-        icon={ReceiptText}
-        title={t('Invoices & fees')}
-        description={t('Open an invoice to see its lines, pay it or get the receipt.')}
-      />
+      <PanelIntro>{t('Open an invoice to see its lines, pay it or get the receipt.')}</PanelIntro>
 
       {/* Phone: MOB-BIL-01 Invoices (Figma 56:203) — one row per Invoice instead of the table. */}
       <div className="p-4 lg:hidden">
@@ -255,24 +154,22 @@ function Invoices({ query, page, pageSize, setPage, setPageSize, onReceipt }) {
         <THead>
           <tr>
             <Th className="w-44">
-              <Head icon={Hash}>Invoice</Head>
+              {t('Invoice')}
             </Th>
             <Th className="w-48">
-              <Head icon={Layers}>Type</Head>
+              {t('Type')}
             </Th>
             <Th className="w-36">
-              <Head icon={CalendarRange}>Term</Head>
+              {t('Term')}
             </Th>
             <Th className="w-40" align="right">
-              <Head icon={Banknote} end>
-                Amount
-              </Head>
+              {t('Amount')}
             </Th>
             <Th className="w-44">
-              <Head icon={CalendarClock}>Due</Head>
+              {t('Due')}
             </Th>
             <Th>
-              <Head icon={CircleDot}>Status</Head>
+              {t('Status')}
             </Th>
             <Th className="w-28">
               <span className="sr-only">{t('Actions')}</span>
@@ -340,24 +237,14 @@ function Refunds({ query, page, onPage }) {
   const percent = (r) => (r.percent != null ? `${formatNumber(r.percent)}%` : '—')
   return (
     <section
-      id="billing-panel-refunds"
+      id="billing-panel"
       role="tabpanel"
-      aria-labelledby="billing-tab-refunds"
+      aria-labelledby="billing-panel-refunds"
       className={cx(shell, 'animate-fade-in')}
     >
-      <SectionHeader
-        icon={Undo2}
-        title={t('Refund items')}
-        description={t('Money the dormitory returns to you, the rule behind it, and where each refund stands.')}
-        aside={
-          pendingAmount > 0 ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-warning-bg px-3 py-1 text-sm font-medium text-warning-fg">
-              <Clock size={14} aria-hidden="true" />
-              <span className="tabular">{t('{amount} on its way to you', { amount: formatVnd(pendingAmount) })}</span>
-            </span>
-          ) : null
-        }
-      />
+      <PanelIntro aside={pendingAmount > 0 ? <OnItsWay amount={pendingAmount} /> : null}>
+        {t('Money the dormitory returns to you, the rule behind it, and where each refund stands.')}
+      </PanelIntro>
 
       {/* Phone: one block per refund, the amount on the right like the invoice rows. */}
       <div className="lg:hidden">
@@ -401,34 +288,28 @@ function Refunds({ query, page, onPage }) {
         <THead>
           <tr>
             <Th className="min-w-56">
-              <Head icon={FileText}>Reason</Head>
+              {t('Reason')}
             </Th>
             <Th className="min-w-56">
-              <Head icon={Scale}>Rule</Head>
+              {t('Rule')}
             </Th>
             <Th className="w-36" align="right">
-              <Head icon={Wallet} end>
-                Paid
-              </Head>
+              {t('Paid')}
             </Th>
             <Th className="w-24" align="right">
-              <Head icon={Percent} end>
-                Percent
-              </Head>
+              {t('Percent')}
             </Th>
             <Th className="w-36" align="right">
-              <Head icon={HandCoins} end>
-                Refund
-              </Head>
+              {t('Refund')}
             </Th>
             <Th className="w-32">
-              <Head icon={CalendarClock}>Requested</Head>
+              {t('Requested')}
             </Th>
             <Th className="w-32">
-              <Head icon={CalendarCheck}>Decided</Head>
+              {t('Decided')}
             </Th>
             <Th className="w-32">
-              <Head icon={CircleDot}>Status</Head>
+              {t('Status')}
             </Th>
           </tr>
         </THead>
@@ -501,20 +382,8 @@ export default function MyInvoices() {
   const pendingRefundAmount = refunds.data?.pendingAmount ?? 0
 
   const tabs = [
-    {
-      key: 'invoices',
-      label: t('Invoices & fees'),
-      icon: ReceiptText,
-      count: query.data?.total,
-      dot: (summary?.dueCount ?? 0) > 0,
-    },
-    {
-      key: 'refunds',
-      label: t('Refund items'),
-      icon: Undo2,
-      count: refunds.data?.total ?? refunds.data?.items?.length,
-      dot: pendingRefundAmount > 0,
-    },
+    { key: 'invoices', label: t('Invoices & fees'), count: query.data?.total },
+    { key: 'refunds', label: t('Refund items'), count: refunds.data?.total ?? refunds.data?.items?.length },
   ]
 
   return (
@@ -542,13 +411,14 @@ export default function MyInvoices() {
       {/* The one place the refund bank account lives on this page: above the lists only while a refund waits for it. */}
       {pendingRefundAmount > 0 && <RefundAccountCard pendingAmount={pendingRefundAmount} />}
 
-      <BillingSegmentedTabs
-        items={tabs}
-        value={tab}
-        onChange={setTab}
-        pendingAmount={pendingRefundAmount}
-        onPendingClick={() => setTab('refunds')}
-      />
+      <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-end sm:justify-between sm:border-b sm:border-line">
+        <Tabs items={tabs} value={tab} onChange={setTab} label={t('Payments')} panelId="billing-panel" className="sm:border-b-0" />
+        {pendingRefundAmount > 0 && tab !== 'refunds' && (
+          <div className="pb-2">
+            <OnItsWay amount={pendingRefundAmount} onClick={() => setTab('refunds')} />
+          </div>
+        )}
+      </div>
 
       {tab === 'invoices' ? (
         <Invoices query={query} page={page} pageSize={pageSize} setPage={setPage} setPageSize={setPageSize} onReceipt={setReceipt} />

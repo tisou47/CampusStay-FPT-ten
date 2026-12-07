@@ -24,6 +24,7 @@ import { StatusTag, Tag } from '@/components/ui/Tag'
 import { cx } from '@/lib/cx'
 import { formatDate, formatDateTime, formatVnd } from '@/lib/format'
 import { RefundAccountFields, useRefundAccount } from './refundAccount'
+import { roommateDropped } from './roommateNotice'
 import { StudentPage } from './shared'
 import { t, tr, tx } from '@/i18n'
 
@@ -264,6 +265,19 @@ function RoomConfigurationCard({ app }) {
   )
 }
 
+/**
+ * What happened to the money once a student cancels, by the same rule the backend applies (CANCEL_BY_STUDENT,
+ * 0 % by default): unpaid Invoices are voided, paid ones refunded by cancelRefundPercent.
+ */
+function cancelOutcome(app) {
+  const paid = (app.invoices ?? []).filter((i) => i.status === 'Paid').reduce((sum, i) => sum + (i.amount ?? 0), 0)
+  if (paid <= 0) return t('No deposit was paid, so there is nothing to refund.')
+  if (app.cancelRefundPercent > 0) {
+    return t('{percent}% of the {amount} you paid is refunded to your bank account after a manager approves.', { percent: app.cancelRefundPercent, amount: formatVnd(paid) })
+  }
+  return t('The {amount} you paid is not refunded, as the cancellation rule says.', { amount: formatVnd(paid) })
+}
+
 function Detail({ app }) {
   const navigate = useNavigate()
   const { notify, notifyError } = useToast()
@@ -272,7 +286,7 @@ function Detail({ app }) {
   const cancel = useMutation(() => api.applications.cancel(app.id, { reason: reason.trim() || undefined }), {
     invalidates: ['applications', 'home', 'invoices'],
     onSuccess: () => {
-      notify({ type: 'info', title: 'Application cancelled', message: 'Any deposit refund follows the dormitory refund rules.' })
+      notify({ type: 'info', title: 'Application cancelled', message: cancelOutcome(app) })
       navigate('/student/applications')
     },
     onError: (e) => notifyError(e, 'Could not cancel the application'),
@@ -295,6 +309,8 @@ function Detail({ app }) {
   const refundBack = waitlist ? waitlist.refund : notPlaced ? notPlaced.depositPaid : 0
 
   const [alertType, alertTitle, alertBody] = alertFor(app)
+  // The invited roommate dropped out: the backend only writes a history line, so say it here too.
+  const dropped = roommateDropped(app)
   const unpaid = app.invoices?.find((i) => i.status === 'Unpaid' || i.status === 'Overdue')
   const allocated = app.status === 'Allocated'
   // A paid Invoice is refunded by the cancel rule (0 % by default): when it refunds, the account comes first (R-19).
@@ -322,6 +338,13 @@ function Detail({ app }) {
       >
         {alertBody}
       </Alert>
+
+      {dropped && (
+        <Alert type="warning" title={tx(dropped.title)} className="shrink-0 py-2.5">
+          {t('Your application goes on alone: you will be matched automatically with a roommate of your gender.')}
+          {dropped.at && ` ${formatDateTime(dropped.at)}.`}
+        </Alert>
+      )}
 
       {/* Balanced 2-Column Layout fitting inside 1 viewport without nested scrollbars */}
       <div className="grid grid-cols-1 gap-3.5 lg:min-h-0 lg:flex-1 lg:grid-cols-12 lg:items-start lg:gap-5">
@@ -480,8 +503,8 @@ function Detail({ app }) {
               </div>
               <p className="text-sm text-fg-secondary">
                 {app.registrationClosesAt
-                  ? t('Room type and room tier are locked. Cancel to apply again before {date}; the deposit refund follows the dormitory refund rules.', { date: formatDateTime(app.registrationClosesAt) })
-                  : t('Room type and room tier are locked. Cancel to apply again; the deposit refund follows the dormitory refund rules.')}
+                  ? t('Room type and room tier are locked. Cancel to apply again before {date}; a paid deposit is handled by the cancellation rule.', { date: formatDateTime(app.registrationClosesAt) })
+                  : t('Room type and room tier are locked. Cancel to apply again; a paid deposit is handled by the cancellation rule.')}
               </p>
               <Button variant="secondary" size="sm" onClick={() => setConfirmCancel(true)}>
                 Cancel application

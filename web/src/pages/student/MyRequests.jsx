@@ -94,6 +94,7 @@ function RequestDrawer({ id, onClose, onConfirm, confirming, onCancel }) {
     <Drawer
       open={Boolean(id)}
       onClose={onClose}
+      placement="center"
       title={r ? tr(r.title) : 'Maintenance request'}
       description={r ? [r.id, tr(r.category), tr(r.location)].filter(Boolean).join(' · ') : id}
       footer={

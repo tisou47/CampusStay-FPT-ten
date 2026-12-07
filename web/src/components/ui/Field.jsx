@@ -63,11 +63,12 @@ export function Input({ size = 'md', invalid, className, placeholder, ...props }
 }
 
 export function Textarea({ size = 'md', invalid, className, rows = 4, placeholder, ...props }) {
+  // h-auto! beats the input height (lg:h-8), which would cut the box to one line on a computer.
   return (
     <textarea
       rows={rows}
       placeholder={tx(placeholder)}
-      className={cx(controlClasses({ size, invalid }), 'h-auto resize-y py-2', size === 'lg' ? 'py-2.5' : 'py-1.5', className)}
+      className={cx(controlClasses({ size, invalid }), 'h-auto! resize-y py-2', size === 'lg' ? 'py-2.5' : 'py-1.5', className)}
       aria-invalid={invalid || undefined}
       {...props}
     />

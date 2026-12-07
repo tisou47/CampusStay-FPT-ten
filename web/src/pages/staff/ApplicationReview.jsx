@@ -149,7 +149,7 @@ function Review({ app }) {
           </Card>
         </div>
 
-        <div className="flex w-90 shrink-0 flex-col gap-4 overflow-y-auto">
+        <div className="flex w-96 shrink-0 flex-col gap-4 overflow-y-auto">
           <Card className="flex shrink-0 flex-col gap-3">
             <h2 className="text-h3 font-semibold text-fg">{t('Deposit')}</h2>
             {app.deposit ? (
@@ -175,7 +175,26 @@ function Review({ app }) {
             )}
           </Card>
 
-          <Card className="flex min-h-40 flex-1 flex-col gap-3">
+          {/* The note sits next to the decision buttons, above the activity. */}
+          <Card className="flex shrink-0 flex-col gap-2">
+            <h2 className="text-h3 font-semibold text-fg">{t('Decision note')}</h2>
+            <Textarea
+              rows={3}
+              placeholder="Add a note…"
+              value={note}
+              invalid={Boolean(noteError)}
+              disabled={decided}
+              onChange={(e) => {
+                setNote(e.target.value)
+                setNoteError('')
+              }}
+              aria-label={t('Decision note')}
+            />
+            <p className={noteError ? 'text-sm text-error-fg' : 'text-sm text-fg-tertiary'}>{noteError || t('Required when rejecting. The student sees this note.')}</p>
+          </Card>
+
+          {/* Takes the rest of the column; tall enough to read a few entries, the column scrolls on a short window. */}
+          <Card className="flex min-h-56 flex-1 flex-col gap-3">
             <h2 className="shrink-0 text-h3 font-semibold text-fg">{t('Activity')}</h2>
             <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">
               {(app.activity ?? []).map((a) => (
@@ -189,23 +208,6 @@ function Review({ app }) {
               ))}
               {!app.activity?.length && <p className="text-base text-fg-secondary">{t('No activity yet.')}</p>}
             </div>
-          </Card>
-
-          <Card className="flex shrink-0 flex-col gap-2">
-            <h2 className="text-h3 font-semibold text-fg">{t('Decision note')}</h2>
-            <Textarea
-              rows={2}
-              placeholder="Add a note…"
-              value={note}
-              invalid={Boolean(noteError)}
-              disabled={decided}
-              onChange={(e) => {
-                setNote(e.target.value)
-                setNoteError('')
-              }}
-              aria-label={t('Decision note')}
-            />
-            <p className={noteError ? 'text-sm text-error-fg' : 'text-sm text-fg-tertiary'}>{noteError || t('Required when rejecting. The student sees this note.')}</p>
           </Card>
         </div>
       </div>
