@@ -111,14 +111,6 @@ class InventoryRegressionIT {
         assertThat(res.getContentAsString()).contains("NO_PRICE");
     }
 
-    /** TC-INV-034 (BE-3RD-02): a furniture type the Admin never priced is not charged at an invented price. */
-    @Test
-    void unpricedFurnitureHasNoPrice() {
-        long type = jdbc.sql("SELECT id FROM inv_furniture_type ORDER BY id LIMIT 1").query(Long.class).single();
-        jdbc.sql("UPDATE inv_furniture_type SET unit_price = NULL WHERE id = :id").param("id", type).update();
-        assertThat(inventory.furniturePrices()).doesNotContainKey(type);
-    }
-
     /** TC-CFG-033 (BE-3RD-03): a Room Class made Inactive keeps its frozen price in a published Term. */
     @Test
     void inactiveRoomClassKeepsItsTermPrice() {

@@ -163,26 +163,6 @@ class JdbcInventory implements Inventory {
     }
 
     @Override
-    public Map<Long, Long> furniturePrices() {
-        Map<Long, Long> prices = new LinkedHashMap<>();
-        // Only types the Admin priced: a charge never uses a price nobody set (BE-3RD-02); unpriced items charge 0.
-        jdbc.sql("SELECT id, unit_price FROM inv_furniture_type WHERE unit_price IS NOT NULL")
-                .query((rs, i) -> Map.entry(rs.getLong("id"), rs.getLong("unit_price"))).list()
-                .forEach(e -> prices.put(e.getKey(), e.getValue()));
-        return prices;
-    }
-
-    @Override
-    public Map<String, Integer> conditionLoss() {
-        return Map.of("USABLE", 0, "OK", 0, "NEEDS_REPAIR", 50, "MISSING", 100);
-    }
-
-    @Override
-    public Map<Long, java.time.Instant> repairedAt(long roomId) {
-        return Map.of(); // shortcut: a fixed request is a record through RoomThings history (Task 5 replaces this)
-    }
-
-    @Override
     public List<ConditionLevel> conditionLevels() {
         return List.of(new ConditionLevel("USABLE", "Usable", "Usable", "Dùng được", 100, 0),
                 new ConditionLevel("NEEDS_REPAIR", "Needs repair", "Needs repair", "Cần bảo trì", 50, 50),

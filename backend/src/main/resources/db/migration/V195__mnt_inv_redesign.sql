@@ -218,6 +218,10 @@ ALTER TABLE asg_handover_item
         CHECK (baseline_condition IN ('USABLE', 'NEEDS_REPAIR', 'MISSING')),
     ADD CONSTRAINT asg_handover_item_verified_condition_check
         CHECK (verified_condition IN ('USABLE', 'NEEDS_REPAIR', 'MISSING'));
+-- a request done on an item is a record too (spec 2026-12-07 §5)
+ALTER TABLE asg_handover_item DROP CONSTRAINT asg_handover_item_baseline_source_check,
+    ADD CONSTRAINT asg_handover_item_baseline_source_check
+        CHECK (baseline_source IN ('INSPECTION', 'HANDOVER', 'CHECK_OUT', 'REQUEST'));
 
 -- the six fixtures of the Room in a check-in report
 CREATE TABLE asg_handover_fixture (

@@ -68,8 +68,7 @@ class CheckOutChargeStore {
                 answers.put(item, s.condition());
             }
         });
-        List<CheckOutCharges.Line> lines = charges.lines(t.allocationId(), t.termId(), t.roomId(), t.bedId(),
-                t.residentAt(), answers);
+        List<CheckOutCharges.Line> lines = charges.lines(t.allocationId(), t.roomId(), t.bedId(), answers);
         record StudentReport(String condition, String note, Instant at) {
         }
         Map<Long, StudentReport> studentReports = new HashMap<>();
@@ -129,12 +128,7 @@ class CheckOutChargeStore {
                         rs.getObject("unpaid_utility", Long.class), rs.getObject("damage_charge", Long.class),
                         rs.getObject("settled_amount", Long.class), HandoverCore.instant(rs, "completed"))).single())
                 .orElse(new Meta(null, null, null, null, null, null, null, null, null, null));
-        Map<String, Integer> loss = inventory.conditionLoss();
-        Map<String, Integer> conditionRates = new java.util.LinkedHashMap<>();
-        conditionRates.put("Good", loss.getOrDefault("GOOD", 0));
-        conditionRates.put("Worn", loss.getOrDefault("WORN", 25));
-        conditionRates.put("Damaged", loss.getOrDefault("DAMAGED", 50));
-        conditionRates.put("Missing", loss.getOrDefault("MISSING", 100));
+        Map<String, Integer> conditionRates = Map.of(); // no percentage rates since 2026-12-07 (repair fee and value)
         SettlementPreview settlement = "COMPLETED".equals(meta.status())
                 ? new SettlementPreview(meta.held() == null ? 0 : meta.held(), meta.period(),
                         meta.share() == null ? 0 : meta.share(), meta.unpaid() == null ? 0 : meta.unpaid(),

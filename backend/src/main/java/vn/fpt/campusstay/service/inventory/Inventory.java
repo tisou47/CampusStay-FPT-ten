@@ -94,21 +94,6 @@ public interface Inventory {
     /** The Room's items that are not disposed, shared ones first, then by Bed, type and asset code. */
     List<FurnitureLine> furnitureLines(long roomId);
 
-    /** Furniture type id → the price of one new item (Admin › Furniture types, V75); types without a price are left out. */
-    Map<Long, Long> furniturePrices();
-
-    /**
-     * The share of an item's price lost in each condition an inspection, an inventory or a check-out records, from
-     * the condition levels of Admin › Furniture types (100 − the value the level keeps): {@code GOOD} is Intact,
-     * {@code WORN} Partly damaged, {@code DAMAGED} More than half damaged and {@code MISSING} Completely damaged.
-     *
-     * @return condition → percent of the price (0–100)
-     */
-    Map<String, Integer> conditionLoss();
-
-    /** When each item of the Room was last repaired (a Maintenance Request about it resolved): its record is Good again. */
-    Map<Long, java.time.Instant> repairedAt(long roomId);
-
     /** The Admin-configured condition levels mapped to handover keys, ordered best first. */
     List<ConditionLevel> conditionLevels();
 

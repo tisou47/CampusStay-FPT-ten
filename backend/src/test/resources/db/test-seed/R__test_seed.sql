@@ -82,6 +82,8 @@ UPDATE inv_furniture_type t SET unit_price = v.price, updated_at = now()
 FROM (VALUES ('BED', 2000000), ('WRD', 2500000), ('DESK', 1500000), ('FAN', 800000), ('AC', 8000000),
              ('WH', 3500000), ('FRG', 5000000)) AS v(code, price)
 WHERE t.code = v.code AND t.unit_price IS NULL;
+-- the repair fee (spec 2026-12-07 §5): half the value, as the migration sets it
+UPDATE inv_furniture_type SET repair_fee = unit_price / 2 WHERE repair_fee IS NULL AND unit_price IS NOT NULL;
 
 -- ---------- furniture: Room Class requirements and items ----------
 -- Basic: a ceiling fan; Standard: an air conditioner and a water heater; Premium: both and a fridge.

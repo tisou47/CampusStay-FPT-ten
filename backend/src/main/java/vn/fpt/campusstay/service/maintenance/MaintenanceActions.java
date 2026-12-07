@@ -27,7 +27,7 @@ import vn.fpt.campusstay.security.CurrentUser;
 import vn.fpt.campusstay.security.Permission;
 import vn.fpt.campusstay.security.Role;
 import vn.fpt.campusstay.service.assignment.CheckInFindings;
-import vn.fpt.campusstay.service.assignment.FurnitureCharges;
+import vn.fpt.campusstay.service.assignment.ThingCharges;
 import vn.fpt.campusstay.service.assignment.Residences;
 import vn.fpt.campusstay.service.auth.StaffShifts;
 import vn.fpt.campusstay.service.auth.UserDirectory;
@@ -65,7 +65,7 @@ public class MaintenanceActions {
     private final Residences residences;
     private final RoomThings things;
     private final CheckInFindings findings;
-    private final FurnitureCharges charges;
+    private final ThingCharges charges;
     private final MaintenanceSupply supplies;
     private final UserDirectory users;
     private final StaffShifts shifts;
@@ -77,7 +77,7 @@ public class MaintenanceActions {
 
     MaintenanceActions(JdbcClient jdbc, RequestStore requests, MaintenanceRequests port, CurrentUser currentUser,
             BlockScope blockScope, Residences residences, RoomThings things, CheckInFindings findings,
-            FurnitureCharges charges, MaintenanceSupply supplies, UserDirectory users, StaffShifts shifts, Parameters parameters, FileStore files,
+            ThingCharges charges, MaintenanceSupply supplies, UserDirectory users, StaffShifts shifts, Parameters parameters, FileStore files,
             RequestAudience audience, ApplicationEventPublisher events, Clock clock) {
         this.jdbc = jdbc;
         this.requests = requests;
@@ -334,9 +334,11 @@ public class MaintenanceActions {
                 """).param("status", status).param("cause", cause).param("now", Timestamp.from(now))
                 .param("id", r.id()).update();
         String charged = "";
-        // shortcut: fixtures are charged once the record-based engine covers them (plan Task 5)
-        if (cause.equals("STUDENT_DAMAGE") && r.furnitureItemId() != null && r.roomId() > 0) {
-            long amount = charges.chargeRepair(r.furnitureItemId(), r.roomId(), r.code(), r.id(), r.reportedAt());
+        if (cause.equals("STUDENT_DAMAGE")) {
+            boolean found = "CHECK_IN".equals(r.source()) && r.confirmBy() != null;
+            long amount = charges.chargeRequest(r.targetKind(), r.targetId(), r.roomId(),
+                    "MISSING".equals(r.kind()) ? "MISSING" : "NEEDS_REPAIR", r.reportedAt(), found ? r.confirmBy() : 0,
+                    r.handoverId() == null ? 0 : r.handoverId(), r.id(), r.code());
             charged = amount > 0 ? " · charged " + amount : "";
         }
         logThing(r, "Request " + r.code() + " done", user.userId());

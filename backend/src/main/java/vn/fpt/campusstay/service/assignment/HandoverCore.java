@@ -74,7 +74,7 @@ class HandoverCore {
     record Baseline(String condition, String source, Instant at) {
     }
 
-    private final ItemDamageCharges itemCharges;
+    private final ThingRecords records;
     private final JdbcClient jdbc;
     private final Inventory inventory;
     private final InspectionRecords inspections;
@@ -88,9 +88,9 @@ class HandoverCore {
 
     HandoverCore(JdbcClient jdbc, Inventory inventory, InspectionRecords inspections, Billing billing,
             Residences residences, Parameters parameters, ApplicationEventPublisher events, AuditLog audit,
-            Clock clock, vn.fpt.campusstay.service.setting.TermCatalog terms, ItemDamageCharges itemCharges) {
+            Clock clock, vn.fpt.campusstay.service.setting.TermCatalog terms, ThingRecords records) {
         this.terms = terms;
-        this.itemCharges = itemCharges;
+        this.records = records;
         this.jdbc = jdbc;
         this.inventory = inventory;
         this.inspections = inspections;
@@ -143,50 +143,15 @@ class HandoverCore {
                 .filter(l -> !l.personal() || l.bedId() == null || l.bedId() == bedId).toList();
     }
 
-    /**
-     * The latest recorded condition of each item of the Room: a finished inspection, a final inventory of another
-     * student or a check-out, whichever is the latest.
-     */
+    /** The latest record of each item of the Room (spec 2026-12-07 §5), the report {@code exceptHandover} left out. */
     Map<Long, Baseline> baselines(long roomId, long exceptHandover) {
         Map<Long, Baseline> result = new HashMap<>();
-        inspections.latestConditions(roomId)
-                .forEach((item, c) -> keep(result, item, new Baseline(c.condition(), "INSPECTION", c.at())));
-        jdbc.sql("""
-                SELECT i.furniture_item_id, coalesce(i.verified_condition, i.condition) AS condition, h.finalized_at
-                FROM asg_handover_item i JOIN asg_handover h ON h.id = i.handover_id
-                WHERE h.room_id = :room AND h.status = 'FINAL' AND h.id <> :except
-                  AND coalesce(i.verified_condition, i.condition) IS NOT NULL
-                """).param("room", roomId).param("except", exceptHandover)
-                .query((rs, i) -> Map.entry(rs.getLong("furniture_item_id"),
-                        new Baseline(rs.getString("condition"), "HANDOVER", rs.getTimestamp("finalized_at").toInstant())))
-                .list().forEach(e -> keep(result, e.getKey(), e.getValue()));
-        List<Long> beds = inventory.bedsOfRoom(roomId).stream().map(Inventory.BedSlot::bedId).toList();
-        if (!beds.isEmpty()) {
-            jdbc.sql("""
-                    SELECT d.furniture_item_id, d.condition, c.completed_at
-                    FROM asg_check_out_damage d JOIN asg_check_out c ON c.id = d.check_out_id
-                    JOIN asg_allocation a ON a.id = c.allocation_id
-                    WHERE a.bed_id IN (:beds) AND c.status = 'COMPLETED' AND d.condition IS NOT NULL
-                    """).param("beds", beds)
-                    .query((rs, i) -> Map.entry(rs.getLong("furniture_item_id"),
-                            new Baseline(rs.getString("condition"), "CHECK_OUT",
-                                    rs.getTimestamp("completed_at").toInstant())))
-                    .list().forEach(e -> keep(result, e.getKey(), e.getValue()));
+        Instant now = Instant.now(clock);
+        for (Inventory.FurnitureLine line : inventory.furnitureLines(roomId)) {
+            records.latest("ITEM", line.id(), now, exceptHandover).ifPresent(r -> result.put(line.id(),
+                    new Baseline(r.condition(), r.source(), r.at())));
         }
-        inventory.repairedAt(roomId).forEach((item, at) -> keep(result, item, new Baseline("GOOD", "REPAIR", at)));
         return result;
-    }
-
-    /** The record a charge measures from: the one stored at open, or a newer one recorded since (review C1, C2). */
-    static Baseline chargeFrom(Baseline current, String stored, Instant storedAt) {
-        return current != null && current.at().isAfter(storedAt) ? current : new Baseline(stored, "OPEN", storedAt);
-    }
-
-    private static void keep(Map<Long, Baseline> result, long item, Baseline candidate) {
-        Baseline current = result.get(item);
-        if (current == null || candidate.at().isAfter(current.at())) {
-            result.put(item, candidate);
-        }
     }
 
     /** The Room's latest meters: a meter reading of Billing or an inspection, whichever is higher (meters only grow). */
@@ -404,27 +369,6 @@ class HandoverCore {
             } else if ("WORN".equals(condition) && (i.baseline() == null || "GOOD".equals(i.baseline()))) {
                 events.publishEvent(new vn.fpt.campusstay.event.FurnitureDamaged(i.itemId(), "WORN",
                         "Worn in check-in inventory " + code(h.id()), by != null ? by : a.studentId()));
-            }
-        }
-        // Damage worse than the record is charged to who lived there since it, once Staff verified the report (R7).
-        if (source.equals("VERIFIED") || source.equals("STUDENT") && by != null && by != a.studentId()) {
-            Map<Long, Instant> since = new HashMap<>();
-            jdbc.sql("SELECT furniture_item_id, baseline_at FROM asg_handover_item WHERE handover_id = :h")
-                    .param("h", h.id()).query((rs, n) -> {
-                        Timestamp at = rs.getTimestamp("baseline_at");
-                        if (at != null) {
-                            since.put(rs.getLong("furniture_item_id"), at.toInstant());
-                        }
-                        return null;
-                    }).list();
-            Instant movedIn = a.residentAt() != null ? a.residentAt() : h.openedAt();
-            Map<Long, Baseline> current = baselines(h.roomId(), h.id());
-            for (ItemRow i : items) {
-                if (i.finalCondition() != null && since.containsKey(i.itemId())) {
-                    Baseline from = chargeFrom(current.get(i.itemId()), i.baseline(), since.get(i.itemId()));
-                    itemCharges.charge(h.roomId(), i.itemId(), from.condition(), from.at(), i.finalCondition(),
-                            movedIn, a.studentId(), "CHECK_IN", h.id(), "Damage found at check-in");
-                }
             }
         }
         BigDecimal electricity = source.equals("VERIFIED") && h.verifiedElectricity() != null ? h.verifiedElectricity()

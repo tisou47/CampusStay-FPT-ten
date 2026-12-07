@@ -3,7 +3,6 @@ package vn.fpt.campusstay.service.assignment;
 import java.math.BigDecimal;
 import java.sql.Timestamp;
 import java.time.Clock;
-import java.time.Duration;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
@@ -21,6 +20,7 @@ import vn.fpt.campusstay.security.CurrentUser;
 import vn.fpt.campusstay.security.Permission;
 import vn.fpt.campusstay.service.billing.Billing;
 import vn.fpt.campusstay.service.inventory.Inventory;
+import vn.fpt.campusstay.service.inventory.RoomThings;
 import vn.fpt.campusstay.service.setting.Parameters;
 import vn.fpt.campusstay.service.assignment.CheckOutChargeStore.Saved;
 import vn.fpt.campusstay.service.assignment.CheckOutChargeStore.Target;
@@ -94,19 +94,23 @@ public class CheckOutFurnitureService {
     private final CheckOutCharges charges;
     private final Inventory inventory;
     private final Billing billing;
+    private final ItemDamageCharges engine;
+    private final RoomThings things;
     private final Parameters parameters;
     private final AuditLog audit;
     private final Clock clock;
     private final CheckOutChargeStore store;
 
     public CheckOutFurnitureService(JdbcClient jdbc, CurrentUser currentUser, CheckOutCharges charges,
-            Inventory inventory, Billing billing, Parameters parameters, AuditLog audit, Clock clock,
-            CheckOutChargeStore store) {
+            Inventory inventory, Billing billing, ItemDamageCharges engine, RoomThings things, Parameters parameters, AuditLog audit,
+            Clock clock, CheckOutChargeStore store) {
         this.jdbc = jdbc;
         this.currentUser = currentUser;
         this.charges = charges;
         this.inventory = inventory;
         this.billing = billing;
+        this.engine = engine;
+        this.things = things;
         this.parameters = parameters;
         this.audit = audit;
         this.clock = clock;
@@ -163,8 +167,7 @@ public class CheckOutFurnitureService {
                 conditions.put(item, c);
             }
         });
-        List<CheckOutCharges.Line> lines = charges.lines(t.allocationId(), t.termId(), t.roomId(), t.bedId(),
-                t.residentAt(), conditions);
+        List<CheckOutCharges.Line> lines = charges.lines(t.allocationId(), t.roomId(), t.bedId(), conditions);
         for (Long item : byItem.keySet()) {
             if (lines.stream().noneMatch(l -> l.itemId() == item)) {
                 throw FieldErrors.single("items", "Record only the items this student answers for.");
@@ -199,8 +202,6 @@ public class CheckOutFurnitureService {
             // Lines are charged as recorded: no Manager review (a decision made before this flow is kept).
             String review = previous != null && previous.review() != null && !"PENDING".equals(previous.review())
                     && previous.amount() == amount ? previous.review() : null;
-            // A shared item's damage split among the residents (not when Staff override the charge).
-            boolean split = !"OVERRIDE".equals(source) && l.sharedWith() > 1;
             jdbc.sql("""
                     INSERT INTO asg_check_out_damage (check_out_id, furniture_item_id, amount, note, condition,
                                                       baseline_condition, unit_price, percent, source, override_reason,
@@ -211,13 +212,13 @@ public class CheckOutFurnitureService {
                     .param("condition", l.now()).param("baseline", l.start()).param("price", l.unitPrice())
                     .param("percent", l.percent()).param("source", source).param("reason", reason)
                     .param("review", review).param("reviewNote", previous == null ? null : previous.reviewNote())
-                    .param("shared", split ? l.sharedWith() : null).param("full", split ? l.fullAmount() : null)
+                    .param("shared", l.sharedWith()).param("full", l.fullAmount())
                     .update();
             if (review == null || review.equals("KEPT")) {
                 total += amount;
             }
         }
-        boolean allGood = lines.stream().allMatch(l -> "GOOD".equals(l.now()));
+        boolean allGood = lines.stream().allMatch(l -> "USABLE".equals(l.now()));
         jdbc.sql("""
                 UPDATE asg_check_out SET damage_charge = :total,
                        electricity = coalesce(:electricity, electricity), water = coalesce(:water, water),
@@ -232,76 +233,35 @@ public class CheckOutFurnitureService {
     }
 
     /**
-     * Invoices each roommate their share of the shared items' damage split at this check-out: one DAMAGE Invoice per
-     * roommate and item, due in {@code checkout.damage_due_days} like a charge a Manager keeps after the check-out, which tells them on the
-     * app; unpaid, it becomes Overdue like every other charge. Called when the check-out is completed (lines a Manager
-     * has not kept are left out) and when a Manager keeps a line afterwards ({@code onlyItem}).
+     * Charges the kept lines of this check-out through the one engine (spec 2026-12-07 §5): once per record, a DAMAGE
+     * Invoice to each other person who lived with the item since its record; the leaver's share stays in the
+     * settlement. Called when the check-out is completed and when a Manager keeps a line afterwards ({@code onlyItem}).
      *
      * @return the Invoices issued
      */
     @Transactional
     public int chargeRoommates(long allocationId, Long onlyItem) {
         Target t = store.targetOf(allocationId);
-        record Split(long itemId, int sharedWith, long full, String condition, int percent, String note) {
+        record Kept(long checkOutId, long itemId, String condition, Instant at) {
         }
-        List<Split> splits = jdbc.sql("""
-                SELECT d.furniture_item_id, d.shared_with, d.full_amount, d.condition, d.percent, d.note
+        List<Kept> kept = jdbc.sql("""
+                SELECT c.id, d.furniture_item_id, d.condition, coalesce(c.completed_at, CAST(:now AS timestamptz)) AS at
                 FROM asg_check_out_damage d JOIN asg_check_out c ON c.id = d.check_out_id
-                WHERE c.allocation_id = :a AND d.shared_with > 1 AND d.full_amount > 0
-                  AND coalesce(d.source, '') <> 'OVERRIDE'
+                WHERE c.allocation_id = :a AND d.full_amount > 0 AND coalesce(d.source, '') <> 'OVERRIDE'
                   AND (d.manager_review IS NULL OR d.manager_review = 'KEPT')
                   AND (CAST(:item AS BIGINT) IS NULL OR d.furniture_item_id = :item)
                 ORDER BY d.furniture_item_id
-                """).param("a", allocationId).param("item", onlyItem)
-                .query((rs, i) -> new Split(rs.getLong("furniture_item_id"), rs.getInt("shared_with"),
-                        rs.getLong("full_amount"), rs.getString("condition"), rs.getInt("percent"),
-                        rs.getString("note")))
+                """).param("a", allocationId).param("item", onlyItem).param("now", Timestamp.from(Instant.now(clock)))
+                .query((rs, i) -> new Kept(rs.getLong(1), rs.getLong(2), rs.getString(3), rs.getTimestamp(4).toInstant()))
                 .list();
-        if (splits.isEmpty()) {
-            return 0;
-        }
-        record Roommate(long allocationId, long studentId) {
-        }
-        Instant checkedOutAt = jdbc.sql("""
-                SELECT completed_at FROM asg_check_out WHERE allocation_id = :a AND completed_at IS NOT NULL
-                ORDER BY completed_at DESC LIMIT 1
-                """).param("a", allocationId).query(java.sql.Timestamp.class).optional().map(java.sql.Timestamp::toInstant)
-                .orElse(Instant.now(clock));
-        List<Long> roommateIds = charges.termOccupants(allocationId, t.termId(), t.roomId(), checkedOutAt);
-        List<Roommate> roommates = roommateIds.isEmpty() ? List.of() : jdbc.sql("""
-                SELECT id, student_id FROM asg_allocation WHERE id IN (:ids) ORDER BY id
-                """).param("ids", roommateIds)
-                .query((rs, i) -> new Roommate(rs.getLong("id"), rs.getLong("student_id"))).list();
-        Map<Long, Inventory.FurnitureLine> furniture = new HashMap<>();
-        inventory.furnitureLines(t.roomId()).forEach(l -> furniture.put(l.id(), l));
-        Instant now = Instant.now(clock);
-        int days = parameters.intValue("checkout.damage_due_days"); // as a charge a Manager keeps (decide)
         int issued = 0;
-        for (Split split : splits) {
-            long share = CheckOutCharges.roommateShare(split.full(), split.sharedWith());
-            if (share <= 0) {
-                continue;
+        for (Kept k : kept) {
+            var assessment = engine.assess(things.thing(RoomThings.ITEM, k.itemId()), t.roomId(), k.condition(), k.at(),
+                    0, 0, allocationId);
+            if (assessment.isPresent()) {
+                engine.charge(assessment.get(), "CHECK_OUT", k.checkOutId(), "Furniture damage", allocationId);
+                issued += (int) assessment.get().payers().stream().filter(p -> p.allocationId() != allocationId).count();
             }
-            Inventory.FurnitureLine line = furniture.get(split.itemId());
-            String item = line == null ? "Furniture item " + split.itemId() : line.type() + " " + line.assetCode();
-            String condLabel = StudentHandoverService.label(split.condition());
-            String fullFormatted = java.text.NumberFormat.getIntegerInstance(java.util.Locale.of("vi", "VN"))
-                    .format(split.full()) + " ₫";
-            String detail = item + " · " + condLabel
-                    + (split.percent() > 0 ? " (" + split.percent() + "%)" : "")
-                    + " · " + fullFormatted + " ÷ " + split.sharedWith() + " residents"
-                    + (split.note() != null && !split.note().isBlank() ? " · " + split.note().trim() : "");
-            for (Roommate r : roommates) {
-                billing.issueCharge(new Billing.ChargeRequest(t.termId(), r.studentId(), r.allocationId(), t.buildingId(),
-                        "DAMAGE", "Shared furniture damage · Room " + t.roomCode(), share,
-                        List.of(new Billing.ChargeLine(detail, share)),
-                        now.plus(Duration.ofDays(days)),
-                        "SHARED-" + allocationId + "-" + split.itemId() + "-" + r.allocationId()));
-                issued++;
-            }
-            audit.record("SHARED_DAMAGE_SPLIT", AuditLog.Tone.INFO, "Allocation", allocationId,
-                    item + " · Room " + t.roomCode(), Map.of("full", split.full(), "residents", split.sharedWith(),
-                            "share", share, "roommates", roommates.size()));
         }
         return issued;
     }

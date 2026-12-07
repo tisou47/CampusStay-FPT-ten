@@ -10,21 +10,14 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 import vn.fpt.campusstay.service.inventory.Inventory;
+import vn.fpt.campusstay.service.inventory.MaintenanceLocks;
+import vn.fpt.campusstay.service.inventory.RoomThings;
 
 /**
- * Furniture charges at check-out. The student answers only for what got worse while they lived there:
- * <ul>
- * <li>a personal item (of their Bed): its condition at check-out, or the worst an inspection recorded during the stay,
- * against its condition in their final check-in inventory (without one: Good). Charge = the price of one new item of
- * its type × (share lost in the condition now − share lost in the condition at check-in), never below 0. An item
- * recorded as there before the student is never charged;</li>
- * <li>a shared item: damage Staff record at the check-out, priced as for a personal item and split evenly among the Room's residents (the leaver and the roommates
- * still living there): the leaver's line carries their share (with the rounding remainder), each roommate is invoiced
- * theirs when the check-out is completed ({@link CheckOutFurnitureService#chargeRoommates}). Otherwise the dorm
- * bears it.</li>
- * </ul>
- * Prices and shares come from Admin › Furniture types (INV's {@code furniturePrices}, {@code conditionLoss}). The
- * student is not asked to agree: the charges are settled when Staff confirm the check-out.
+ * Furniture charges at check-out (spec 2026-12-07 §5): an item found worse than its latest record, with no open
+ * request on it, is charged by the one engine ({@link ItemDamageCharges}) to who lived with it since that record. The
+ * leaver's line carries their share (with the rounding remainder), settled when Staff confirm the check-out; the
+ * others are invoiced when the check-out is completed ({@link CheckOutFurnitureService#chargeRoommates}).
  */
 @Component
 class CheckOutCharges {
@@ -32,11 +25,11 @@ class CheckOutCharges {
     /**
      * A line of the check-out.
      *
-     * @param start     the condition at check-in (null: no inventory, counted as Good)
-     * @param now       the condition at check-out (Staff's answer, or the worst during the stay when worse)
-     * @param source    {@code PERSONAL} (charged to the student) or {@code NONE} (shared item not charged)
-     * @param sharedWith the residents a shared item's damage is split among (1: not split)
-     * @param fullAmount the whole charge before the split (equals {@code amount} when not split)
+     * @param start      the condition in the item's latest record (null: no record)
+     * @param now        the condition at check-out (Staff's answer, else as in the record)
+     * @param source     {@code PERSONAL} (the leaver pays a share) or {@code NONE} (not charged)
+     * @param sharedWith the people the charge is split among (1: not split)
+     * @param fullAmount the whole charge before the split
      */
     record Line(long itemId, String assetCode, String type, String typeVi, String bed, boolean personal, String start,
             String now, boolean preExisting, long unitPrice, int percent, long amount, String source, String note,
@@ -56,7 +49,6 @@ class CheckOutCharges {
     /**
      * Everyone else who held a Bed in the Room in the Term by {@code at} (the check-out), one Allocation per student:
      * residents still there, and those who left before, checked out early or were terminated (spec 2026-12-06 R7).
-     * People who moved in later are never charged for damage they did not live with (BE-ASG-03).
      */
     List<Long> termOccupants(long allocationId, long termId, long roomId) {
         return termOccupants(allocationId, termId, roomId, Instant.now(clock));
@@ -79,107 +71,52 @@ class CheckOutCharges {
 
     private final JdbcClient jdbc;
     private final Inventory inventory;
-    private final InspectionRecords inspections;
+    private final RoomThings things;
+    private final ThingRecords records;
+    private final ItemDamageCharges engine;
+    private final MaintenanceLocks locks;
     private final java.time.Clock clock;
 
-    CheckOutCharges(JdbcClient jdbc, Inventory inventory, InspectionRecords inspections, java.time.Clock clock) {
+    CheckOutCharges(JdbcClient jdbc, Inventory inventory, RoomThings things, ThingRecords records,
+            ItemDamageCharges engine, MaintenanceLocks locks, java.time.Clock clock) {
         this.jdbc = jdbc;
         this.inventory = inventory;
-        this.inspections = inspections;
+        this.things = things;
+        this.records = records;
+        this.engine = engine;
+        this.locks = locks;
         this.clock = clock;
-    }
-
-    /** The percent of the price a condition costs (Admin › Furniture types › condition levels). */
-    int percent(String condition) {
-        return condition == null ? 0 : inventory.conditionLoss().getOrDefault(condition, 0);
     }
 
     /**
      * The lines of the student's check-out.
      *
-     * @param answers item id → the condition Staff found at check-out (items not answered: as at check-in)
-     * @param residentAt when the student started living in the Room (inspections since then count)
+     * @param answers item id → the condition Staff found at check-out (items not answered: as in their record)
      */
-    List<Line> lines(long allocationId, long termId, long roomId, long bedId, Instant residentAt,
-            Map<Long, String> answers) {
-        Map<Long, String> start = new HashMap<>();
-        Map<Long, Boolean> pre = new HashMap<>();
-        jdbc.sql("""
-                SELECT i.furniture_item_id, coalesce(i.verified_condition, i.condition, i.baseline_condition) AS c,
-                       i.pre_existing
-                FROM asg_handover_item i JOIN asg_handover h ON h.id = i.handover_id
-                WHERE h.allocation_id = :a AND h.status = 'FINAL'
-                """).param("a", allocationId).query((rs, i) -> {
-                    start.put(rs.getLong("furniture_item_id"), rs.getString("c"));
-                    pre.put(rs.getLong("furniture_item_id"), rs.getBoolean("pre_existing"));
-                    return null;
-                }).list();
-        Map<Long, String> worst = residentAt == null ? Map.of() : inspections.worstSince(roomId, residentAt);
-        // Shared damage another check-out of this Room already recorded during this stay is not charged again
-        // (BE-ASG-12), unless the item was repaired since (INV puts it back to Good).
-        Map<Long, String> recorded = new HashMap<>();
-        if (residentAt != null) {
-            jdbc.sql("""
-                    SELECT d.furniture_item_id, d.condition FROM asg_check_out_damage d
-                    JOIN asg_check_out c ON c.id = d.check_out_id
-                    WHERE c.status = 'COMPLETED' AND c.allocation_id <> :a AND c.completed_at >= :since
-                      AND d.condition IS NOT NULL
-                    """).param("a", allocationId).param("since", java.sql.Timestamp.from(residentAt))
-                    .query((rs, i) -> {
-                        recorded.merge(rs.getLong(1), rs.getString(2), (x, y) -> percent(x) >= percent(y) ? x : y);
-                        return null;
-                    }).list();
-            jdbc.sql("""
-                    SELECT furniture_item_id, condition FROM asg_item_charge WHERE created_at >= :since
-                    """).param("since", java.sql.Timestamp.from(residentAt)).query((rs, i) -> {
-                        recorded.merge(rs.getLong(1), rs.getString(2), (x, y) -> percent(x) >= percent(y) ? x : y);
-                        return null;
-                    }).list();
-        }
-        Map<Long, Long> prices = inventory.furniturePrices();
-        int residents = termOccupants(allocationId, termId, roomId, Instant.now(clock)).size() + 1;
+    List<Line> lines(long allocationId, long roomId, long bedId, Map<Long, String> answers) {
+        Instant now = Instant.now(clock);
+        Map<Long, RoomThings.Thing> items = new HashMap<>();
+        things.thingsOf(roomId).stream().filter(t -> RoomThings.ITEM.equals(t.kind())).forEach(t -> items.put(t.id(), t));
         List<Line> lines = new ArrayList<>();
         for (Inventory.FurnitureLine f : inventory.furnitureLines(roomId)) {
             boolean personal = f.personal() && f.bedId() != null;
             if (personal && f.bedId() != bedId) {
                 continue;
             }
-            long price = prices.getOrDefault(f.typeId(), 0L);
-            String at = start.get(f.id());
-            String found = answers.getOrDefault(f.id(), at == null ? "GOOD" : at);
-            if (personal) {
-                String during = worst.get(f.id());
-                if (during != null && percent(during) > percent(found)) {
-                    found = during;
-                }
-                boolean before = pre.getOrDefault(f.id(), false);
-                String charged = "GOOD".equals(f.condition()) ? null : recorded.get(f.id());
-                if (charged != null && percent(charged) > percent(at == null ? "GOOD" : at)) {
-                    at = charged;
-                }
-                int pct = before ? 0 : Math.max(0, percent(found) - percent(at == null ? "GOOD" : at));
-                lines.add(new Line(f.id(), f.assetCode(), f.type(), f.typeVi(), f.bedLabel(), true, at, found, before,
-                        price, pct, price * pct / 100, "PERSONAL", null, 1, price * pct / 100));
-            } else {
-                String already = "GOOD".equals(f.condition()) ? null : recorded.get(f.id());
-                if (already != null && percent(already) > percent(at == null ? "GOOD" : at)) {
-                    at = already;
-                }
-                boolean staffRecorded = answers.containsKey(f.id())
-                        && percent(found) > percent(at == null ? "GOOD" : at);
-                if (staffRecorded) {
-                    boolean before = pre.getOrDefault(f.id(), false);
-                    int pct = before ? 0 : Math.max(0, percent(found) - percent(at == null ? "GOOD" : at));
-                    long full = price * pct / 100;
-                    int split = full > 0 ? residents : 1;
-                    lines.add(new Line(f.id(), f.assetCode(), f.type(), f.typeVi(), null, false, at, found, before,
-                            price, pct, leaverShare(full, split), "PERSONAL",
-                            split > 1 ? "Shared item: split among " + split + " residents" : null, split, full));
-                } else {
-                    lines.add(new Line(f.id(), f.assetCode(), f.type(), f.typeVi(), null, false, at, found,
-                            pre.getOrDefault(f.id(), false), price, 0, 0, "NONE", null, 1, 0));
-                }
-            }
+            RoomThings.Thing thing = items.get(f.id());
+            String start = records.latest(RoomThings.ITEM, f.id(), now, 0).map(ThingRecords.Record::condition)
+                    .orElse(null);
+            String found = answers.getOrDefault(f.id(), start == null ? "USABLE" : start);
+            // an open request answers for it; the leaver pays only if they lived with it since the record
+            ItemDamageCharges.Assessment a = thing == null || locks.isLocked(RoomThings.ITEM, f.id()) ? null
+                    : engine.assess(thing, 0, found, now, 0, 0, allocationId)
+                            .filter(x -> x.payers().getFirst().allocationId() == allocationId).orElse(null);
+            int n = a == null ? 1 : a.payers().size();
+            long full = a == null ? 0 : a.full();
+            lines.add(new Line(f.id(), f.assetCode(), f.type(), f.typeVi(), personal ? f.bedLabel() : null, personal,
+                    start, found, false, thing == null ? 0 : thing.value(), 0, leaverShare(full, n),
+                    a == null ? "NONE" : "PERSONAL", n > 1 ? "Shared item: split among " + n + " residents" : null, n,
+                    full));
         }
         return lines;
     }
