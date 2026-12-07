@@ -183,20 +183,4 @@ class Wave3OperationsRegressionIT {
         r.postJson("/maintenance-requests/" + code + "/updates", staff, "{\"message\":\"Checked\",\"internal\":true}")
                 .andExpect(status().is2xxSuccessful());
     }
-
-    /** TC-MNT-404 (BE-OPS-15): a request Resolved longer than maintenance.auto_close_days ago closes by itself. */
-    @Test
-    void resolvedRequestClosesAutomatically() throws Exception {
-        r.livesIn(3, "A-103", "A", true);
-        String code = r.report(3, "Normal");
-        jdbc.sql("UPDATE mnt_request SET status = 'RESOLVED', resolved_at = now() - interval '30 days', assignee_id = (SELECT id FROM auth_user WHERE email = 'staff.a1@campusstay.test') WHERE code = :c")
-                .param("c", code).update();
-        assertThat(maintenance.closeResolved()).isGreaterThanOrEqualTo(1);
-        assertThat(jdbc.sql("SELECT status FROM mnt_request WHERE code = :c").param("c", code).query(String.class)
-                .single()).isEqualTo("CLOSED");
-        assertThat(r.count("""
-                SELECT count(*) FROM mnt_request_event e JOIN mnt_request m ON m.id = e.request_id
-                WHERE m.code = ? AND e.text = 'Closed automatically'
-                """, code)).isEqualTo(1);
-    }
 }

@@ -12,11 +12,11 @@ public interface RoomThings {
     String FIXTURE = "FIXTURE";
 
     /**
-     * One thing. {@code roomId} null for an item in a store; {@code personal}: an item of one Bed ({@code bedId});
+     * One thing; code: the furniture type code (AC) or the fixture kind (WASHBASIN). {@code roomId} null for an item in a store; {@code personal}: an item of one Bed ({@code bedId});
      * {@code repairFee}/{@code value} VND, 0 when not set ({@code value} is 0 for a fixture).
      */
-    record Thing(String kind, long id, Long roomId, Long bedId, long buildingId, boolean personal, String label,
-            String labelVi, String condition, long repairFee, long value) {
+    record Thing(String kind, long id, Long roomId, Long bedId, long buildingId, boolean personal, String code,
+            String label, String labelVi, String condition, long repairFee, long value) {
 
         public boolean inStore() {
             return roomId == null;

@@ -107,6 +107,8 @@ ALTER TABLE mnt_request DROP CONSTRAINT IF EXISTS mnt_request_status_check;
 ALTER TABLE mnt_request DROP CONSTRAINT IF EXISTS mnt_request_source_check;
 ALTER TABLE mnt_request DROP CONSTRAINT IF EXISTS ck_mnt_assigned;
 ALTER TABLE mnt_request ALTER COLUMN status TYPE VARCHAR(24), ALTER COLUMN source TYPE VARCHAR(12);
+-- a request on an item in a Block store has no Room
+ALTER TABLE mnt_request ALTER COLUMN room_id DROP NOT NULL;
 
 ALTER TABLE mnt_request
     ADD COLUMN room_fixture_id BIGINT      REFERENCES inv_room_fixture (id),

@@ -38,9 +38,9 @@ class MaintenanceWorkload implements StaffWorkload {
         }
         List<Part> parts = jdbc.sql("""
                 SELECT assignee_id AS person, 'MAINTENANCE' AS type,
-                       count(*) FILTER (WHERE status IN ('SUBMITTED', 'ASSIGNED', 'IN_PROGRESS')) AS open,
-                       count(*) FILTER (WHERE status IN ('SUBMITTED', 'ASSIGNED', 'IN_PROGRESS') AND sla_due_at < :now) AS overdue,
-                       min(reported_at) FILTER (WHERE status IN ('SUBMITTED', 'ASSIGNED', 'IN_PROGRESS')) AS oldest,
+                       count(*) FILTER (WHERE status IN ('SUBMITTED', 'IN_PROGRESS')) AS open,
+                       count(*) FILTER (WHERE status IN ('SUBMITTED', 'IN_PROGRESS') AND sla_due_at < :now) AS overdue,
+                       min(reported_at) FILTER (WHERE status IN ('SUBMITTED', 'IN_PROGRESS')) AS oldest,
                        count(*) FILTER (WHERE resolved_at >= :since) AS resolved
                 FROM mnt_request WHERE assignee_id IN (:users)
                 GROUP BY assignee_id

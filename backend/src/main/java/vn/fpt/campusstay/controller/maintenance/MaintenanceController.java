@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import vn.fpt.campusstay.security.CurrentUser;
+import vn.fpt.campusstay.service.maintenance.MaintenanceActions;
 import vn.fpt.campusstay.service.maintenance.MaintenanceDeskService;
 import vn.fpt.campusstay.service.maintenance.MaintenanceService;
 import vn.fpt.campusstay.dto.PageQuery;
@@ -34,8 +35,13 @@ import vn.fpt.campusstay.dto.PageQuery;
 @RestController
 class MaintenanceController {
 
-    record ConfirmRequest(Boolean fixed,
-            @Size(max = 500, message = "Keep the comment under 500 characters.") String comment) {
+    record AssignRequest(Long staffId) {
+    }
+
+    record DoneRequest(String cause, String note) {
+    }
+
+    record CancelRequest(String reason) {
     }
 
     record UpdateRequest(@Size(max = 2000, message = "Keep the update under 2,000 characters.") String message,
@@ -44,9 +50,12 @@ class MaintenanceController {
 
     private final MaintenanceService maintenance;
     private final MaintenanceDeskService desk;
+    private final MaintenanceActions actions;
     private final CurrentUser currentUser;
 
-    MaintenanceController(MaintenanceService maintenance, MaintenanceDeskService desk, CurrentUser currentUser) {
+    MaintenanceController(MaintenanceService maintenance, MaintenanceDeskService desk, MaintenanceActions actions,
+            CurrentUser currentUser) {
+        this.actions = actions;
         this.maintenance = maintenance;
         this.desk = desk;
         this.currentUser = currentUser;
@@ -57,16 +66,23 @@ class MaintenanceController {
         return maintenance.options(forWhom);
     }
 
+    /** A student reports something of their Room; Staff open a request (or a draft) for an empty Room or a store. */
     @PostMapping(path = "/maintenance-requests", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    MaintenanceService.Created report(@RequestParam(required = false) String title,
-            @RequestParam(required = false) String description, @RequestParam(required = false) String category,
-            @RequestParam(required = false) String location, @RequestParam(required = false) String urgency,
-            @RequestParam(required = false) String staffMayEnter, @RequestParam(required = false) String furnitureItemId,
+    @ResponseStatus(HttpStatus.CREATED)
+    MaintenanceActions.Created report(@RequestParam(required = false) String targetKind,
+            @RequestParam(required = false) String targetId, @RequestParam(required = false) String kind,
+            @RequestParam(required = false) String description, @RequestParam(required = false) String urgency,
+            @RequestParam(required = false) String draft, @RequestParam(required = false) String handoverId,
+            @RequestParam(required = false) String staffMayEnter,
             @RequestPart(name = "photos", required = false) List<MultipartFile> photos) {
-        return maintenance.report(new MaintenanceService.ReportCommand(title, description, category, location, urgency,
-                staffMayEnter, photos == null ? List.of() : photos.stream()
-                        .map(p -> new MaintenanceService.Photo(p.getOriginalFilename(), bytes(p))).toList(),
-                furnitureItemId));
+        return actions.create(new MaintenanceActions.CreateCommand(targetKind, targetId, kind, description, urgency,
+                draft, handoverId, staffMayEnter, photos == null ? List.of() : photos.stream()
+                        .map(p -> new MaintenanceService.Photo(p.getOriginalFilename(), bytes(p))).toList()));
+    }
+
+    @GetMapping("/maintenance-requests/awaiting-confirmation")
+    List<MaintenanceActions.Awaiting> awaiting(@RequestParam(required = false) String block) {
+        return actions.awaitingConfirmation(block);
     }
 
     @GetMapping("/maintenance-requests")
@@ -98,16 +114,46 @@ class MaintenanceController {
         desk.addUpdate(id, body.message(), Boolean.TRUE.equals(body.internal()));
     }
 
-    @PostMapping("/maintenance-requests/{id}/confirm")
+    @PostMapping("/maintenance-requests/{id}/submit")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void confirm(@PathVariable String id, @Valid @RequestBody ConfirmRequest body) {
-        maintenance.confirm(id, body.fixed(), body.comment());
+    void submit(@PathVariable String id) {
+        actions.submitDraft(id);
     }
 
-    @PostMapping("/maintenance-requests/{id}/withdraw")
+    @PostMapping("/maintenance-requests/{id}/take")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void withdraw(@PathVariable String id) {
-        maintenance.withdraw(id);
+    void take(@PathVariable String id) {
+        actions.take(id);
+    }
+
+    @PostMapping("/maintenance-requests/{id}/assign")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void assign(@PathVariable String id, @RequestBody AssignRequest body) {
+        actions.assign(id, body.staffId());
+    }
+
+    @PostMapping("/maintenance-requests/{id}/done")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void done(@PathVariable String id, @RequestBody DoneRequest body) {
+        actions.done(id, body.cause(), body.note());
+    }
+
+    @PostMapping("/maintenance-requests/{id}/confirm")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void confirm(@PathVariable String id) {
+        actions.confirm(id);
+    }
+
+    @PostMapping("/maintenance-requests/{id}/close")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void close(@PathVariable String id) {
+        actions.close(id);
+    }
+
+    @PostMapping("/maintenance-requests/{id}/cancel")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void cancel(@PathVariable String id, @RequestBody CancelRequest body) {
+        actions.cancel(id, body.reason());
     }
 
     private static byte[] bytes(MultipartFile file) {

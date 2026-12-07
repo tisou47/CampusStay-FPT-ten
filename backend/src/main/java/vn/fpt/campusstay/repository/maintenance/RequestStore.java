@@ -33,7 +33,19 @@ public class RequestStore {
             long reporterId, String source, String title, String description, String category, String location,
             String urgency, String priority, boolean staffMayEnter, String status, Long assigneeId,
             Instant visitStart, Instant visitEnd, Instant reportedAt, Instant resolvedAt, Instant closedAt,
-            int reopenCount, Instant slaDueAt, Long furnitureItemId) {
+            int reopenCount, Instant slaDueAt, Long furnitureItemId, Long roomFixtureId, String kind, String cause,
+            String cancelReason, String prevCondition, String supplyStatus, Long supplyItemId, Long handoverId,
+            Long confirmBy, Instant completedAt) {
+
+        /** {@code ITEM} or {@code FIXTURE} (spec 2026-12-07: a request targets one thing). */
+        public String targetKind() {
+            return roomFixtureId != null ? "FIXTURE" : "ITEM";
+        }
+
+        /** The furniture item or fixture id; null for an old request without a target. */
+        public Long targetId() {
+            return roomFixtureId != null ? roomFixtureId : furnitureItemId;
+        }
 
         public boolean open() {
             return OPEN.contains(status);
@@ -43,10 +55,12 @@ public class RequestStore {
     public record Event(long id, Long actorId, String actorRole, String text, String message, boolean internal, Instant at) {
     }
 
-    public static final List<String> OPEN = List.of("SUBMITTED", "ASSIGNED", "IN_PROGRESS");
+    /** Open requests lock their thing (spec 2026-12-07 §3). */
+    public static final List<String> OPEN = List.of("SUBMITTED", "IN_PROGRESS");
 
-    private static final Map<String, String> STATUSES = Map.of("SUBMITTED", "Submitted", "ASSIGNED", "Assigned",
-            "IN_PROGRESS", "In progress", "RESOLVED", "Resolved", "CLOSED", "Closed");
+    private static final Map<String, String> STATUSES = Map.of("DRAFT", "Draft", "SUBMITTED", "Created",
+            "IN_PROGRESS", "In progress", "AWAITING_CONFIRMATION", "Awaiting confirmation", "COMPLETED", "Completed",
+            "CANCELLED", "Cancelled");
     private static final Map<String, String> PRIORITIES = Map.of("HIGH", "High", "MEDIUM", "Medium", "LOW", "Low");
     private static final Map<String, String> URGENCIES = Map.of("NORMAL", "Normal", "URGENT", "Urgent");
     public static final List<String> PRIORITY_LABELS = List.of("High", "Medium", "Low");
@@ -175,7 +189,11 @@ public class RequestStore {
                 rs.getString("status"), rs.getObject("assignee_id", Long.class), instant(rs, "visit_window_start"),
                 instant(rs, "visit_window_end"), instant(rs, "reported_at"), instant(rs, "resolved_at"),
                 instant(rs, "closed_at"), rs.getInt("reopen_count"), instant(rs, "sla_due_at"),
-                rs.getObject("furniture_item_id", Long.class));
+                rs.getObject("furniture_item_id", Long.class), rs.getObject("room_fixture_id", Long.class),
+                rs.getString("kind"), rs.getString("cause"), rs.getString("cancel_reason"), rs.getString("prev_condition"),
+                rs.getString("supply_status"), rs.getObject("supply_item_id", Long.class),
+                rs.getObject("handover_id", Long.class), rs.getObject("confirm_by", Long.class),
+                instant(rs, "completed_at"));
     }
 
     public static Instant instant(ResultSet rs, String column) throws SQLException {

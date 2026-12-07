@@ -23,7 +23,7 @@ class JdbcRoomThings implements RoomThings {
 
     private static final String ITEMS = """
             SELECT i.id, i.room_id, i.bed_id, COALESCE(r.building_id, i.store_building_id) AS building_id,
-                   t.use_scope = 'PERSONAL' AS personal, t.name || ' ' || i.asset_code AS label,
+                   t.use_scope = 'PERSONAL' AS personal, t.code, t.name || ' ' || i.asset_code AS label,
                    t.name_vi || ' ' || i.asset_code AS label_vi, i.condition, COALESCE(t.repair_fee, 0) AS repair_fee,
                    COALESCE(t.unit_price, 0) AS value
             FROM inv_furniture_item i JOIN inv_furniture_type t ON t.id = i.furniture_type_id
@@ -31,7 +31,7 @@ class JdbcRoomThings implements RoomThings {
             """;
 
     private static final String FIXTURES = """
-            SELECT f.id, f.room_id, r.building_id, k.name, k.name_vi, f.condition,
+            SELECT f.id, f.room_id, r.building_id, k.code, k.name, k.name_vi, f.condition,
                    COALESCE(fee.repair_fee, :fallback) AS repair_fee
             FROM inv_room_fixture f JOIN inv_room r ON r.id = f.room_id JOIN inv_fixture_kind k ON k.code = f.kind
             LEFT JOIN inv_fixture_fee fee ON fee.kind = f.kind AND fee.room_class_id = r.room_class_id
@@ -132,12 +132,12 @@ class JdbcRoomThings implements RoomThings {
 
     private static Thing item(ResultSet rs, int n) throws SQLException {
         return new Thing(ITEM, rs.getLong("id"), rs.getObject("room_id", Long.class), rs.getObject("bed_id", Long.class),
-                rs.getLong("building_id"), rs.getBoolean("personal"), rs.getString("label"), rs.getString("label_vi"),
+                rs.getLong("building_id"), rs.getBoolean("personal"), rs.getString("code"), rs.getString("label"), rs.getString("label_vi"),
                 rs.getString("condition"), rs.getLong("repair_fee"), rs.getLong("value"));
     }
 
     private static Thing fixture(ResultSet rs, int n) throws SQLException {
         return new Thing(FIXTURE, rs.getLong("id"), rs.getLong("room_id"), null, rs.getLong("building_id"), false,
-                rs.getString("name"), rs.getString("name_vi"), rs.getString("condition"), rs.getLong("repair_fee"), 0);
+                rs.getString("code"), rs.getString("name"), rs.getString("name_vi"), rs.getString("condition"), rs.getLong("repair_fee"), 0);
     }
 }

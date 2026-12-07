@@ -27,7 +27,7 @@ import vn.fpt.campusstay.service.auth.StaffWorkload;
 @Component
 class MaintenanceStaffWork implements StaffWork {
 
-    private static final String OPEN_REQUEST = "status IN ('SUBMITTED', 'ASSIGNED', 'IN_PROGRESS')";
+    private static final String OPEN_REQUEST = "status IN ('SUBMITTED', 'IN_PROGRESS')";
     private static final String OPEN_RUN = "r.status IN ('SCHEDULED', 'IN_PROGRESS')";
     private static final Map<String, String> RUN_STATUSES = Map.of("SCHEDULED", "Scheduled", "IN_PROGRESS",
             "In progress");
