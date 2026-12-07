@@ -1,11 +1,37 @@
-import { Bed, Building, Calendar, CalendarCheck, Check, CheckCircle2, Circle, Clock, CreditCard, ExternalLink, FileText, KeyRound, ShieldCheck } from 'lucide-react'
+import { Check, Clock, ExternalLink, ShieldCheck } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Card, Note, ProgressBar } from '@/components/ui/Display'
 import { cx } from '@/lib/cx'
 import { StatusTag, Tag } from '@/components/ui/Tag'
 import { formatDate, formatDateRange, formatDateTime, formatVnd } from '@/lib/format'
 import { t, tr, tx } from '@/i18n'
-import { InfoRow } from './RoomAccessAndFinance'
+
+/** Card heading of the Contract tab: title, a small reference under it, the status on the right. */
+export function CardHead({ title, sub, tag }) {
+  return (
+    <div className="flex items-start justify-between gap-3">
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <h2 className="text-h3 font-semibold text-fg">{title}</h2>
+        {sub && <span className="text-sm text-fg-tertiary tabular">{sub}</span>}
+      </div>
+      <span className="shrink-0">{tag}</span>
+    </div>
+  )
+}
+
+/** Label-value rows, one fact per line (label left, value right; they stack when the card is narrow). */
+export function Facts({ rows }) {
+  return (
+    <dl className="flex flex-col border-t border-line">
+      {rows.filter(Boolean).map(([label, value]) => (
+        <div key={label} className="flex flex-col gap-0.5 border-b border-line py-2.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
+          <dt className="shrink-0 text-sm text-fg-secondary">{tx(label)}</dt>
+          <dd className="min-w-0 text-base font-medium text-fg tabular sm:text-right">{tx(value)}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
 
 /**
  * Thẻ thông tin Hợp đồng lưu trú KTX hiện tại của sinh viên:
@@ -22,75 +48,36 @@ export function StayContractCard({ data }) {
 
   return (
     <Card padding="lg" className="flex shrink-0 flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
-        <div className="flex items-center gap-2.5">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary-subtle text-fg-brand">
-            <FileText size={18} aria-hidden="true" />
-          </span>
-          <div className="flex min-w-0 flex-col">
-            <h2 className="text-h3 font-semibold text-fg">
-              {t('Dormitory stay contract')}
-            </h2>
-            {contractCode && (
-              <span className="text-sm font-medium text-fg-tertiary tabular">
-                {contractCode}
-              </span>
-            )}
-          </div>
-        </div>
-        <StatusTag status={resident ? 'Resident' : a.status ?? 'Allocated'} />
-      </div>
+      <CardHead title={t('Dormitory stay contract')} sub={contractCode} tag={<StatusTag status={resident ? 'Resident' : a.status ?? 'Allocated'} />} />
 
-      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-        <InfoRow
-          icon={Building}
-          label="Assigned room & bed"
-          value={t('{room} · Bed {bed}', { room: a.room, bed: a.bed }) + ` (${t('Block {code}', { code: a.blockLabel ?? a.block })})`}
-        />
-        <InfoRow
-          icon={Calendar}
-          label="Contract validity period"
-          value={tm ? `${tm.name} (${formatDateRange(tm.stayStart, tm.stayEnd)})` : '—'}
-        />
-        <InfoRow
-          icon={Bed}
-          label="Room class & type"
-          value={`${tr(a.roomTypeName) || t('Standard')} · ${tr(a.roomClassName) || t('Standard')}`}
-        />
-        <InfoRow icon={CalendarCheck} label="Allocated on" value={a.allocatedAt ? formatDate(a.allocatedAt) : '—'} />
-        <InfoRow
-          icon={KeyRound}
-          label="Moved in"
-          value={
+      <Facts
+        rows={[
+          ['Assigned room & bed', t('{room} · Bed {bed}', { room: a.room, bed: a.bed }) + ` (${t('Block {code}', { code: String(a.blockLabel ?? a.block).replace(/^Block\s+/i, '') })})`],
+          ['Room class & type', `${tr(a.roomTypeName) || t('Standard')} · ${tr(a.roomClassName) || t('Standard')}`],
+          ['Contract validity period', tm ? `${tm.name} · ${formatDateRange(tm.stayStart, tm.stayEnd)}` : '—'],
+          ['Allocated on', a.allocatedAt ? formatDate(a.allocatedAt) : '—'],
+          [
+            'Moved in',
             a.residentSince
               ? formatDateTime(a.residentSince)
               : data.checkIn?.start
                 ? t('Check-in {range}', { range: formatDateRange(data.checkIn.start, data.checkIn.end) })
-                : t('Not yet')
-          }
-        />
-        <InfoRow
-          icon={Clock}
-          label="Terms stayed"
-          value={t('{n} terms', { n: stay?.termsUsed ?? 1 })}
-        />
-      </div>
+                : t('Not yet'),
+          ],
+          ['Terms stayed', t('{n} terms', { n: stay?.termsUsed ?? 1 })],
+        ]}
+      />
 
       {balance && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-subtle/50 px-4 py-3">
-          <div className="flex items-center gap-2.5">
-            <CreditCard size={18} aria-hidden="true" className="shrink-0 text-fg-secondary" />
-            <div className="flex flex-col">
-              <span className="text-xs text-fg-tertiary">{t('Current term room fee')}</span>
-              <span className="text-base font-semibold text-fg tabular">{formatVnd(balance.amount)}</span>
-            </div>
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg bg-subtle px-4 py-3">
+          <div className="flex flex-col">
+            <span className="text-sm text-fg-secondary">{t('Current term room fee')}</span>
+            <span className="text-lg font-semibold text-fg tabular">{formatVnd(balance.amount)}</span>
           </div>
-          <div className="flex items-center gap-2">
-            <Tag tone={isPaid ? 'success' : 'warning'}>
-              {isPaid ? t('Paid') : t('Unpaid')}
-            </Tag>
+          <div className="flex items-center gap-3">
+            <Tag tone={isPaid ? 'success' : 'warning'}>{isPaid ? t('Paid') : t('Unpaid')}</Tag>
             {balance.invoiceId && (
-              <Button size="sm" variant="default" to={`/student/invoices/${balance.invoiceId}`}>
+              <Button size="sm" variant="text" to={`/student/invoices/${balance.invoiceId}`}>
                 {t('View invoice')}
               </Button>
             )}
@@ -147,7 +134,7 @@ export function StayActivityLogCard({ data }) {
     {
       id: 'allocation',
       title: t('Room & bed allocation'),
-      subtitle: t('Allocated to {room} · Bed {bed} (Block {block})', { room: a.room, bed: a.bed, block: a.blockLabel ?? a.block }),
+      subtitle: t('Allocated to {room} · Bed {bed} (Block {block})', { room: a.room, bed: a.bed, block: String(a.blockLabel ?? a.block).replace(/^Block\s+/i, '') }),
       time: a.allocatedAt ? formatDateTime(a.allocatedAt) : null,
       done: true,
       current: false,
