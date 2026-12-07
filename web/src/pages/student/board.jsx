@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { CalendarClock, Check, ChevronDown, ChevronRight, Megaphone, Pin } from 'lucide-react'
+import { Check, ChevronDown, ChevronRight, Megaphone, Pin } from 'lucide-react'
 import { api } from '@/api/endpoints'
 import { useMutation, useQuery } from '@/api/hooks'
 import { Card } from '@/components/ui/Display'
@@ -79,8 +79,8 @@ export function PeriodStrip() {
   const rows = core.length ? core : all.slice(0, 4)
   const currentIdx = rows.findIndex((r) => (r.end ?? r.start) > now)
   return (
-    <Card padding="none" className={cx('flex shrink-0 flex-col gap-3 px-5 py-3.5 shadow-xs lg:flex-row lg:items-center lg:gap-5', card.status === 'Closed' && 'max-sm:order-last')}>
-      <div className="flex min-w-0 shrink-0 flex-col gap-1 lg:w-52">
+    <Card padding="none" className={cx('flex shrink-0 flex-col gap-3 px-5 py-3.5 shadow-xs xl:flex-row xl:items-center xl:gap-6', card.status === 'Closed' && 'max-sm:order-last')}>
+      <div className="flex min-w-0 shrink-0 flex-col gap-1 xl:w-52">
         <span className="flex flex-wrap items-center gap-2">
           <Link to={`/student/registration-periods/${card.termId}`} className="text-h3 font-semibold text-fg hover:text-fg-link hover:underline">
             {t('Registration period')} {card.name}
@@ -89,32 +89,37 @@ export function PeriodStrip() {
         </span>
         <span className="text-xs text-fg-secondary">{t('Stay {start} – {end}', { start: formatDate(card.stayStart), end: formatDate(card.stayEnd) })}</span>
         {left && (
-          <span className="inline-flex items-center gap-1.5 self-start rounded-full bg-brand-subtle px-2.5 py-0.5 text-xs font-medium text-fg-brand">
-            <CalendarClock size={13} aria-hidden="true" />
+          <span className="text-sm font-medium text-fg-brand">
             {card.status === 'Open' ? t('Closes in {left}', { left }) : t('Opens in {left}', { left })}
           </span>
         )}
       </div>
       {rows.length > 0 && (
-        <ol aria-label={t('Timeline')} className="grid min-w-0 flex-1 grid-cols-2 gap-x-3 gap-y-2 sm:grid-cols-4">
+        // A stepper: a dot per milestone on one line, the name and the date under it (two per row on a phone).
+        <ol aria-label={t('Timeline')} className="grid min-w-0 flex-1 grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-[repeat(4,minmax(max-content,1fr))] sm:gap-x-0">
           {rows.map((r, i) => {
             const state = i === currentIdx ? 'current' : (r.end ?? r.start) <= now ? 'done' : 'upcoming'
             const meta = STEP_META[r.key] ?? { shortLabel: r.label, fullTitle: r.label }
+            const last = i === rows.length - 1
             return (
-              <li key={r.key} aria-current={state === 'current' ? 'step' : undefined} title={t(meta.description ?? '')} className={cx('flex min-w-0 items-start gap-2 rounded-lg px-2 py-1.5', state === 'current' && 'bg-brand-subtle')}>
-                <span
-                  className={cx(
-                    'mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full border-2 text-[11px] font-semibold',
-                    state === 'done' && 'border-primary bg-primary text-white',
-                    state === 'current' && 'border-primary bg-surface text-fg-brand',
-                    state === 'upcoming' && 'border-line-strong bg-surface text-fg-tertiary',
-                  )}
-                >
-                  {state === 'done' ? <Check size={12} strokeWidth={3} aria-hidden="true" /> : i + 1}
+              <li key={r.key} aria-current={state === 'current' ? 'step' : undefined} title={t(meta.description ?? '')} className="flex min-w-0 flex-col gap-2 sm:pr-5">
+                <span className="flex items-center gap-2">
+                  <span
+                    className={cx(
+                      'flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold',
+                      state === 'done' && 'bg-primary text-white',
+                      state === 'current' && 'bg-primary text-white ring-4 ring-primary/15',
+                      state === 'upcoming' && 'border border-line-strong bg-surface text-fg-tertiary',
+                    )}
+                  >
+                    {state === 'done' ? <Check size={12} strokeWidth={3} aria-hidden="true" /> : i + 1}
+                  </span>
+                  {!last && <span aria-hidden="true" className={cx('hidden h-0.5 flex-1 rounded-full sm:block', state === 'done' ? 'bg-primary' : 'bg-line')} />}
                 </span>
-                <span className="flex min-w-0 flex-col">
+                <span className="flex min-w-0 flex-col gap-0.5">
                   <span className={cx('text-sm font-semibold', state === 'current' ? 'text-fg-brand' : state === 'done' ? 'text-fg' : 'text-fg-secondary')}>{t(meta.shortLabel)}</span>
-                  <span className="text-xs text-fg-tertiary">{r.text}</span>
+                  <span className={cx('text-sm whitespace-nowrap tabular', state === 'current' ? 'font-medium text-fg' : 'text-fg-secondary')}>{r.date ?? r.text}</span>
+                  {r.time && <span className="text-xs text-fg-tertiary tabular">{r.time}</span>}
                 </span>
               </li>
             )

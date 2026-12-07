@@ -448,6 +448,7 @@ export default {
   "Receive your door code and check in at your block reception desk.": "Nhận mã cửa trên hệ thống và làm thủ tục nhận phòng tại quầy lễ tân tòa nhà.",
   "Official dormitory residence period for the semester.": "Thời gian lưu trú chính thức tại ký túc xá trong học kỳ.",
   "Closes in {left}": "Đóng sau {left}",
+  "closes {time}": "đóng lúc {time}",
   "Opens in {left}": "Mở sau {left}",
   "{price} per bed": "{price} mỗi giường",
   "No announcements right now.": "Hiện chưa có tin.",

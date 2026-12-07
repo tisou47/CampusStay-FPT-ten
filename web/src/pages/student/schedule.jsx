@@ -1,6 +1,6 @@
 import { Check } from 'lucide-react'
 import { cx } from '@/lib/cx'
-import { campusDayStart, campusNextMonth, formatDate, formatDateRange, formatDateTime, formatMonthShort } from '@/lib/format'
+import { campusDayStart, campusNextMonth, formatDate, formatDateRange, formatDateTime, formatMonthShort, formatTime } from '@/lib/format'
 import { t } from '@/i18n'
 
 // The Term schedule graph (R-10): combines a numbered step-by-step milestone list on the left with a visual
@@ -23,6 +23,9 @@ export function scheduleRows(timeline = []) {
       start: day(start),
       end: closes ? day(closes.at) : null,
       text: closes && opens ? `${formatDate(opens.at)} – ${formatDateTime(closes.at)}` : formatDateTime(start),
+      // Short form for the Home strip: the days on one line, the closing hour under them.
+      date: closes && opens ? formatDateRange(opens.at, closes.at) : formatDate(start),
+      time: closes ? t('closes {time}', { time: formatTime(closes.at) }) : formatTime(start),
     })
   }
   for (const m of timeline) {
@@ -36,6 +39,8 @@ export function scheduleRows(timeline = []) {
       // A range of days ends at the end of its last day.
       end: m.until ? day(m.until) + DAY : null,
       text: m.at ? formatDateTime(m.at) : m.until ? formatDateRange(m.date, m.until) : formatDate(m.date),
+      date: m.at ? formatDate(m.at) : m.until ? formatDateRange(m.date, m.until) : formatDate(m.date),
+      time: m.at ? formatTime(m.at) : null,
     })
   }
   return rows
