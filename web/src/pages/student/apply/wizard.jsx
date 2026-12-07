@@ -10,8 +10,9 @@ import { Button } from '@/components/ui/Button'
 import { Breadcrumb, Card, Divider, Note, ProgressBar, Steps } from '@/components/ui/Display'
 import { ErrorState, LoadingState } from '@/components/ui/States'
 import { cx } from '@/lib/cx'
-import { formatVnd } from '@/lib/format'
+import { formatDateTime, formatVnd } from '@/lib/format'
 import { t, tr, tx } from '@/i18n'
+import { pendingInvitation } from '../roommateNotice'
 
 // SCR-APP-01 Application Wizard — shared shell for every step.
 // The answers are kept as a draft in this browser tab until the Application is submitted.
@@ -179,8 +180,34 @@ export function WizardLayout({ wizard, stepKey, actions, children, leaving = fal
   // Back after submitting, or a second visit, opens the Application already sent for this Term (QA B20).
   const mine = useQuery(['applications', 'mine', 'all'], ({ signal }) => api.me.applications({ page: 1, pageSize: 50 }, { signal }))
   const sent = (mine.data?.items ?? []).find((a) => a.termName === term?.name && LIVE_APPLICATION.includes(a.status))
+  const invitationQuery = useQuery(['applications', 'roommate-invitation'], ({ signal }) => api.me.roommateInvitation(undefined, { signal }))
+  const invitation = pendingInvitation(invitationQuery.data)
   // leaving: the Application was sent just now and its payment page is opening.
   if (sent && !leaving) return <Navigate to={`/student/applications/${sent.id}`} replace />
+  // A roommate invitation is answered before an application of one's own (accepting it creates the application).
+  if (invitation && !leaving) {
+    return (
+      <StudentContainer className="flex flex-col pt-2 pb-4 lg:py-6">
+        <Card padding="lg" className="mx-auto flex w-full max-w-160 flex-col gap-4">
+          <div className="flex flex-col gap-1">
+            <h1 className="text-h2 font-semibold text-fg">{t('Answer your roommate invitation first')}</h1>
+            <p className="text-base text-fg-secondary">
+              {t('{name} invited you to share a {type} room', { name: invitation.fromName, type: tr(invitation.roomTypeName) })} · {t('Answer by {date}', { date: formatDateTime(invitation.expiresAt) })}
+            </p>
+          </div>
+          <p className="text-base text-fg-secondary">
+            {t('Accept it to apply together, or decline it to start an application of your own.')}
+          </p>
+          <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+            <Button to="/student/applications">Back</Button>
+            <Button variant="primary" to="/student/roommate-invitation">
+              View invitation
+            </Button>
+          </div>
+        </Card>
+      </StudentContainer>
+    )
+  }
   return (
     <StudentContainer className="flex flex-col gap-3 pt-2 pb-4 lg:min-h-full lg:shrink-0 lg:gap-4 lg:py-6">
       <div className="flex shrink-0 flex-col gap-1 max-lg:sr-only">

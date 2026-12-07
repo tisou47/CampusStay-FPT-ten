@@ -707,6 +707,8 @@ const apiLabels = <String, String>{
   'Roommate conflict': 'Mâu thuẫn với bạn cùng phòng',
   'Roommate invitation': 'Lời mời ở cùng phòng',
   'Roommate invitation accepted': 'Lời mời ở cùng phòng đã được chấp nhận',
+  'Roommate invitation expired': 'Lời mời ở cùng đã hết hạn',
+  'Roommate invitation not accepted': 'Lời mời ở cùng không được chấp nhận',
   'Roommate invitation sent': 'Đã gửi lời mời ở cùng phòng',
   'Roommate matching': 'Ghép bạn cùng phòng',
   'Rooms new residents will receive (pre-arrival)': 'Phòng đón sinh viên mới',
@@ -976,9 +978,15 @@ const apiLabels = <String, String>{
   'You receive the door code on {date}, when check-in starts.':
       'Bạn nhận mã cửa vào ngày {date}, khi bắt đầu nhận phòng.',
   'You receive the door code once your Balance is paid.': 'Bạn nhận mã cửa sau khi thanh toán tiền phòng còn lại.',
+  'You will be matched automatically.': 'Bạn sẽ được ghép bạn cùng phòng tự động.',
   'Your Bed {bed}': 'Giường {bed} của bạn',
   'Your account is verified': 'Tài khoản của bạn đã được xác minh',
+  'Your roommate cancelled their Application': 'Bạn cùng phòng đã hủy đơn',
+  'Your roommate did not pay the Deposit in time': 'Bạn cùng phòng không đóng tiền đặt cọc đúng hạn',
+  'Your roommate moved to Round 2': 'Bạn cùng phòng đã chuyển sang Vòng 2',
   'Your roommate pays their Deposit': 'Bạn cùng phòng đóng tiền đặt cọc',
+  'Your roommate\'s Application was not approved': 'Đơn của bạn cùng phòng không được duyệt',
+  'Your roommate\'s Deposit was not confirmed': 'Tiền đặt cọc của bạn cùng phòng không được xác nhận',
   'Your stay is terminated and its move-out date has passed.':
       'Hợp đồng ở của bạn đã bị chấm dứt và đã quá hạn rời phòng.',
   'Your student record was not found. Contact the dormitory office.':

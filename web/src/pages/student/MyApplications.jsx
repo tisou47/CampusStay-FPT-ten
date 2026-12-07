@@ -10,6 +10,7 @@ import { EmptyBlock, QueryState, TableStatus } from '@/components/ui/States'
 import { Table, TBody, THead, Td, Th, Tr, stop } from '@/components/ui/Table'
 import { StatusTag } from '@/components/ui/Tag'
 import { formatDateTime, formatVnd } from '@/lib/format'
+import { pendingInvitation } from './roommateNotice'
 import { ActivitySwitch, StatusList, StatusRow, StudentPage } from './shared'
 import { t, tr } from '@/i18n'
 
@@ -28,6 +29,8 @@ export default function MyApplications() {
   // A roommate invitation waiting for an answer is reached from Registration too, not only from its notification.
   const invitationQuery = useQuery(['applications', 'roommate-invitation'], ({ signal }) => api.me.roommateInvitation(undefined, { signal }))
   const invitation = invitationQuery.data?.invitation
+  // An invitation still to answer comes first: accepting it creates the application, declining frees the button.
+  const mustAnswer = Boolean(pendingInvitation(invitationQuery.data))
 
   return (
     <StudentPage
@@ -36,7 +39,7 @@ export default function MyApplications() {
       phoneTop={<ActivitySwitch current="applications" />}
       description="One application per term. Open an application to see its progress."
       actions={
-        <Button variant="primary" size="lg" icon={Plus} to={activeTerm ? undefined : '/student/apply/term'} disabled={Boolean(activeTerm) || !query.data}>
+        <Button variant="primary" size="lg" icon={Plus} to={activeTerm || mustAnswer ? undefined : '/student/apply/term'} disabled={Boolean(activeTerm) || mustAnswer || !query.data}>
           New application
         </Button>
       }
@@ -60,6 +63,7 @@ export default function MyApplications() {
         </Card>
       )}
 
+      {mustAnswer && !activeTerm && <Note className="shrink-0 items-center">{t('Accept or decline the invitation before you start an application of your own.')}</Note>}
       {activeTerm && <Note className="shrink-0 items-center">{t('New application is disabled while you have an active application for {term}.', { term: activeTerm })}</Note>}
 
       {/* Phone: MOB-APP-01 Activity › Applications — one row per Application instead of the table. */}

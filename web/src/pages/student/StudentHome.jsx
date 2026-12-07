@@ -1,5 +1,6 @@
+import { useState } from 'react'
 import { Link } from 'react-router'
-import { Bed, CalendarCheck, Clock, CreditCard, FileText, LogIn, LogOut, Wrench } from 'lucide-react'
+import { Bed, CalendarCheck, Clock, CreditCard, FileText, LogIn, LogOut, Users, Wrench } from 'lucide-react'
 import { api } from '@/api/endpoints'
 import { useQuery } from '@/api/hooks'
 import { useSession } from '@/app/session'
@@ -7,13 +8,15 @@ import { useMobileBar } from '@/components/layout/MobileBar'
 import { useNotifications } from '@/components/layout/Notifications'
 import { StudentContainer } from '@/components/layout/StudentLayout'
 import { Button } from '@/components/ui/Button'
+import { Alert } from '@/components/ui/Display'
 import { ErrorState, LoadingState } from '@/components/ui/States'
 import { StatusTag } from '@/components/ui/Tag'
 import { daysFromToday, formatDate, formatDateRange, formatDateTime, formatVnd, greeting as greet } from '@/lib/format'
 import { BoardPanel, PeriodStrip } from './board'
 import { NextAction, StatusCard, StatusList, StatusRow, registrationCloses } from './shared'
 import { hasDraft } from './apply/wizard'
-import { t, tr } from '@/i18n'
+import { pendingInvitation, roommateDropped } from './roommateNotice'
+import { t, tr, tx } from '@/i18n'
 
 // SCR-HOME-01 Student Home (13:96) and SCR-HOME-01 Student Home · Allocated (39:1165). The next action comes first
 // (R-12), then the dormitory board (spec §6.5, §11.4): the registration period with its schedule, and the announcements.
@@ -55,6 +58,14 @@ function HomeContent({ home }) {
   const leaveBy = mine.data?.termination?.moveOutBy ?? mine.data?.nextTerm?.window?.checkOutBy ?? mine.data?.nextTerm?.checkOutBy
   const stage = stageOf(home)
   const { term, application: app, allocation, dueInvoice } = home
+  const invitationQuery = useQuery(['applications', 'roommate-invitation'], ({ signal }) => api.me.roommateInvitation(undefined, { signal }), { enabled: stage === 'new' })
+  const invitation = stage === 'new' ? pendingInvitation(invitationQuery.data) : null
+  // The inviter learns here that the invited roommate dropped out (the backend only writes it in the history).
+  const detail = useQuery(['applications', app?.id], ({ signal }) => api.applications.get(app.id, { signal }), { enabled: Boolean(app?.id) && !allocation })
+  const dropped = roommateDropped(detail.data)
+  const droppedKey = dropped && `campusstay-roommate-dropped:${app.id}:${dropped.at ?? dropped.title}`
+  const [seen, setSeen] = useState(() => new Set())
+  const showDropped = dropped && !seen.has(droppedKey) && localStorage.getItem(droppedKey) !== '1'
   const payLink = dueInvoice ? `/student/invoices/${dueInvoice.id}/pay` : '/student/invoices'
 
   // A new student whose Term's registration has closed has nothing to apply for: say so, never a live button.
@@ -80,7 +91,23 @@ function HomeContent({ home }) {
   }[stage]
 
   let next
-  if (closed) {
+  if (stage === 'new' && invitation) {
+    // An invitation to answer comes before a new application (accepting it creates one).
+    next = (
+      <NextAction
+        icon={Users}
+        title={t('{name} invited you to share a {type} room', { name: invitation.fromName, type: tr(invitation.roomTypeName) })}
+        deadline={t('Answer by {date}', { date: formatDateTime(invitation.expiresAt) })}
+        action={
+          <Button variant="primary" to="/student/roommate-invitation">
+            View invitation
+          </Button>
+        }
+      >
+        Accept or decline the invitation before you start an application of your own.
+      </NextAction>
+    )
+  } else if (closed) {
     next = (
       <NextAction icon={FileText} title={term ? t('Registration for {term} is closed', { term: term.name }) : t('Registration is not open yet')}>
         The next registration period is announced on the dormitory board; you can apply as soon as it opens.
@@ -226,6 +253,25 @@ function HomeContent({ home }) {
         <h1 className="sr-only text-h1 font-bold tracking-tight text-fg lg:not-sr-only">{greeting(home.firstName)}</h1>
         {!allSet && <p className="text-base text-fg-secondary">{subtitle}</p>}
       </div>
+
+      {showDropped && (
+        <Alert
+          type="warning"
+          title={tx(dropped.title)}
+          className="shrink-0"
+          onClose={() => {
+            localStorage.setItem(droppedKey, '1')
+            setSeen((s) => new Set(s).add(droppedKey))
+          }}
+          action={
+            <Button size="sm" to={`/student/applications/${app.id}`}>
+              View application
+            </Button>
+          }
+        >
+          {t('Your application goes on alone: you will be matched automatically with a roommate of your gender.')}
+        </Alert>
+      )}
 
       {allSet ? <div className="lg:hidden">{next}</div> : next}
 
