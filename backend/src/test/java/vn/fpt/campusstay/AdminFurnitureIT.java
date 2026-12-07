@@ -139,11 +139,9 @@ class AdminFurnitureIT {
     }
 
     /**
-     * TC-INV-026: each furniture type is personal (furniture, one per Bed) or shared by the Room (appliances and
-     * fixtures) and has a real price (0–1,000,000,000 VND, empty while not set); four condition levels give the
-     * share of that price an item is still worth (100, 75, 50, 0 %). The Admin sets the price and adds, renames,
-     * revalues or removes levels (a Vietnamese name, the English one optional, 0–100 %, listed best first); Managers
-     * may not.
+     * TC-INV-026 (spec 2026-12-07 §2): each furniture type is personal or shared and has a value (charged when an item
+     * is missing) and a repair fee (charged when it needs repair), each 0–1,000,000,000 VND or empty; the six room
+     * fixtures are listed. Managers may not change them.
      */
     @Test
     void setsFurnitureValue() throws Exception {
@@ -153,77 +151,55 @@ class AdminFurnitureIT {
                 .andExpect(jsonPath("$.items[?(@.code == 'BED')].use", contains("Personal")))
                 .andExpect(jsonPath("$.items[?(@.code == 'AC')].use", contains("Shared")))
                 .andExpect(jsonPath("$.uses", contains("Personal", "Shared")))
-                .andExpect(jsonPath("$.conditions[*].code",
-                        contains("INTACT", "PARTLY_DAMAGED", "MOSTLY_DAMAGED", "DESTROYED")))
-                .andExpect(jsonPath("$.conditions[*].nameVi",
-                        contains("Nguyên vẹn", "Hư một phần", "Hư hơn một nửa", "Hư hoàn toàn")))
-                .andExpect(jsonPath("$.conditions[*].percent", contains(100, 75, 50, 0)));
+                .andExpect(jsonPath("$.fixtureKinds[*].code",
+                        contains("WATER_PIPES", "WIRING", "SOCKETS", "CEILING_LIGHTS", "TOILET", "WASHBASIN")));
         long wardrobe = typeId("WRD");
         mvc.perform(json(put("/admin/furniture-types/" + wardrobe), admin, """
-                        {"name":"Wardrobe","nameVi":"Tủ quần áo","category":"Furniture","status":"Active","price":-1,"use":"Both"}"""))
+                        {"name":"Wardrobe","nameVi":"Tủ quần áo","category":"Furniture","status":"Active","price":-1,
+                         "repairFee":-5,"use":"Both"}"""))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.details.fields.price").value("Enter a price from 0 to 1,000,000,000 VND."))
+                .andExpect(jsonPath("$.details.fields.repairFee").value("Enter a repair fee from 0 to 1,000,000,000 VND."))
                 .andExpect(jsonPath("$.details.fields.use").value("Choose Personal or Shared."));
         mvc.perform(json(put("/admin/furniture-types/" + wardrobe), admin, """
-                        {"name":"Wardrobe","nameVi":"Tủ quần áo","category":"Furniture","status":"Active","price":2500000}"""))
+                        {"name":"Wardrobe","nameVi":"Tủ quần áo","category":"Furniture","status":"Active","price":2500000,
+                         "repairFee":400000}"""))
                 .andExpect(status().isOk());
         mvc.perform(get("/admin/furniture-types").header(HttpHeaders.AUTHORIZATION, admin))
                 .andExpect(jsonPath("$.items[?(@.code == 'WRD')].price", contains(2500000)))
+                .andExpect(jsonPath("$.items[?(@.code == 'WRD')].repairFee", contains(400000)))
                 .andExpect(jsonPath("$.items[?(@.code == 'WRD')].use", contains("Personal")));
-        String four = "{\"code\":\"INTACT\",\"name\":\"Intact\",\"nameVi\":\"Nguyên vẹn\",\"percent\":100},"
-                + "{\"code\":\"PARTLY_DAMAGED\",\"name\":\"Partly damaged\",\"nameVi\":\"Hư một phần\",\"percent\":75},"
-                + "{\"code\":\"MOSTLY_DAMAGED\",\"name\":\"More than half damaged\",\"nameVi\":\"Hư hơn một nửa\",\"percent\":50},"
-                + "{\"code\":\"DESTROYED\",\"name\":\"Completely damaged\",\"nameVi\":\"Hư hoàn toàn\",\"percent\":0}";
-        mvc.perform(json(put("/admin/furniture-conditions"), admin, "{\"items\":[]}"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.details.fields.items").value("Keep at least one condition level."));
-        mvc.perform(json(put("/admin/furniture-conditions"), admin,
-                        "{\"items\":[" + four + ",{\"name\":\"Intact\",\"nameVi\":\"Còn tốt\",\"percent\":90}]}"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.details.fields.items").value("Give each condition level its own name."));
-        mvc.perform(json(put("/admin/furniture-conditions"), admin,
-                        "{\"items\":[" + four + ",{\"name\":\"Scratched\",\"nameVi\":\"Trầy xước\",\"percent\":120}]}"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.details.fields.items").value("Enter a value from 0 to 100 %."));
-        mvc.perform(json(put("/admin/furniture-conditions"), bearer(mvc, MANAGER_A), "{\"items\":[" + four + "]}"))
+        mvc.perform(json(put("/admin/furniture-types/" + wardrobe), bearer(mvc, MANAGER_A), """
+                        {"name":"Wardrobe","nameVi":"Tủ quần áo","category":"Furniture","price":1}"""))
                 .andExpect(status().isForbidden());
-        // A new level is added and placed by its value; with no English name it takes the Vietnamese one.
-        mvc.perform(json(put("/admin/furniture-conditions"), admin,
-                        "{\"items\":[" + four + ",{\"nameVi\":\"Trầy xước\",\"percent\":90}]}"))
-                .andExpect(status().isNoContent());
-        String levels = mvc.perform(get("/admin/furniture-types").header(HttpHeaders.AUTHORIZATION, admin))
-                .andExpect(jsonPath("$.conditions[*].nameVi",
-                        contains("Nguyên vẹn", "Trầy xước", "Hư một phần", "Hư hơn một nửa", "Hư hoàn toàn")))
-                .andExpect(jsonPath("$.conditions[*].percent", contains(100, 90, 75, 50, 0)))
-                .andReturn().getResponse().getContentAsString();
-        org.assertj.core.api.Assertions.assertThat((String) JsonPath.read(levels, "$.conditions[1].code")).startsWith("LEVEL_");
-        org.assertj.core.api.Assertions.assertThat((String) JsonPath.read(levels, "$.conditions[1].name")).isEqualTo("Trầy xước");
-        // Left out, it is removed: back to the four levels of V75.
-        mvc.perform(json(put("/admin/furniture-conditions"), admin, "{\"items\":[" + four + "]}"))
-                .andExpect(status().isNoContent());
-        mvc.perform(get("/admin/furniture-types").header(HttpHeaders.AUTHORIZATION, admin))
-                .andExpect(jsonPath("$.conditions[*].percent", contains(100, 75, 50, 0)));
     }
 
     /**
-     * TC-INV-027: the four condition levels the room handover records its conditions on (Intact, Partly damaged, More
-     * than half damaged, Completely damaged) cannot be removed; renaming them or changing their value is allowed.
+     * TC-INV-203 (spec 2026-12-07 §2): the Admin sets the repair fee of each fixture per Room Class; a fixture without
+     * one uses the default parameter (100,000 VND); a wrong fee is refused; Managers may not.
      */
     @Test
-    void handoverLevelsStay() throws Exception {
+    void setsFixtureFeesPerRoomClass() throws Exception {
         String admin = bearer(mvc, ADMIN);
-        String three = "{\"code\":\"INTACT\",\"name\":\"Intact\",\"nameVi\":\"Nguyên vẹn\",\"percent\":100},"
-                + "{\"code\":\"PARTLY_DAMAGED\",\"name\":\"Partly damaged\",\"nameVi\":\"Hư một phần\",\"percent\":75},"
-                + "{\"code\":\"MOSTLY_DAMAGED\",\"name\":\"More than half damaged\",\"nameVi\":\"Hư hơn một nửa\",\"percent\":50}";
-        mvc.perform(json(put("/admin/furniture-conditions"), admin, "{\"items\":[" + three + "]}"))
+        long basic = classId("Basic");
+        mvc.perform(get("/admin/room-classes/" + basic + "/fixture-fees").header(HttpHeaders.AUTHORIZATION, admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", org.hamcrest.Matchers.hasSize(6)));
+        mvc.perform(json(put("/admin/room-classes/" + basic + "/fixture-fees"), admin,
+                        "{\"items\":[{\"kind\":\"WASHBASIN\",\"fee\":150000},{\"kind\":\"TOILET\",\"fee\":-1}]}"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.details.fields.items")
-                        .value("Keep the first four levels: inspections, check-in inventories and check-outs use them."));
-        mvc.perform(json(put("/admin/furniture-conditions"), admin, "{\"items\":[" + three
-                        + ",{\"code\":\"DESTROYED\",\"name\":\"Lost or destroyed\",\"nameVi\":\"Mất hoặc hư hoàn toàn\",\"percent\":0}]}"))
-                .andExpect(status().isNoContent());
-        mvc.perform(json(put("/admin/furniture-conditions"), admin, "{\"items\":[" + three
-                        + ",{\"code\":\"DESTROYED\",\"name\":\"Completely damaged\",\"nameVi\":\"Hư hoàn toàn\",\"percent\":0}]}"))
-                .andExpect(status().isNoContent());
+                .andExpect(jsonPath("$.details.fields.items").value("Enter a repair fee from 0 to 1,000,000,000 VND."));
+        mvc.perform(json(put("/admin/room-classes/" + basic + "/fixture-fees"), admin,
+                        "{\"items\":[{\"kind\":\"WASHBASIN\",\"fee\":150000}]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.kind == 'WASHBASIN')].fee", contains(150000)));
+        org.assertj.core.api.Assertions.assertThat(jdbc.sql("""
+                SELECT repair_fee FROM inv_fixture_fee WHERE room_class_id = :c AND kind = 'WASHBASIN'
+                """).param("c", basic).query(Long.class).single()).isEqualTo(150000L);
+        mvc.perform(json(put("/admin/room-classes/" + basic + "/fixture-fees"), bearer(mvc, MANAGER_A),
+                        "{\"items\":[{\"kind\":\"WASHBASIN\",\"fee\":1}]}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/admin/room-classes/999999/fixture-fees").header(HttpHeaders.AUTHORIZATION, admin))
+                .andExpect(status().isNotFound());
     }
 }

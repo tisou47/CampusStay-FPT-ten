@@ -80,7 +80,7 @@ public interface Inventory {
      * A furniture item of a Room with what the check-in inventory and check-out need.
      *
      * @param personal the item belongs to one Bed ({@code bedId}, null while it is not linked to one)
-     * @param status   {@code IN_USE}, {@code BROKEN} or {@code IN_REPAIR}
+     * @param status   {@code ACTIVE}
      */
     record FurnitureLine(long id, String assetCode, long typeId, String type, String typeVi, boolean personal,
             Long bedId, String bedLabel, String status, String condition) {

@@ -50,9 +50,11 @@ public class FurnitureMoves {
     private final Clock clock;
     private final FurnitureBeds beds;
     private final FurnitureStore store;
+    private final MaintenanceLocks locks;
 
     public FurnitureMoves(JdbcClient jdbc, CurrentUser currentUser, BlockScope blockScope, UserDirectory users,
-            AuditLog audit, Clock clock, FurnitureBeds beds, FurnitureStore store) {
+            AuditLog audit, Clock clock, FurnitureBeds beds, FurnitureStore store, MaintenanceLocks locks) {
+        this.locks = locks;
         this.jdbc = jdbc;
         this.currentUser = currentUser;
         this.blockScope = blockScope;
@@ -96,8 +98,12 @@ public class FurnitureMoves {
                 """).param("ids", List.copyOf(ids)).query(Long.class).list());
         for (Item item : items) {
             blockScope.check(item.place().buildingId());
-            if ("DISPOSED".equals(item.status())) {
-                throw ApiException.conflict("ITEM_DISPOSED", "Item " + item.assetCode() + " is disposed and cannot change.");
+            if (!"ACTIVE".equals(item.status())) {
+                throw ApiException.conflict("ITEM_DISPOSED", "Item " + item.assetCode() + " is disposed or lost and cannot move.");
+            }
+            if (locks.isLocked(RoomThings.ITEM, item.id())) {
+                throw ApiException.conflict("THING_LOCKED", "Item " + item.assetCode()
+                        + " has an open maintenance request: it moves only through that request.");
             }
             if (item.place().buildingId() != to.buildingId() && !manager) {
                 throw ApiException.forbidden("CROSS_BLOCK", "Only a Manager moves furniture to another Block.");
@@ -217,6 +223,10 @@ public class FurnitureMoves {
                         rs.getString("reason")))
                 .optional().orElseThrow(() -> ApiException.notFound("This move does not exist."));
         Item item = store.lock(List.of(move.itemId())).getFirst();
+        if (done && locks.isLocked(RoomThings.ITEM, item.id())) {
+            throw ApiException.conflict("THING_LOCKED", "Item " + item.assetCode()
+                    + " has an open maintenance request: it moves only through that request.");
+        }
         Place from = move.fromRoom() != null ? roomPlace(move.fromRoom()) : store.storePlace(move.fromStore());
         Place to = move.toRoom() != null ? roomPlace(move.toRoom()) : store.storePlace(move.toStore());
         Set<Long> scope = blockScope.resolve(null).ids();
@@ -245,21 +255,15 @@ public class FurnitureMoves {
                 item.id(), item.assetCode(), change);
     }
 
-    /** Puts the item at its new place; In store items in a Room are In use, items in use in a store are In store. */
+    /** Puts the item at its new place (relink moves its Bed link). */
     private void apply(Item item, Place to, String reason, Timestamp now) {
-        String status = item.status();
-        if (to.roomId() == null && "IN_USE".equals(status)) {
-            status = "IN_STORE";
-        } else if (to.roomId() != null && "IN_STORE".equals(status)) {
-            status = "IN_USE";
-        }
         jdbc.sql("""
-                UPDATE inv_furniture_item SET room_id = :room, store_building_id = :store, status = :status,
+                UPDATE inv_furniture_item SET room_id = :room, store_building_id = :store,
                        updated_at = :now, version = version + 1
                 WHERE id = :id
                 """)
                 .param("room", to.roomId()).param("store", to.roomId() == null ? to.buildingId() : null)
-                .param("status", status).param("now", now).param("id", item.id())
+                .param("now", now).param("id", item.id())
                 .update();
         store.event(item.id(), "MOVED", item.place().label(), to.label(), reason);
         // Unlinks the item from its old Bed; links it (or another item of its old Room) to a free Bed.

@@ -21,7 +21,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import vn.fpt.campusstay.common.audit.AuditLog;
 import vn.fpt.campusstay.event.FurnitureDamaged;
-import vn.fpt.campusstay.event.FurnitureRepairLogged;
 import vn.fpt.campusstay.dto.PageQuery;
 import vn.fpt.campusstay.exception.ApiException;
 import vn.fpt.campusstay.exception.FieldErrors;
@@ -57,8 +56,7 @@ public class FurnitureService {
     public record TypeOption(String id, String name, String nameVi) {
     }
 
-    public record Options(List<TypeOption> types, List<String> statuses, List<String> blocks,
-            List<Inventory.ConditionLevel> conditionLevels) {
+    public record Options(List<TypeOption> types, List<String> statuses, List<String> conditions, List<String> blocks) {
     }
 
     public record FurniturePage(List<FurnitureItem> items, long total, Map<String, Long> counts, Options options) {
@@ -116,8 +114,11 @@ public class FurnitureService {
     }
 
     static final Map<String, String> STATUSES = FurnitureStore.statuses();
+    static final Map<String, String> CONDITIONS = Map.of("USABLE", "Usable", "NEEDS_REPAIR", "Needs repair", "MISSING",
+            "Missing");
+    private static final List<String> CONDITION_ORDER = List.of("USABLE", "NEEDS_REPAIR", "MISSING");
     private static final Map<String, String> EVENT_KINDS = Map.of("REGISTERED", "Registered", "STATUS", "Status changed",
-            "MOVED", "Moved", "REPAIR", "Repair");
+            "MOVED", "Moved", "REPAIR", "Repair", "CONDITION", "Condition changed", "REQUEST", "Maintenance request");
     private static final int MAX_REGISTER = 100;
     private static final String ITEM = """
             SELECT i.id, i.asset_code, i.furniture_type_id, t.name, t.name_vi, t.category, i.status, i.condition, i.note,
@@ -144,10 +145,14 @@ public class FurnitureService {
     private final FurnitureBeds beds;
     private final Inventory inventory;
     private final FurnitureStore store;
+    private final RoomThings things;
+    private final MaintenanceLocks locks;
 
     public FurnitureService(JdbcClient jdbc, CurrentUser currentUser, BlockScope blockScope, BlockDirectory blocks,
             UserDirectory users, AuditLog audit, Clock clock, FurnitureBeds beds, Inventory inventory,
-            FurnitureStore store) {
+            FurnitureStore store, RoomThings things, MaintenanceLocks locks) {
+        this.things = things;
+        this.locks = locks;
         this.jdbc = jdbc;
         this.currentUser = currentUser;
         this.blockScope = blockScope;
@@ -167,7 +172,8 @@ public class FurnitureService {
      * @param status   a status label; disposed items are listed only when asked for
      */
     @Transactional(readOnly = true)
-    public FurniturePage list(String block, String room, String location, Long typeId, String status, String q,
+    public FurniturePage list(String block, String room, String location, Long typeId, String status, String condition,
+            String q,
             PageQuery page) {
         currentUser.require(Permission.VIEW_INVENTORY);
         BlockSelection scope = blockScope.resolve(block);
@@ -186,6 +192,13 @@ public class FurnitureService {
         if (typeId != null) {
             where.append(" AND i.furniture_type_id = :type");
             params.put("type", typeId);
+        }
+        String conditionCode = condition == null || condition.isBlank() ? null : CONDITIONS.entrySet().stream()
+                .filter(e -> e.getKey().equalsIgnoreCase(condition.trim()) || e.getValue().equalsIgnoreCase(condition.trim()))
+                .map(Map.Entry::getKey).findFirst().orElse("NONE");
+        if (conditionCode != null) {
+            where.append(" AND i.condition = :condition");
+            params.put("condition", conditionCode);
         }
         if (q != null && !q.isBlank()) {
             where.append(" AND (upper(i.asset_code) LIKE :q OR upper(r.code) LIKE :q OR upper(t.name) LIKE :q"
@@ -223,7 +236,8 @@ public class FurnitureService {
                 rs.getString("name_vi"))).list();
         List<String> blockCodes = blocks.codesByIds(scope.ids()).values().stream().sorted().toList();
         return new FurniturePage(items, total, counts,
-                new Options(types, List.copyOf(STATUSES.values()), blockCodes, inventory.conditionLevels()));
+                new Options(types, List.copyOf(STATUSES.values()),
+                        CONDITION_ORDER.stream().map(CONDITIONS::get).toList(), blockCodes));
     }
 
     /**
@@ -236,16 +250,16 @@ public class FurnitureService {
         BlockSelection scope = blockScope.resolve(block);
         List<StockRow> rows = jdbc.sql("""
                 SELECT b.code AS block, t.id AS type_id, t.name, t.name_vi, t.category, t.use_scope, t.unit_price,
-                       count(*) FILTER (WHERE i.status = 'IN_STORE') AS in_store,
-                       count(*) FILTER (WHERE i.status = 'IN_USE') AS in_rooms,
-                       count(*) FILTER (WHERE i.status IN ('BROKEN', 'IN_REPAIR')) AS broken,
+                       count(*) FILTER (WHERE i.status = 'ACTIVE' AND i.store_building_id IS NOT NULL) AS in_store,
+                       count(*) FILTER (WHERE i.status = 'ACTIVE' AND i.room_id IS NOT NULL) AS in_rooms,
+                       count(*) FILTER (WHERE i.status = 'ACTIVE' AND i.condition <> 'USABLE') AS broken,
                        count(m.id) AS planned
                 FROM inv_furniture_item i
                 JOIN inv_furniture_type t ON t.id = i.furniture_type_id
                 LEFT JOIN inv_room r ON r.id = i.room_id
                 JOIN inv_building b ON b.id = COALESCE(r.building_id, i.store_building_id)
                 LEFT JOIN inv_furniture_move m ON m.item_id = i.id AND m.status = 'PLANNED'
-                WHERE i.status <> 'DISPOSED' AND b.id IN (:b)
+                WHERE i.status = 'ACTIVE' AND b.id IN (:b)
                 GROUP BY b.code, t.id, t.name, t.name_vi, t.category, t.use_scope, t.unit_price, t.sort_order
                 ORDER BY b.code, t.sort_order, t.name
                 """).param("b", List.copyOf(scope.ids()))
@@ -324,7 +338,7 @@ public class FurnitureService {
                         ON CONFLICT (asset_code) DO NOTHING RETURNING id
                         """)
                         .param("code", assetCode).param("type", type.get().id())
-                        .param("status", place.roomId() != null ? "IN_USE" : "IN_STORE")
+                        .param("status", "ACTIVE")
                         .param("room", place.roomId()).param("store", place.roomId() == null ? place.buildingId() : null)
                         .param("note", trimmedNote).param("now", now)
                         .query(Long.class).optional();
@@ -340,66 +354,58 @@ public class FurnitureService {
         return new Registered(codes);
     }
 
-    /** Changes an item's status or note; In store needs a store, In use a Room; Disposed is final. */
+    /**
+     * Changes an item's condition, note or status (spec 2026-12-07 §2): the condition through {@link RoomThings}
+     * (refused while a maintenance request is open on it); the only status set by hand is Disposed, for an item in a
+     * store, and it is final. Lost is set by the supply step of a request.
+     */
     @Transactional
-    public FurnitureItem update(long id, String status, String note, String reason) {
+    public FurnitureItem update(long id, String status, String condition, String note, String reason) {
         currentUser.require(Permission.MANAGE_FURNITURE);
         Item item = store.lock(List.of(id)).getFirst();
         blockScope.check(item.place().buildingId());
-        if ("DISPOSED".equals(item.status())) {
-            throw ApiException.conflict("ITEM_DISPOSED", "Item " + item.assetCode() + " is disposed and cannot change.");
+        if (!"ACTIVE".equals(item.status())) {
+            throw ApiException.conflict("ITEM_DISPOSED", "Item " + item.assetCode() + " is "
+                    + STATUSES.get(item.status()).toLowerCase(Locale.ROOT) + " and cannot change.");
         }
         FieldErrors errors = new FieldErrors();
         String code = status == null || status.isBlank() ? item.status() : statusCode(status);
-        errors.check(code != null, "status", "Choose a status from the list.");
-        if (code != null) {
-            errors.check(!"IN_STORE".equals(code) || item.place().roomId() == null, "status",
-                    "Move the item to a store to mark it In store.");
-            errors.check(!"IN_USE".equals(code) || item.place().roomId() != null, "status",
-                    "Move the item to a Room to mark it In use.");
-        }
+        errors.check(code != null && !"LOST".equals(code), "status", "Choose Active or Disposed.");
+        String conditionCode = condition == null || condition.isBlank() ? null : CONDITIONS.entrySet().stream()
+                .filter(e -> e.getKey().equalsIgnoreCase(condition.trim()) || e.getValue().equalsIgnoreCase(condition.trim()))
+                .map(Map.Entry::getKey).findFirst().orElse("");
+        errors.check(conditionCode == null || !conditionCode.isEmpty(), "condition", "Choose a condition from the list.");
         String trimmedReason = reason == null || reason.isBlank() ? null : reason.trim();
         errors.check(trimmedReason == null || trimmedReason.length() <= 500, "reason", "Keep the reason under 500 characters.");
         errors.check(!"DISPOSED".equals(code) || trimmedReason != null, "reason", "Write why this item is disposed.");
         errors.check(note == null || note.trim().length() <= 500, "note", "Keep the note under 500 characters.");
         errors.throwIfAny();
-        Timestamp now = Timestamp.from(Instant.now(clock));
-        boolean resetCondition = ("IN_USE".equals(code) || "IN_STORE".equals(code))
-                && ("BROKEN".equals(item.status()) || "IN_REPAIR".equals(item.status()));
-        if (resetCondition) {
-            jdbc.sql("""
-                    UPDATE inv_furniture_item SET status = :status, condition = 'GOOD', updated_at = :now,
-                           version = version + 1
-                    WHERE id = :id
-                    """).param("status", code).param("now", now).param("id", id).update();
-        } else {
-            jdbc.sql("UPDATE inv_furniture_item SET status = :status, updated_at = :now, version = version + 1 WHERE id = :id")
-                    .param("status", code).param("now", now).param("id", id)
-                    .update();
+        if ("DISPOSED".equals(code) && item.place().roomId() != null) {
+            throw ApiException.conflict("DISPOSE_IN_STORE_ONLY",
+                    "Move item " + item.assetCode() + " to a store before disposing of it.");
         }
+        if ("DISPOSED".equals(code) && locks.isLocked(RoomThings.ITEM, id)) {
+            throw ApiException.conflict("THING_LOCKED", "Item " + item.assetCode() + " has an open maintenance request.");
+        }
+        if (conditionCode != null) {
+            things.setCondition(RoomThings.ITEM, id, conditionCode, trimmedReason, null, currentUser.id());
+        }
+        Timestamp now = Timestamp.from(Instant.now(clock));
         if (note != null) {
             // An empty note clears it.
-            jdbc.sql("UPDATE inv_furniture_item SET note = :note WHERE id = :id")
-                    .param("note", note.isBlank() ? null : note.trim()).param("id", id).update();
+            jdbc.sql("UPDATE inv_furniture_item SET note = :note, updated_at = :now WHERE id = :id")
+                    .param("note", note.isBlank() ? null : note.trim()).param("now", now).param("id", id).update();
         }
-        if (!code.equals(item.status())) {
+        if ("DISPOSED".equals(code)) {
+            jdbc.sql("UPDATE inv_furniture_item SET status = 'DISPOSED', updated_at = :now, version = version + 1 WHERE id = :id")
+                    .param("now", now).param("id", id).update();
             store.event(id, "STATUS", STATUSES.get(item.status()), STATUSES.get(code), trimmedReason);
-            if ("DISPOSED".equals(code)) {
-                if (item.place().roomId() != null) {
-                    beds.relink(item.place().roomId());
-                }
-                jdbc.sql("""
-                        UPDATE inv_furniture_move SET status = 'CANCELLED', closed_by = :by, closed_at = :now
-                        WHERE item_id = :id AND status = 'PLANNED'
-                        """).param("by", currentUser.id()).param("now", now).param("id", id).update();
-            }
-            Map<String, Object> change = new LinkedHashMap<>();
-            change.put("status", List.of(STATUSES.get(item.status()), STATUSES.get(code)));
-            if (trimmedReason != null) {
-                change.put("reason", trimmedReason);
-            }
-            audit.record("FURNITURE_STATUS_CHANGED", "DISPOSED".equals(code) ? AuditLog.Tone.WARNING : AuditLog.Tone.INFO,
-                    "Furniture item", id, item.assetCode(), change);
+            jdbc.sql("""
+                    UPDATE inv_furniture_move SET status = 'CANCELLED', closed_by = :by, closed_at = :now
+                    WHERE item_id = :id AND status = 'PLANNED'
+                    """).param("by", currentUser.id()).param("now", now).param("id", id).update();
+            audit.record("FURNITURE_STATUS_CHANGED", AuditLog.Tone.WARNING, "Furniture item", id, item.assetCode(),
+                    Map.of("status", List.of(STATUSES.get(item.status()), STATUSES.get(code)), "reason", trimmedReason));
         }
         return jdbc.sql(ITEM + " WHERE i.id = :id").param("id", id).query((rs, i) -> item(rs)).single();
     }
@@ -420,93 +426,23 @@ public class FurnitureService {
                 """).param("id", itemId).query(Long.class).single();
     }
 
-    /** A Maintenance Request names the item: its history keeps the repair (spec §6.18), and resolving resets it. */
-    // Same transaction: the item's history is part of the repair record.
-    @EventListener
-    void on(FurnitureRepairLogged repair) {
-        Instant now = Instant.now(clock);
-        jdbc.sql("""
-                INSERT INTO inv_furniture_event (item_id, kind, from_value, to_value, reason, by_user, at)
-                VALUES (:item, 'REPAIR', :code, :step, :title, :by, :now)
-                """)
-                .param("item", repair.itemId()).param("code", repair.requestCode()).param("step", repair.step())
-                .param("title", repair.title().length() > 500 ? repair.title().substring(0, 500) : repair.title())
-                .param("by", repair.byUserId()).param("now", Timestamp.from(now))
-                .update();
-        if ("Resolved".equalsIgnoreCase(repair.step())) {
-            record Current(String status, Long roomId) {
-            }
-            Current cur = jdbc.sql("SELECT status, room_id FROM inv_furniture_item WHERE id = :id FOR UPDATE")
-                    .param("id", repair.itemId())
-                    .query((rs, i) -> new Current(rs.getString("status"), rs.getObject("room_id", Long.class)))
-                    .single();
-            if ("BROKEN".equals(cur.status()) || "IN_REPAIR".equals(cur.status())) {
-                String targetStatus = cur.roomId() == null ? "IN_STORE" : "IN_USE";
-                jdbc.sql("""
-                        UPDATE inv_furniture_item SET status = :status, condition = 'GOOD', updated_at = :now,
-                               version = version + 1
-                        WHERE id = :id
-                        """).param("status", targetStatus).param("now", Timestamp.from(now)).param("id", repair.itemId())
-                        .update();
-                jdbc.sql("""
-                        INSERT INTO inv_furniture_event (item_id, kind, from_value, to_value, reason, by_user, at)
-                        VALUES (:item, 'STATUS', :from, :to, :reason, :by, :now)
-                        """).param("item", repair.itemId()).param("from", STATUSES.get(cur.status()))
-                        .param("to", STATUSES.get(targetStatus))
-                        .param("reason", "Maintenance request " + repair.requestCode() + " resolved")
-                        .param("by", repair.byUserId()).param("now", Timestamp.from(now)).update();
-            }
-        }
-    }
-
-    /** Damage/condition recorded at a check-out, check-in or inspection: Worn keeps In use; Damaged/Missing becomes Broken. */
-    // Same transaction: the item's status follows the recorded damage.
+    /**
+     * A check-out records the item's condition (spec 2026-12-07 §5: a verified check-out is a record): the item takes
+     * it, unless a maintenance request owns its condition now.
+     */
+    // Same transaction: the item's condition follows the recorded check-out.
     @EventListener
     void on(FurnitureDamaged damaged) {
-        String before = jdbc.sql("SELECT status FROM inv_furniture_item WHERE id = :id FOR UPDATE")
-                .param("id", damaged.itemId()).query(String.class).single();
-        if ("DISPOSED".equals(before)) {
-            return;
+        String cond = damaged.condition() == null ? "NEEDS_REPAIR" : switch (damaged.condition().trim().toUpperCase(Locale.ROOT)) {
+            case "GOOD", "WORN", "USABLE" -> "USABLE";
+            case "MISSING" -> "MISSING";
+            default -> "NEEDS_REPAIR";
+        };
+        boolean active = jdbc.sql("SELECT count(*) FROM inv_furniture_item WHERE id = :id AND status = 'ACTIVE'")
+                .param("id", damaged.itemId()).query(Long.class).single() > 0;
+        if (active && !locks.isLocked(RoomThings.ITEM, damaged.itemId())) {
+            things.setCondition(RoomThings.ITEM, damaged.itemId(), cond, damaged.reason(), null, damaged.byUserId());
         }
-        String cond = damaged.condition() == null ? "DAMAGED" : damaged.condition().trim().toUpperCase(Locale.ROOT);
-        if (!cond.equals("GOOD") && !cond.equals("WORN") && !cond.equals("DAMAGED") && !cond.equals("MISSING")) {
-            cond = "DAMAGED";
-        }
-        Instant now = Instant.now(clock);
-        if ("GOOD".equals(cond) || "WORN".equals(cond)) {
-            if (!"IN_REPAIR".equals(before)) {
-                jdbc.sql("""
-                        UPDATE inv_furniture_item SET condition = :cond, updated_at = :now,
-                               status = CASE WHEN status <> 'BROKEN' THEN status WHEN room_id IS NULL THEN 'IN_STORE'
-                                             ELSE 'IN_USE' END
-                        WHERE id = :id
-                        """).param("cond", cond).param("now", Timestamp.from(now)).param("id", damaged.itemId()).update();
-                if ("BROKEN".equals(before)) { // seen working again
-                    String status = jdbc.sql("SELECT status FROM inv_furniture_item WHERE id = :id")
-                            .param("id", damaged.itemId()).query(String.class).single();
-                    statusEvent(damaged, before, status, now);
-                }
-            }
-            return;
-        }
-        if ("BROKEN".equals(before) || "IN_REPAIR".equals(before)) {
-            jdbc.sql("UPDATE inv_furniture_item SET condition = :cond, updated_at = :now WHERE id = :id")
-                    .param("cond", cond).param("now", Timestamp.from(now)).param("id", damaged.itemId()).update();
-            return;
-        }
-        jdbc.sql("UPDATE inv_furniture_item SET status = 'BROKEN', condition = :cond, updated_at = :now WHERE id = :id")
-                .param("cond", cond).param("now", Timestamp.from(now)).param("id", damaged.itemId()).update();
-        statusEvent(damaged, before, "BROKEN", now);
-    }
-
-    private void statusEvent(FurnitureDamaged damaged, String before, String after, Instant now) {
-        jdbc.sql("""
-                INSERT INTO inv_furniture_event (item_id, kind, from_value, to_value, reason, by_user, at)
-                VALUES (:item, 'STATUS', :from, :to, :reason, :by, :now)
-                """)
-                .param("item", damaged.itemId()).param("from", STATUSES.get(before)).param("to", STATUSES.get(after))
-                .param("reason", damaged.reason().length() > 500 ? damaged.reason().substring(0, 500) : damaged.reason())
-                .param("by", damaged.byUserId()).param("now", Timestamp.from(now)).update();
     }
 
     private static FurnitureItem item(ResultSet rs) throws SQLException {
@@ -521,15 +457,7 @@ public class FurnitureService {
     }
 
     private static String conditionLabel(String code) {
-        if (code == null) {
-            return "Good";
-        }
-        return switch (code) {
-            case "WORN" -> "Worn";
-            case "DAMAGED" -> "Damaged";
-            case "MISSING" -> "Missing";
-            default -> "Good";
-        };
+        return CONDITIONS.getOrDefault(code, "Usable");
     }
 
     private static String statusCode(String label) {

@@ -111,10 +111,8 @@ class FurnitureStore {
 
     static Map<String, String> statuses() {
         Map<String, String> m = new LinkedHashMap<>();
-        m.put("IN_USE", "In use");
-        m.put("BROKEN", "Broken");
-        m.put("IN_REPAIR", "In repair");
-        m.put("IN_STORE", "In store");
+        m.put("ACTIVE", "Active");
+        m.put("LOST", "Lost");
         m.put("DISPOSED", "Disposed");
         return m;
     }

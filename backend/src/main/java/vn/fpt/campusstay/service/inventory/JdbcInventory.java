@@ -137,7 +137,7 @@ class JdbcInventory implements Inventory {
         return jdbc.sql("""
                 SELECT i.id, i.asset_code, t.name, t.name_vi, t.unit_price FROM inv_furniture_item i
                 JOIN inv_furniture_type t ON t.id = i.furniture_type_id
-                WHERE i.room_id = :room AND i.status <> 'DISPOSED' ORDER BY t.sort_order, i.asset_code
+                WHERE i.room_id = :room AND i.status = 'ACTIVE' ORDER BY t.sort_order, i.asset_code
                 """).param("room", roomId)
                 .query((rs, i) -> new RoomFurniture(rs.getLong("id"), rs.getString("asset_code"), rs.getString("name"),
                         rs.getString("name_vi"), rs.getObject("unit_price", Long.class)))
@@ -152,7 +152,7 @@ class JdbcInventory implements Inventory {
                        i.status, i.condition
                 FROM inv_furniture_item i JOIN inv_furniture_type t ON t.id = i.furniture_type_id
                 LEFT JOIN inv_bed b ON b.id = i.bed_id
-                WHERE i.room_id = :room AND i.status <> 'DISPOSED'
+                WHERE i.room_id = :room AND i.status = 'ACTIVE'
                 ORDER BY (t.use_scope = 'PERSONAL'), b.label NULLS FIRST, t.sort_order, i.asset_code
                 """).param("room", roomId)
                 .query((rs, i) -> new FurnitureLine(rs.getLong("id"), rs.getString("asset_code"), rs.getLong("type_id"),
@@ -161,10 +161,6 @@ class JdbcInventory implements Inventory {
                         rs.getString("condition")))
                 .list();
     }
-
-    /** Fallback condition loss (%) when {@code inv_furniture_condition} is missing any of the four handover levels. */
-    private static final Map<String, Integer> DEFAULT_CONDITION_LOSS = Map.of(
-            "GOOD", 0, "WORN", 25, "DAMAGED", 50, "MISSING", 100);
 
     @Override
     public Map<Long, Long> furniturePrices() {
@@ -178,54 +174,19 @@ class JdbcInventory implements Inventory {
 
     @Override
     public Map<String, Integer> conditionLoss() {
-        Map<String, Integer> loss = new LinkedHashMap<>(DEFAULT_CONDITION_LOSS);
-        jdbc.sql("""
-                SELECT m.observed, 100 - c.value_percent AS loss
-                FROM (VALUES ('GOOD', 'INTACT'), ('WORN', 'PARTLY_DAMAGED'), ('DAMAGED', 'MOSTLY_DAMAGED'),
-                             ('MISSING', 'DESTROYED')) AS m(observed, level)
-                JOIN inv_furniture_condition c ON c.code = m.level
-                """).query((rs, i) -> Map.entry(rs.getString("observed"), rs.getInt("loss"))).list()
-                .forEach(e -> loss.put(e.getKey(), Math.max(0, Math.min(100, e.getValue()))));
-        return loss;
+        return Map.of("USABLE", 0, "OK", 0, "NEEDS_REPAIR", 50, "MISSING", 100);
     }
 
     @Override
     public Map<Long, java.time.Instant> repairedAt(long roomId) {
-        Map<Long, java.time.Instant> result = new java.util.HashMap<>();
-        jdbc.sql("""
-                SELECT e.item_id, max(e.at) AS at FROM inv_furniture_event e JOIN inv_furniture_item i ON i.id = e.item_id
-                WHERE i.room_id = :room AND e.kind = 'REPAIR' AND e.to_value = 'Resolved' GROUP BY e.item_id
-                """).param("room", roomId)
-                .query((rs, n) -> result.put(rs.getLong("item_id"), rs.getTimestamp("at").toInstant())).list();
-        return result;
+        return Map.of(); // shortcut: a fixed request is a record through RoomThings history (Task 5 replaces this)
     }
-
-    private static final Map<String, String> LEVEL_TO_HANDOVER = Map.of(
-            "INTACT", "Good",
-            "PARTLY_DAMAGED", "Worn",
-            "MOSTLY_DAMAGED", "Damaged",
-            "DESTROYED", "Missing");
 
     @Override
     public List<ConditionLevel> conditionLevels() {
-        List<ConditionLevel> rows = jdbc.sql("""
-                SELECT code, name, name_vi, value_percent
-                FROM inv_furniture_condition
-                ORDER BY value_percent DESC, sort_order
-                """).query((rs, i) -> {
-                    String code = rs.getString("code");
-                    int remaining = Math.max(0, Math.min(100, rs.getInt("value_percent")));
-                    return new ConditionLevel(code, LEVEL_TO_HANDOVER.get(code), rs.getString("name"),
-                            rs.getString("name_vi"), remaining, 100 - remaining);
-                }).list();
-        if (rows.isEmpty()) {
-            return List.of(
-                    new ConditionLevel("INTACT", "Good", "Intact", "Nguyên vẹn", 100, 0),
-                    new ConditionLevel("PARTLY_DAMAGED", "Worn", "Partly damaged", "Hư một phần", 75, 25),
-                    new ConditionLevel("MOSTLY_DAMAGED", "Damaged", "More than half damaged", "Hư hơn một nửa", 50, 50),
-                    new ConditionLevel("DESTROYED", "Missing", "Completely damaged", "Hư hoàn toàn", 0, 100));
-        }
-        return rows;
+        return List.of(new ConditionLevel("USABLE", "Usable", "Usable", "Dùng được", 100, 0),
+                new ConditionLevel("NEEDS_REPAIR", "Needs repair", "Needs repair", "Cần bảo trì", 50, 50),
+                new ConditionLevel("MISSING", "Missing", "Missing", "Thiếu", 0, 100));
     }
 
     @Override
@@ -236,7 +197,7 @@ class JdbcInventory implements Inventory {
         Optional<Spare> spare = jdbc.sql("""
                 SELECT i.id, i.asset_code, i.store_building_id FROM inv_furniture_item i
                 JOIN inv_room r ON r.building_id = i.store_building_id
-                WHERE r.id = :room AND i.furniture_type_id = :type AND i.status = 'IN_STORE'
+                WHERE r.id = :room AND i.furniture_type_id = :type AND i.status = 'ACTIVE' AND i.condition = 'USABLE' AND i.room_id IS NULL
                   AND NOT EXISTS (SELECT 1 FROM inv_furniture_move m WHERE m.item_id = i.id AND m.status = 'PLANNED')
                 ORDER BY i.asset_code LIMIT 1 FOR UPDATE OF i SKIP LOCKED
                 """).param("room", roomId).param("type", furnitureTypeId)
