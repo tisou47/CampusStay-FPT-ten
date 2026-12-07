@@ -202,8 +202,8 @@ function RequestDetail({ r, staff, priorities }) {
       <PageHeader
         breadcrumb={<Breadcrumb items={[{ label: 'Maintenance', to: `${base}/maintenance` }, { label: r.id }]} />}
         title={
-          <span className="block max-w-[34vw] truncate" title={tr(r.title)}>
-            {tr(r.title)}
+          <span className="block max-w-[34vw] truncate" title={r.target ? typeName(r.target) : tr(r.title)}>
+            {r.target ? typeName(r.target) : tr(r.title)}
           </span>
         }
         badge={

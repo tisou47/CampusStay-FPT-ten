@@ -169,7 +169,7 @@ function MeterReadings({ items, className }) {
  * GET /inventory/rooms/:code/things → { room, occupied, things: [{ kind, id, label, labelVi, condition, bed,
  *   openRequest }], log: [{ at, kind, thing, from, to, reason, request }] }
  */
-const LOG_KIND = { CONDITION: 'Condition changed', REQUEST: 'Maintenance request', INSPECTION: 'Inspection', MOVED: 'Moved', REPAIR: 'Repair' }
+const LOG_KIND = { STATE: 'Condition changed', CONDITION: 'Condition changed', REQUEST: 'Maintenance request', INSPECTION: 'Inspection', MOVED: 'Moved', REPAIR: 'Repair' }
 
 function FixturesAndLog({ code, base }) {
   const query = useQuery(['inventory', 'things', code], ({ signal }) => api.inventory.things(code, { signal }))
