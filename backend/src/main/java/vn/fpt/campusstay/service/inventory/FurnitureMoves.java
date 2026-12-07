@@ -256,7 +256,7 @@ public class FurnitureMoves {
     }
 
     /** Puts the item at its new place (relink moves its Bed link). */
-    private void apply(Item item, Place to, String reason, Timestamp now) {
+    void apply(Item item, Place to, String reason, Timestamp now) {
         jdbc.sql("""
                 UPDATE inv_furniture_item SET room_id = :room, store_building_id = :store,
                        updated_at = :now, version = version + 1
@@ -275,7 +275,7 @@ public class FurnitureMoves {
         }
     }
 
-    private Place roomPlace(long roomId) {
+    Place roomPlace(long roomId) {
         return jdbc.sql("""
                 SELECT r.id, r.building_id, r.code, b.code AS block FROM inv_room r JOIN inv_building b ON b.id = r.building_id
                 WHERE r.id = :id

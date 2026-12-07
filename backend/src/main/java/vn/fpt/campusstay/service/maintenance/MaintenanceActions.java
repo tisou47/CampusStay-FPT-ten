@@ -17,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import vn.fpt.campusstay.common.file.FileStore;
 import vn.fpt.campusstay.event.MaintenanceReported;
+import vn.fpt.campusstay.event.MaintenanceStaffNotice;
 import vn.fpt.campusstay.exception.ApiException;
 import vn.fpt.campusstay.exception.FieldErrors;
 import vn.fpt.campusstay.repository.maintenance.RequestStore;
@@ -65,6 +66,7 @@ public class MaintenanceActions {
     private final RoomThings things;
     private final CheckInFindings findings;
     private final FurnitureCharges charges;
+    private final MaintenanceSupply supplies;
     private final UserDirectory users;
     private final StaffShifts shifts;
     private final Parameters parameters;
@@ -75,7 +77,7 @@ public class MaintenanceActions {
 
     MaintenanceActions(JdbcClient jdbc, RequestStore requests, MaintenanceRequests port, CurrentUser currentUser,
             BlockScope blockScope, Residences residences, RoomThings things, CheckInFindings findings,
-            FurnitureCharges charges, UserDirectory users, StaffShifts shifts, Parameters parameters, FileStore files,
+            FurnitureCharges charges, MaintenanceSupply supplies, UserDirectory users, StaffShifts shifts, Parameters parameters, FileStore files,
             RequestAudience audience, ApplicationEventPublisher events, Clock clock) {
         this.jdbc = jdbc;
         this.requests = requests;
@@ -86,6 +88,7 @@ public class MaintenanceActions {
         this.things = things;
         this.findings = findings;
         this.charges = charges;
+        this.supplies = supplies;
         this.users = users;
         this.shifts = shifts;
         this.parameters = parameters;
@@ -249,7 +252,7 @@ public class MaintenanceActions {
             throw alreadyOpen();
         }
         things.setCondition(r.targetKind(), r.targetId(), held, r.code(), r.id(), user.userId());
-        logThing(r, thing, "Request " + r.code() + " created", user.userId());
+        logThing(r, "Request " + r.code() + " created", user.userId());
         requests.event(r.id(), user.userId(), user.role().name(), "Request created", null, false, now);
         events.publishEvent(new MaintenanceReported(r.id(), r.code(), r.buildingId(), r.category(), r.urgency()));
     }
@@ -290,6 +293,7 @@ public class MaintenanceActions {
             throw FieldErrors.single("staffId", "Choose a staff member of this Block.");
         }
         port.assign(r.id(), staffId, "assigned", user.userId(), user.role().name());
+        events.publishEvent(new MaintenanceStaffNotice(List.of(staffId), "MAINTENANCE_ASSIGNED", r.code(), r.title()));
     }
 
     /**
@@ -318,9 +322,10 @@ public class MaintenanceActions {
             throw FieldErrors.single("note", "Keep the note under 500 characters.");
         }
         Instant now = Instant.now(clock);
-        RoomThings.Thing thing = things.thing(r.targetKind(), r.targetId());
         String fine = r.targetKind().equals(RoomThings.FIXTURE) ? "OK" : "USABLE";
-        things.setCondition(r.targetKind(), r.targetId(), fine, "Repaired: " + r.code(), r.id(), user.userId());
+        if (!"RECEIVED".equals(r.supplyStatus())) { // replaced: the old item already left (Lost or in the store)
+            things.setCondition(r.targetKind(), r.targetId(), fine, "Repaired: " + r.code(), r.id(), user.userId());
+        }
         String status = r.confirmBy() != null ? "AWAITING_CONFIRMATION" : "COMPLETED";
         jdbc.sql("""
                 UPDATE mnt_request SET status = :status, cause = :cause, resolved_at = :now,
@@ -334,7 +339,7 @@ public class MaintenanceActions {
             long amount = charges.chargeRepair(r.furnitureItemId(), r.roomId(), r.code(), r.id(), r.reportedAt());
             charged = amount > 0 ? " · charged " + amount : "";
         }
-        logThing(r, thing, "Request " + r.code() + " done", user.userId());
+        logThing(r, "Request " + r.code() + " done", user.userId());
         requests.event(r.id(), user.userId(), user.role().name(), "Done: "
                 + (cause.equals("WEAR") ? "wear" : "damaged by students" + charged), text, false, now);
         audience.notify(r, RequestStore.statusLabel(status), text);
@@ -404,6 +409,7 @@ public class MaintenanceActions {
         if (!allowed) {
             throw ApiException.forbidden("CANNOT_CANCEL", "You cannot cancel this request.");
         }
+        supplies.release(r);
         Instant now = Instant.now(clock);
         jdbc.sql("""
                 UPDATE mnt_request SET status = 'CANCELLED', cancel_reason = :why, cancelled_at = :now,
@@ -411,10 +417,9 @@ public class MaintenanceActions {
                 WHERE id = :id
                 """).param("why", why).param("now", Timestamp.from(now)).param("id", r.id()).update();
         if (!r.status().equals("DRAFT") && r.prevCondition() != null) {
-            RoomThings.Thing thing = things.thing(r.targetKind(), r.targetId());
             things.setCondition(r.targetKind(), r.targetId(), r.prevCondition(), "Cancelled: " + r.code(), r.id(),
                     user.userId());
-            logThing(r, thing, "Request " + r.code() + " cancelled", user.userId());
+            logThing(r, "Request " + r.code() + " cancelled", user.userId());
         }
         requests.event(r.id(), user.userId(), user.role().name(), "Cancelled", why, false, now);
         if (!r.status().equals("DRAFT")) {
@@ -485,9 +490,9 @@ public class MaintenanceActions {
                 .param("id", id).query(Long.class).single() > 0;
     }
 
-    private void logThing(RequestStore.Request r, RoomThings.Thing thing, String text, long by) {
-        if (thing.roomId() != null) {
-            things.logRoom(thing.roomId(), r.roomFixtureId(), "REQUEST", text, null, r.id(), by);
+    private void logThing(RequestStore.Request r, String text, long by) {
+        if (r.roomId() > 0) {
+            things.logRoom(r.roomId(), r.roomFixtureId(), "REQUEST", text, null, r.id(), by);
         }
     }
 

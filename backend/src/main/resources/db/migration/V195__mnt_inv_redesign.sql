@@ -295,3 +295,25 @@ INSERT INTO cfg_parameter (key, section, label, value_type, value, helper, sort_
      'Repair fee of a room fixture when its Room Class sets none (VND)', 'INT', '100000', NULL, 50, 'DEADLINES',
      'Maintenance')
 ON CONFLICT (key) DO NOTHING;
+
+-- ---------- notifications of the new request life cycle ----------
+INSERT INTO ntf_template (key, event, push, title_en, title_vi, body, body_vi, variables) VALUES
+  ('MAINTENANCE_ASSIGNED', 'A Manager assigned a Maintenance Request to a Staff member', TRUE,
+     'Maintenance request assigned · {{code}}',
+     'Được giao yêu cầu bảo trì · {{code}}',
+     'You are in charge of {{code}}: {{title}}.',
+     'Bạn phụ trách yêu cầu {{code}}: {{title}}.',
+     '{code,title}'),
+  ('SUPPLY_REQUESTED', 'Staff asked a Manager for a replacement item', TRUE,
+     'Replacement needed · {{code}}',
+     'Cần đồ thay thế · {{code}}',
+     '{{code}} ({{title}}) needs a replacement item from a store or an empty Room.',
+     'Yêu cầu {{code}} ({{title}}) cần một món đồ thay thế từ kho hoặc phòng trống.',
+     '{code,title}'),
+  ('SUPPLY_DELIVERED', 'A Manager sent a replacement item for a Maintenance Request', TRUE,
+     'Replacement on its way · {{code}}',
+     'Đồ thay thế đang được chuyển · {{code}}',
+     'A replacement for {{code}} ({{title}}) is on its way: receive it when it arrives.',
+     'Đồ thay thế cho yêu cầu {{code}} ({{title}}) đang được chuyển: hãy xác nhận khi nhận được.',
+     '{code,title}')
+ON CONFLICT (key) DO NOTHING;

@@ -24,7 +24,10 @@ class JdbcMaintenanceLocks implements MaintenanceLocks {
     @Override
     public boolean isLocked(String kind, long id) {
         String column = RoomThings.FIXTURE.equals(kind) ? "room_fixture_id" : "furniture_item_id";
-        return jdbc.sql("SELECT count(*) FROM mnt_request WHERE " + column + " = :id AND status IN ('SUBMITTED', 'IN_PROGRESS')")
+        // A replacement on its way to a request is held for it too.
+        String supply = RoomThings.FIXTURE.equals(kind) ? "" : " OR supply_item_id = :id AND supply_status = 'DELIVERED'";
+        return jdbc.sql("SELECT count(*) FROM mnt_request WHERE (" + column + " = :id AND status IN ('SUBMITTED', 'IN_PROGRESS')"
+                + supply + ")")
                 .param("id", id).query(Long.class).single() > 0;
     }
 

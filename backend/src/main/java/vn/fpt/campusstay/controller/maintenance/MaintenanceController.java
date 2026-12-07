@@ -25,6 +25,8 @@ import vn.fpt.campusstay.security.CurrentUser;
 import vn.fpt.campusstay.service.maintenance.MaintenanceActions;
 import vn.fpt.campusstay.service.maintenance.MaintenanceDeskService;
 import vn.fpt.campusstay.service.maintenance.MaintenanceService;
+import vn.fpt.campusstay.service.maintenance.MaintenanceSupply;
+import vn.fpt.campusstay.service.inventory.FurnitureSupply;
 import vn.fpt.campusstay.dto.PageQuery;
 
 /**
@@ -44,6 +46,12 @@ class MaintenanceController {
     record CancelRequest(String reason) {
     }
 
+    record SupplyRequest(String reason) {
+    }
+
+    record DeliverRequest(Long itemId) {
+    }
+
     record UpdateRequest(@Size(max = 2000, message = "Keep the update under 2,000 characters.") String message,
             Boolean internal) {
     }
@@ -51,11 +59,13 @@ class MaintenanceController {
     private final MaintenanceService maintenance;
     private final MaintenanceDeskService desk;
     private final MaintenanceActions actions;
+    private final MaintenanceSupply supply;
     private final CurrentUser currentUser;
 
     MaintenanceController(MaintenanceService maintenance, MaintenanceDeskService desk, MaintenanceActions actions,
-            CurrentUser currentUser) {
+            MaintenanceSupply supply, CurrentUser currentUser) {
         this.actions = actions;
+        this.supply = supply;
         this.maintenance = maintenance;
         this.desk = desk;
         this.currentUser = currentUser;
@@ -83,6 +93,34 @@ class MaintenanceController {
     @GetMapping("/maintenance-requests/awaiting-confirmation")
     List<MaintenanceActions.Awaiting> awaiting(@RequestParam(required = false) String block) {
         return actions.awaitingConfirmation(block);
+    }
+
+    @GetMapping("/maintenance-requests/supply")
+    List<MaintenanceSupply.Waiting> supplyQueue(@RequestParam(required = false) String block) {
+        return supply.queue(block);
+    }
+
+    @GetMapping("/maintenance-requests/{id}/supply/candidates")
+    List<FurnitureSupply.Candidate> candidates(@PathVariable String id) {
+        return supply.candidates(id);
+    }
+
+    @PostMapping("/maintenance-requests/{id}/supply/request")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void requestSupply(@PathVariable String id, @RequestBody SupplyRequest body) {
+        supply.request(id, body.reason());
+    }
+
+    @PostMapping("/maintenance-requests/{id}/supply/deliver")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void deliver(@PathVariable String id, @RequestBody DeliverRequest body) {
+        supply.deliver(id, body.itemId());
+    }
+
+    @PostMapping("/maintenance-requests/{id}/supply/receive")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void receive(@PathVariable String id) {
+        supply.receive(id);
     }
 
     @GetMapping("/maintenance-requests")
