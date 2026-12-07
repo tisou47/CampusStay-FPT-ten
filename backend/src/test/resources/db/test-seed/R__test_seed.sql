@@ -95,7 +95,7 @@ ON CONFLICT DO NOTHING;
 
 -- Every Room of Block A has what its class requires (asset code <type>-<Room>-<n>); Block B has no items yet.
 INSERT INTO inv_furniture_item (asset_code, furniture_type_id, status, room_id)
-SELECT t.code || '-' || replace(r.code, '-', '') || '-' || n.n, t.id, 'IN_USE', r.id
+SELECT t.code || '-' || replace(r.code, '-', '') || '-' || n.n, t.id, 'ACTIVE', r.id
 FROM inv_room r JOIN inv_building b ON b.id = r.building_id
 JOIN inv_room_class_requirement q ON q.room_class_id = r.room_class_id
 JOIN inv_furniture_type t ON t.id = q.furniture_type_id
@@ -105,7 +105,7 @@ ON CONFLICT (asset_code) DO NOTHING;
 
 -- Block A store: two fridges and an air conditioner.
 INSERT INTO inv_furniture_item (asset_code, furniture_type_id, status, store_building_id)
-SELECT v.code, t.id, 'IN_STORE', b.id
+SELECT v.code, t.id, 'ACTIVE', b.id
 FROM (VALUES ('FRG-ASTORE-1', 'FRG'), ('FRG-ASTORE-2', 'FRG'), ('AC-ASTORE-1', 'AC')) AS v(code, type)
 JOIN inv_furniture_type t ON t.code = v.type
 CROSS JOIN inv_building b
@@ -202,23 +202,6 @@ SELECT u.id, 'WELCOME', 'Welcome to CampusStay',
        '2026-10-01 01:00:00+00'
 FROM auth_user u
 WHERE NOT EXISTS (SELECT 1 FROM ntf_notification n WHERE n.user_id = u.id AND n.event_key = 'WELCOME');
-
--- ---------- inspection checklist (Admin publishes it, Block Managers schedule runs) ----------
-INSERT INTO mnt_checklist (family_key, name, version, status, published_at, updated_at)
-SELECT 'CL-ROOM', 'Room safety check', 1, 'PUBLISHED', '2026-10-01 01:00:00+00', '2026-10-01 01:00:00+00'
-WHERE NOT EXISTS (SELECT 1 FROM mnt_checklist WHERE family_key = 'CL-ROOM');
-
-INSERT INTO mnt_checklist_item (checklist_id, label, category, severity, sort_order)
-SELECT c.id, v.label, v.category, v.severity, v.n
-FROM mnt_checklist c,
-     (VALUES ('Smoke detector works', 'ELECTRICAL', 'CRITICAL', 1),
-             ('Lights and sockets work', 'ELECTRICAL', 'MAJOR', 2),
-             ('No leaks under the sink or in the shower', 'PLUMBING', 'MAJOR', 3),
-             ('Air conditioner cools and drains', 'AIR_CONDITIONING', 'MINOR', 4),
-             ('Beds, desks and wardrobes are intact', 'FURNITURE', 'MINOR', 5),
-             ('Room is clean', 'CLEANING', 'TRIVIAL', 6)) AS v (label, category, severity, n)
-WHERE c.family_key = 'CL-ROOM' AND c.version = 1
-  AND NOT EXISTS (SELECT 1 FROM mnt_checklist_item i WHERE i.checklist_id = c.id);
 
 -- ---------- a Staff member of Block B only (Block-scope tests; Managers see every Block, ADR-19) ----------
 INSERT INTO auth_user (email, display_name, password_hash, role, title) VALUES
