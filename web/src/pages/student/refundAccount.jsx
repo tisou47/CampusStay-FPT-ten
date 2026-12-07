@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { Landmark, TriangleAlert } from 'lucide-react'
 import { api } from '@/api/endpoints'
 import { useMutation, useQuery } from '@/api/hooks'
 import { useToast } from '@/app/toast'
@@ -43,13 +42,13 @@ export function useRefundAccount() {
 }
 
 /** The fields and the commitment; `error` is the save error (its field messages show under each field). */
-export function RefundAccountFields({ draft, setDraft, error, disabled, unchanged }) {
+export function RefundAccountFields({ draft, setDraft, error, disabled, unchanged, legend = true }) {
   const fields = error?.fields ?? {}
   const banks = useQuery(['banks'], ({ signal }) => api.banks(undefined, { signal }))
   const set = (key) => (e) => setDraft((d) => ({ ...d, [key]: e.target.value }))
   return (
     <fieldset className="flex flex-col gap-3" disabled={disabled}>
-      <legend className="mb-1 text-base font-medium text-fg">{t('Bank account for the refund')}</legend>
+      <legend className={legend ? 'mb-1 text-base font-medium text-fg' : 'sr-only'}>{t('Bank account for the refund')}</legend>
       <Field label="Account holder" error={fields.holder} helper="As the bank shows it">
         {(id) => <Input id={id} value={draft.holder} onChange={set('holder')} autoComplete="name" />}
       </Field>
@@ -100,12 +99,6 @@ export function RefundAccountCard({ pendingAmount = 0, className }) {
       className={cx('flex shrink-0 scroll-mt-4 flex-col gap-3 rounded-xl shadow-card', blocking && 'border-warning/50 bg-warning-bg', className)}
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <span
-          aria-hidden="true"
-          className={cx('flex size-10 shrink-0 items-center justify-center rounded-lg', blocking ? 'bg-surface text-warning-fg' : 'bg-primary-subtle text-fg-brand')}
-        >
-          {blocking ? <TriangleAlert size={20} /> : <Landmark size={20} />}
-        </span>
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <h2 className="text-h3 font-semibold text-fg">{t(blocking ? 'Enter your bank account to receive {amount}' : 'Refund account', { amount: formatVnd(pendingAmount) })}</h2>
           {account.has ? (
@@ -131,7 +124,7 @@ export function RefundAccountCard({ pendingAmount = 0, className }) {
       </div>
       {editing && (
         <>
-          <RefundAccountFields draft={account.draft} setDraft={account.setDraft} error={account.error} disabled={account.saving} unchanged={account.unchanged} />
+          <RefundAccountFields draft={account.draft} setDraft={account.setDraft} error={account.error} disabled={account.saving} unchanged={account.unchanged} legend={false} />
           <div className="flex justify-end gap-2">
             <Button onClick={() => setEditing(false)}>Cancel</Button>
             <Button
