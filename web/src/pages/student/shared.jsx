@@ -163,24 +163,22 @@ export function ActivitySwitch({ current }) {
 
 /** Small status card (Application, My Room, Payments, Requests). */
 export function StatusCard({ icon: Glyph, label, value, note, to }) {
+  // One row (icon, then label, value and note, then the arrow), centred in the card: it stays balanced and whole at any
+  // browser zoom, the cards only grow or shrink around it.
   const body = (
     <>
-      <div className="flex items-center justify-between gap-2">
-        <span className="flex items-center gap-2.5 text-fg-secondary">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-subtle text-fg-brand">
-            <Glyph size={18} aria-hidden="true" />
-          </span>
-          <span className="text-sm font-medium">{tx(label)}</span>
-        </span>
-        {to && <ChevronRight size={16} aria-hidden="true" className="shrink-0 text-fg-tertiary transition-transform group-hover:translate-x-0.5 group-hover:text-fg-brand" />}
-      </div>
-      <div className="flex min-w-0 flex-col gap-0.5 pt-1">
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-brand-subtle text-fg-brand">
+        <Glyph size={20} aria-hidden="true" />
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="text-sm font-medium text-fg-secondary">{tx(label)}</span>
         <span className="truncate text-h3 font-semibold text-fg">{tx(value)}</span>
-        <span className="truncate text-sm text-fg-secondary">{tx(note)}</span>
-      </div>
+        <span className="line-clamp-2 text-sm text-fg-secondary">{tx(note)}</span>
+      </span>
+      {to && <ChevronRight size={16} aria-hidden="true" className="shrink-0 text-fg-tertiary transition-transform group-hover:translate-x-0.5 group-hover:text-fg-brand" />}
     </>
   )
-  const classes = 'group flex min-w-0 flex-1 flex-col justify-between gap-2.5 self-stretch rounded-xl border border-line bg-surface p-4 shadow-xs lg:p-5'
+  const classes = 'group flex min-w-0 flex-1 items-center gap-3 self-stretch rounded-xl border border-line bg-surface p-4 shadow-xs'
   return to ? (
     <Link to={to} className={cx(classes, 'transition-colors hover:border-line-strong hover:shadow-card')}>
       {body}

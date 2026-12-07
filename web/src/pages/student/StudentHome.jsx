@@ -261,7 +261,7 @@ function HomeContent({ home }) {
           <PeriodStrip />
           <BoardPanel className="lg:flex-1" />
         </div>
-        <section aria-label={t('Overview')} className="hidden grid-cols-2 gap-3 sm:grid lg:min-h-0 lg:grid-cols-1 lg:grid-rows-4">
+        <section aria-label={t('Overview')} className="hidden grid-cols-2 gap-3 sm:grid lg:grid-cols-1 lg:grid-rows-[repeat(4,minmax(min-content,1fr))]">
           <StatusCard icon={FileText} label="Application" {...cards.application} />
           <StatusCard icon={Bed} label="My room" {...cards.room} />
           <StatusCard icon={CreditCard} label="Payments" {...cards.payments} />
