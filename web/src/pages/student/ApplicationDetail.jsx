@@ -264,6 +264,19 @@ function RoomConfigurationCard({ app }) {
   )
 }
 
+/**
+ * What happened to the money once a student cancels, by the same rule the backend applies (CANCEL_BY_STUDENT,
+ * 0 % by default): unpaid Invoices are voided, paid ones refunded by cancelRefundPercent.
+ */
+function cancelOutcome(app) {
+  const paid = (app.invoices ?? []).filter((i) => i.status === 'Paid').reduce((sum, i) => sum + (i.amount ?? 0), 0)
+  if (paid <= 0) return t('No deposit was paid, so there is nothing to refund.')
+  if (app.cancelRefundPercent > 0) {
+    return t('{percent}% of the {amount} you paid is refunded to your bank account after a manager approves.', { percent: app.cancelRefundPercent, amount: formatVnd(paid) })
+  }
+  return t('The {amount} you paid is not refunded, as the cancellation rule says.', { amount: formatVnd(paid) })
+}
+
 function Detail({ app }) {
   const navigate = useNavigate()
   const { notify, notifyError } = useToast()
@@ -272,7 +285,7 @@ function Detail({ app }) {
   const cancel = useMutation(() => api.applications.cancel(app.id, { reason: reason.trim() || undefined }), {
     invalidates: ['applications', 'home', 'invoices'],
     onSuccess: () => {
-      notify({ type: 'info', title: 'Application cancelled', message: 'Any deposit refund follows the dormitory refund rules.' })
+      notify({ type: 'info', title: 'Application cancelled', message: cancelOutcome(app) })
       navigate('/student/applications')
     },
     onError: (e) => notifyError(e, 'Could not cancel the application'),
@@ -480,8 +493,8 @@ function Detail({ app }) {
               </div>
               <p className="text-sm text-fg-secondary">
                 {app.registrationClosesAt
-                  ? t('Room type and room tier are locked. Cancel to apply again before {date}; the deposit refund follows the dormitory refund rules.', { date: formatDateTime(app.registrationClosesAt) })
-                  : t('Room type and room tier are locked. Cancel to apply again; the deposit refund follows the dormitory refund rules.')}
+                  ? t('Room type and room tier are locked. Cancel to apply again before {date}; a paid deposit is handled by the cancellation rule.', { date: formatDateTime(app.registrationClosesAt) })
+                  : t('Room type and room tier are locked. Cancel to apply again; a paid deposit is handled by the cancellation rule.')}
               </p>
               <Button variant="secondary" size="sm" onClick={() => setConfirmCancel(true)}>
                 Cancel application

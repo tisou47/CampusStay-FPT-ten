@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
-import { FileText, Plus } from 'lucide-react'
+import { FileText, Plus, Users } from 'lucide-react'
 import { api } from '@/api/endpoints'
 import { useQuery } from '@/api/hooks'
 import { Button } from '@/components/ui/Button'
-import { Note } from '@/components/ui/Display'
+import { Card, Note } from '@/components/ui/Display'
 import { Pagination } from '@/components/ui/Pagination'
 import { EmptyBlock, QueryState, TableStatus } from '@/components/ui/States'
 import { Table, TBody, THead, Td, Th, Tr, stop } from '@/components/ui/Table'
@@ -25,6 +25,9 @@ export default function MyApplications() {
   const query = useQuery(['applications', 'mine', page, pageSize], ({ signal }) => api.me.applications({ page, pageSize }, { signal }))
   const items = query.data?.items ?? []
   const activeTerm = query.data?.activeTermName
+  // A roommate invitation waiting for an answer is reached from Registration too, not only from its notification.
+  const invitationQuery = useQuery(['applications', 'roommate-invitation'], ({ signal }) => api.me.roommateInvitation(undefined, { signal }))
+  const invitation = invitationQuery.data?.invitation
 
   return (
     <StudentPage
@@ -38,6 +41,25 @@ export default function MyApplications() {
         </Button>
       }
     >
+      {invitation && (
+        <Card padding="sm" className="flex shrink-0 flex-col gap-3 border-line-brand lg:flex-row lg:items-center">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-subtle text-fg-brand">
+            <Users size={20} aria-hidden="true" />
+          </span>
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <p className="text-base font-medium text-fg">
+              {t('{name} invited you to share a {type} room', { name: invitation.fromName, type: tr(invitation.roomTypeName) })}
+            </p>
+            <p className="text-sm text-fg-secondary">
+              {[invitation.termName, tr(invitation.roomClassName), t('Answer by {date}', { date: formatDateTime(invitation.expiresAt) })].filter(Boolean).join(' · ')}
+            </p>
+          </div>
+          <Button variant="primary" to="/student/roommate-invitation">
+            View invitation
+          </Button>
+        </Card>
+      )}
+
       {activeTerm && <Note className="shrink-0 items-center">{t('New application is disabled while you have an active application for {term}.', { term: activeTerm })}</Note>}
 
       {/* Phone: MOB-APP-01 Activity › Applications — one row per Application instead of the table. */}
