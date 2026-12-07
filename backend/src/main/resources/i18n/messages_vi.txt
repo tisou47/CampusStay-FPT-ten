@@ -1333,6 +1333,7 @@ Only maintenance Staff of this Block take requests. ⟶ Chỉ nhân viên bảo 
 Only the person in charge or a Manager finishes a request. ⟶ Chỉ người phụ trách hoặc Quản lý mới hoàn tất yêu cầu.
 Only who wrote the draft or a Manager can send it. ⟶ Chỉ người viết bản nháp hoặc Quản lý mới gửi được.
 Receive the replacement before you finish the request. ⟶ Hãy nhận đồ thay thế trước khi hoàn tất yêu cầu.
+A missing item is done once its replacement is received. If it was found, cancel the request. ⟶ Yêu cầu báo thiếu chỉ hoàn tất khi đã nhận đồ thay thế. Nếu đã tìm thấy món đồ, hãy hủy yêu cầu.
 Staff take requests; a Manager assigns them. ⟶ Nhân viên tự nhận yêu cầu; Quản lý giao yêu cầu.
 This check-in report did not find this thing broken. ⟶ Biên bản nhận phòng này không ghi nhận đồ vật này bị hỏng.
 This request cannot do that in its current status. ⟶ Yêu cầu không thể làm việc này ở trạng thái hiện tại.
