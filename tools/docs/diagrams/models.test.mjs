@@ -194,3 +194,11 @@ test('physical diagram: every table (no view) with every column, its type and PK
   assert.deepEqual(m.edges, [{ from: 'asg_allocation', to: 'auth_user' }])
   assert.deepEqual(m.groups.map((g) => g.id), ['auth', 'asg', 'other'])
 })
+
+test('every sequence draws its actors on the left', async () => {
+  const { sequences } = await import('./drawn.mjs')
+  for (const s of sequences) {
+    const firstObject = s.participants.findIndex((p) => !p.actor)
+    assert.ok(s.participants.slice(firstObject).every((p) => !p.actor), s.name)
+  }
+})

@@ -11,7 +11,10 @@ Table: `auth_action_token` (7 columns)
 | used_at | timestamp with time zone | yes |  |  |
 | created_at | timestamp with time zone | no | now() |  |
 
-*Constraints of auth_action_token:* auth_action_token_purpose_check (CHECK): CHECK (((purpose)::text = ANY ((ARRAY['INVITE'::character varying, 'PASSWORD_RESET'::character varying])::text[]))) · auth_action_token_token_hash_key (UNIQUE): UNIQUE (token_hash)
+*Constraints of auth_action_token:*
+
+- auth_action_token_purpose_check: CHECK (purpose IN ('INVITE', 'PASSWORD_RESET'))
+- auth_action_token_token_hash_key: UNIQUE (token_hash)
 
 Table: `auth_consent` (4 columns)
 | Column | Type | Null | Default | Key |
@@ -21,7 +24,9 @@ Table: `auth_consent` (4 columns)
 | version | character varying(20) | no |  |  |
 | accepted_at | timestamp with time zone | no | app_now() |  |
 
-*Constraints of auth_consent:* ux_auth_consent (UNIQUE): UNIQUE (user_id, version)
+*Constraints of auth_consent:*
+
+- ux_auth_consent: UNIQUE (user_id, version)
 
 Table: `auth_erasure_request` (8 columns)
 | Column | Type | Null | Default | Key |
@@ -29,13 +34,16 @@ Table: `auth_erasure_request` (8 columns)
 | id | bigint | no |  | PK |
 | student_id | bigint | no |  | FK → auth_user |
 | reason | character varying(500) | yes |  |  |
-| status | character varying(10) | no | 'PENDING'::character varying |  |
+| status | character varying(10) | no | 'PENDING' |  |
 | requested_at | timestamp with time zone | no | app_now() |  |
 | decided_at | timestamp with time zone | yes |  |  |
 | decided_by | bigint | yes |  | FK → auth_user |
 | note | character varying(500) | yes |  |  |
 
-*Constraints of auth_erasure_request:* auth_erasure_request_status_check (CHECK): CHECK (((status)::text = ANY ((ARRAY['PENDING'::character varying, 'REJECTED'::character varying, 'COMPLETED'::character varying])::text[]))… · ck_erasure_note (CHECK): CHECK ((((status)::text <> 'REJECTED'::text) OR (note IS NOT NULL)))
+*Constraints of auth_erasure_request:*
+
+- auth_erasure_request_status_check: CHECK (status IN ('PENDING', 'REJECTED', 'COMPLETED'))
+- ck_erasure_note: CHECK ((status <> 'REJECTED') OR (note IS NOT NULL))
 
 Table: `auth_rate_event` (3 columns)
 | Column | Type | Null | Default | Key |
@@ -55,7 +63,10 @@ Table: `auth_reconciliation` (7 columns)
 | created_by | bigint | no |  | FK → auth_user |
 | created_at | timestamp with time zone | no |  |  |
 
-*Constraints of auth_reconciliation:* auth_reconciliation_kind_check (CHECK): CHECK (((kind)::text = ANY ((ARRAY['ENROLLED'::character varying, 'LEAVERS'::character varying])::text[]))) · auth_reconciliation_rows_read_check (CHECK): CHECK ((rows_read >= 0))
+*Constraints of auth_reconciliation:*
+
+- auth_reconciliation_kind_check: CHECK (kind IN ('ENROLLED', 'LEAVERS'))
+- auth_reconciliation_rows_read_check: CHECK (rows_read >= 0)
 
 Table: `auth_reconciliation_item` (15 columns)
 | Column | Type | Null | Default | Key |
@@ -76,7 +87,13 @@ Table: `auth_reconciliation_item` (15 columns)
 | resolved_by | bigint | yes |  | FK → auth_user |
 | resolved_at | timestamp with time zone | yes |  |  |
 
-*Constraints of auth_reconciliation_item:* auth_reconciliation_item_grp_check (CHECK): CHECK (((grp >= 1) AND (grp <= 4))) · auth_reconciliation_item_status_check (CHECK): CHECK (((status)::text = ANY ((ARRAY['OPEN'::character varying, 'RESOLVED'::character varying, 'INFO'::character varying])::text[]))) · ck_reconciliation_open (CHECK): CHECK ((((status)::text = 'OPEN'::text) = ((grp = ANY (ARRAY[1, 2])) AND (resolved_at IS NULL)))) · ck_reconciliation_resolved (CHECK): CHECK ((((status)::text <> 'RESOLVED'::text) OR ((outcome IS NOT NULL) AND (note IS NOT NULL) AND (resolved_by IS NOT NULL)))) · auth_reconciliation_item_outcome_check (CHECK): CHECK (((outcome)::text = ANY ((ARRAY['NOT_ENROLLED'::character varying, 'ENROLLED'::character varying, 'SUPERSEDED'::character varying])::t…
+*Constraints of auth_reconciliation_item:*
+
+- auth_reconciliation_item_grp_check: CHECK ((grp >= 1) AND (grp <= 4))
+- auth_reconciliation_item_status_check: CHECK (status IN ('OPEN', 'RESOLVED', 'INFO'))
+- ck_reconciliation_open: CHECK ((status = 'OPEN') = (grp IN (1, 2) AND (resolved_at IS NULL)))
+- ck_reconciliation_resolved: CHECK ((status <> 'RESOLVED') OR ((outcome IS NOT NULL) AND (note IS NOT NULL) AND (resolved_by IS NOT NULL)))
+- auth_reconciliation_item_outcome_check: CHECK (outcome IN ('NOT_ENROLLED', 'ENROLLED', 'SUPERSEDED'))
 
 Table: `auth_schedule_send` (4 columns)
 | Column | Type | Null | Default | Key |
@@ -107,7 +124,10 @@ Table: `auth_session` (11 columns)
 | user_agent | character varying(300) | yes |  |  |
 | ip_address | character varying(45) | yes |  |  |
 
-*Constraints of auth_session:* auth_session_token_hash_key (UNIQUE): UNIQUE (token_hash) · auth_session_sign_in_method_check (CHECK): CHECK (((sign_in_method)::text = ANY ((ARRAY['PASSWORD'::character varying, 'GOOGLE'::character varying])::text[])))
+*Constraints of auth_session:*
+
+- auth_session_token_hash_key: UNIQUE (token_hash)
+- auth_session_sign_in_method_check: CHECK (sign_in_method IN ('PASSWORD', 'GOOGLE'))
 
 Table: `auth_staff_account_request` (10 columns)
 | Column | Type | Null | Default | Key |
@@ -118,17 +138,20 @@ Table: `auth_staff_account_request` (10 columns)
 | name | character varying(150) | no |  |  |
 | email | character varying(254) | no |  |  |
 | role | character varying(10) | no |  |  |
-| status | character varying(10) | no | 'PENDING'::character varying |  |
+| status | character varying(10) | no | 'PENDING' |  |
 | created_at | timestamp with time zone | no | app_now() |  |
 | decided_by | bigint | yes |  | FK → auth_user |
 | decided_at | timestamp with time zone | yes |  |  |
 
-*Constraints of auth_staff_account_request:* auth_staff_account_request_role_check (CHECK): CHECK (((role)::text = ANY ((ARRAY['STAFF'::character varying, 'MANAGER'::character varying])::text[]))) · auth_staff_account_request_status_check (CHECK): CHECK (((status)::text = ANY ((ARRAY['PENDING'::character varying, 'APPROVED'::character varying, 'REJECTED'::character varying])::text[])))
+*Constraints of auth_staff_account_request:*
+
+- auth_staff_account_request_role_check: CHECK (role IN ('STAFF', 'MANAGER'))
+- auth_staff_account_request_status_check: CHECK (status IN ('PENDING', 'APPROVED', 'REJECTED'))
 
 Table: `auth_staff_activity` (11 columns)
 | Column | Type | Null | Default | Key |
 |---|---|---|---|---|
-| id | bigint | no | nextval('auth_staff_activity_id_seq'::re | PK |
+| id | bigint | no | nextval('auth_staff_activity_id_seq') | PK |
 | user_id | bigint | no |  | FK → auth_user |
 | at | timestamp with time zone | no |  |  |
 | method | character varying(10) | no |  |  |
@@ -144,19 +167,23 @@ Table: `auth_staff_profile` (3 columns)
 | Column | Type | Null | Default | Key |
 |---|---|---|---|---|
 | user_id | bigint | no |  | PK, FK → auth_user |
-| handles | ARRAY | no | '{}'::text[] |  |
+| handles | ARRAY | no | '{}' |  |
 | on_duty | boolean | no | false |  |
 
 Table: `auth_staff_shift` (5 columns)
 | Column | Type | Null | Default | Key |
 |---|---|---|---|---|
-| id | bigint | no | nextval('auth_staff_shift_id_seq'::regcl | PK |
+| id | bigint | no | nextval('auth_staff_shift_id_seq') | PK |
 | user_id | bigint | no |  | FK → auth_user |
 | weekday | smallint | no |  |  |
 | start_time | time without time zone | no |  |  |
 | end_time | time without time zone | no |  |  |
 
-*Constraints of auth_staff_shift:* auth_staff_shift_weekday_check (CHECK): CHECK (((weekday >= 1) AND (weekday <= 7))) · auth_staff_shift_check (CHECK): CHECK ((start_time <> end_time)) · auth_staff_shift_user_id_weekday_start_time_key (UNIQUE): UNIQUE (user_id, weekday, start_time)
+*Constraints of auth_staff_shift:*
+
+- auth_staff_shift_weekday_check: CHECK ((weekday >= 1) AND (weekday <= 7))
+- auth_staff_shift_check: CHECK (start_time <> end_time)
+- auth_staff_shift_user_id_weekday_start_time_key: UNIQUE (user_id, weekday, start_time)
 
 Table: `auth_staff_week` (4 columns)
 | Column | Type | Null | Default | Key |
@@ -166,19 +193,25 @@ Table: `auth_staff_week` (4 columns)
 | updated_at | timestamp with time zone | no |  |  |
 | updated_by | bigint | no |  | FK → auth_user |
 
-*Constraints of auth_staff_week:* auth_staff_week_week_start_check (CHECK): CHECK ((EXTRACT(isodow FROM week_start) = (1)::numeric))
+*Constraints of auth_staff_week:*
+
+- auth_staff_week_week_start_check: CHECK (EXTRACT(isodow FROM week_start) = 1)
 
 Table: `auth_staff_week_shift` (6 columns)
 | Column | Type | Null | Default | Key |
 |---|---|---|---|---|
-| id | bigint | no | nextval('auth_staff_week_shift_id_seq':: | PK |
+| id | bigint | no | nextval('auth_staff_week_shift_id_seq') | PK |
 | user_id | bigint | no |  | FK → auth_staff_week |
 | week_start | date | no |  | FK → auth_staff_week |
 | weekday | smallint | no |  |  |
 | start_time | time without time zone | no |  |  |
 | end_time | time without time zone | no |  |  |
 
-*Constraints of auth_staff_week_shift:* auth_staff_week_shift_weekday_check (CHECK): CHECK (((weekday >= 1) AND (weekday <= 7))) · auth_staff_week_shift_check (CHECK): CHECK ((start_time <> end_time)) · auth_staff_week_shift_user_id_week_start_weekday_start_time_key (UNIQUE): UNIQUE (user_id, week_start, weekday, start_time)
+*Constraints of auth_staff_week_shift:*
+
+- auth_staff_week_shift_weekday_check: CHECK ((weekday >= 1) AND (weekday <= 7))
+- auth_staff_week_shift_check: CHECK (start_time <> end_time)
+- auth_staff_week_shift_user_id_week_start_weekday_start_time_key: UNIQUE (user_id, week_start, weekday, start_time)
 
 Table: `auth_student` (28 columns)
 | Column | Type | Null | Default | Key |
@@ -192,18 +225,18 @@ Table: `auth_student` (28 columns)
 | semester_no | smallint | yes |  |  |
 | hometown | character varying(100) | yes |  |  |
 | region | character varying(50) | yes |  |  |
-| enrollment_status | character varying(12) | no | 'ENROLLED'::character varying |  |
-| priority_groups | ARRAY | no | '{}'::text[] |  |
+| enrollment_status | character varying(12) | no | 'ENROLLED' |  |
+| priority_groups | ARRAY | no | '{}' |  |
 | phone | character varying(20) | yes |  |  |
 | emergency_name | character varying(150) | yes |  |  |
 | emergency_relationship | character varying(50) | yes |  |  |
 | emergency_phone | character varying(20) | yes |  |  |
 | synced_at | timestamp with time zone | no | now() |  |
-| verification | character varying(10) | no | 'VERIFIED'::character varying |  |
+| verification | character varying(10) | no | 'VERIFIED' |  |
 | verification_note | character varying(500) | yes |  |  |
 | verified_at | timestamp with time zone | yes |  |  |
 | verified_by | bigint | yes |  | FK → auth_user |
-| source | character varying(10) | no | 'DIRECTORY'::character varying |  |
+| source | character varying(10) | no | 'DIRECTORY' |  |
 | refund_account_holder | character varying(100) | yes |  |  |
 | refund_account_number | character varying(30) | yes |  |  |
 | refund_bank | character varying(100) | yes |  |  |
@@ -212,7 +245,14 @@ Table: `auth_student` (28 columns)
 | refund_account_accepted_at | timestamp with time zone | yes |  |  |
 | personal_email | character varying(254) | yes |  |  |
 
-*Constraints of auth_student:* auth_student_gender_check (CHECK): CHECK ((gender = ANY (ARRAY['M'::bpchar, 'F'::bpchar]))) · auth_student_semester_no_check (CHECK): CHECK (((semester_no >= 0) AND (semester_no <= 12))) · auth_student_student_code_key (UNIQUE): UNIQUE (student_code) · ck_student_verification (CHECK): CHECK (((verification)::text = ANY ((ARRAY['VERIFIED'::character varying, 'PENDING'::character varying, 'REJECTED'::character varying])::tex… · ck_student_source (CHECK): CHECK (((source)::text = ANY ((ARRAY['DIRECTORY'::character varying, 'IMPORT'::character varying, 'SIGN_UP'::character varying])::text[]))) · ck_student_enrollment (CHECK): CHECK (((enrollment_status)::text = ANY ((ARRAY['ENROLLED'::character varying, 'SUSPENDED'::character varying, 'GRADUATED'::character varyin…
+*Constraints of auth_student:*
+
+- auth_student_gender_check: CHECK (gender IN ('M', 'F'))
+- auth_student_semester_no_check: CHECK ((semester_no >= 0) AND (semester_no <= 12))
+- auth_student_student_code_key: UNIQUE (student_code)
+- ck_student_verification: CHECK (verification IN ('VERIFIED', 'PENDING', 'REJECTED'))
+- ck_student_source: CHECK (source IN ('DIRECTORY', 'IMPORT', 'SIGN_UP'))
+- ck_student_enrollment: CHECK (enrollment_status IN ('ENROLLED', 'SUSPENDED', 'GRADUATED', 'WITHDRAWN', 'NOT_ENROLLED'))
 
 Table: `auth_student_emergency_contact` (8 columns)
 | Column | Type | Null | Default | Key |
@@ -233,7 +273,7 @@ Table: `auth_student_import` (15 columns)
 | file_name | character varying(255) | no |  |  |
 | uploaded_by | bigint | no |  | FK → auth_user |
 | uploaded_at | timestamp with time zone | no | app_now() |  |
-| status | character varying(10) | no | 'PREVIEW'::character varying |  |
+| status | character varying(10) | no | 'PREVIEW' |  |
 | fields | ARRAY | no |  |  |
 | mark_missing | boolean | yes |  |  |
 | applied_by | bigint | yes |  | FK → auth_user |
@@ -245,7 +285,9 @@ Table: `auth_student_import` (15 columns)
 | verified_count | integer | yes |  |  |
 | marked_count | integer | yes |  |  |
 
-*Constraints of auth_student_import:* auth_student_import_status_check (CHECK): CHECK (((status)::text = ANY ((ARRAY['PREVIEW'::character varying, 'APPLIED'::character varying])::text[])))
+*Constraints of auth_student_import:*
+
+- auth_student_import_status_check: CHECK (status IN ('PREVIEW', 'APPLIED'))
 
 Table: `auth_student_import_row` (8 columns)
 | Column | Type | Null | Default | Key |
@@ -259,7 +301,10 @@ Table: `auth_student_import_row` (8 columns)
 | message | character varying(500) | yes |  |  |
 | user_id | bigint | yes |  | FK → auth_user |
 
-*Constraints of auth_student_import_row:* auth_student_import_row_outcome_check (CHECK): CHECK (((outcome)::text = ANY ((ARRAY['NEW'::character varying, 'UPDATE'::character varying, 'UNCHANGED'::character varying, 'ERROR'::charac… · auth_student_import_row_import_id_line_no_key (UNIQUE): UNIQUE (import_id, line_no)
+*Constraints of auth_student_import_row:*
+
+- auth_student_import_row_outcome_check: CHECK (outcome IN ('NEW', 'UPDATE', 'UNCHANGED', 'ERROR'))
+- auth_student_import_row_import_id_line_no_key: UNIQUE (import_id, line_no)
 
 Table: `auth_user` (16 columns)
 | Column | Type | Null | Default | Key |
@@ -271,17 +316,23 @@ Table: `auth_user` (16 columns)
 | google_sub | character varying(64) | yes |  |  |
 | role | character varying(10) | no |  |  |
 | title | character varying(100) | yes |  |  |
-| status | character varying(10) | no | 'ACTIVE'::character varying |  |
+| status | character varying(10) | no | 'ACTIVE' |  |
 | failed_attempts | integer | no | 0 |  |
 | locked_until | timestamp with time zone | yes |  |  |
 | last_sign_in_at | timestamp with time zone | yes |  |  |
 | created_at | timestamp with time zone | no | app_now() |  |
 | updated_at | timestamp with time zone | no | app_now() |  |
 | version | bigint | no | 0 |  |
-| locale | character varying(2) | no | 'vi'::character varying |  |
+| locale | character varying(2) | no | 'vi' |  |
 | demo | boolean | no | false |  |
 
-*Constraints of auth_user:* auth_user_role_check (CHECK): CHECK (((role)::text = ANY ((ARRAY['STUDENT'::character varying, 'STAFF'::character varying, 'MANAGER'::character varying, 'ADMIN'::characte… · auth_user_status_check (CHECK): CHECK (((status)::text = ANY ((ARRAY['INVITED'::character varying, 'ACTIVE'::character varying, 'DISABLED'::character varying])::text[]))) · auth_user_failed_attempts_check (CHECK): CHECK ((failed_attempts >= 0)) · auth_user_google_sub_key (UNIQUE): UNIQUE (google_sub) · ck_user_locale (CHECK): CHECK (((locale)::text = ANY ((ARRAY['vi'::character varying, 'en'::character varying])::text[])))
+*Constraints of auth_user:*
+
+- auth_user_role_check: CHECK (role IN ('STUDENT', 'STAFF', 'MANAGER', 'ADMIN'))
+- auth_user_status_check: CHECK (status IN ('INVITED', 'ACTIVE', 'DISABLED'))
+- auth_user_failed_attempts_check: CHECK (failed_attempts >= 0)
+- auth_user_google_sub_key: UNIQUE (google_sub)
+- ck_user_locale: CHECK (locale IN ('vi', 'en'))
 
 Table: `auth_user_block` (2 columns)
 | Column | Type | Null | Default | Key |
@@ -300,12 +351,15 @@ Table: `cfg_block_settings` (10 columns)
 | visit_from | time without time zone | no |  |  |
 | visit_until | time without time zone | no |  |  |
 | quiet_from | time without time zone | no |  |  |
-| house_rules | text | no | ''::text |  |
+| house_rules | text | no | '' |  |
 | edited_at | timestamp with time zone | no | app_now() |  |
 | edited_by | bigint | yes |  | FK → auth_user |
 | version | bigint | no | 0 |  |
 
-*Constraints of cfg_block_settings:* ck_block_desk (CHECK): CHECK ((desk_opens < desk_closes)) · ck_block_visit (CHECK): CHECK ((visit_from < visit_until))
+*Constraints of cfg_block_settings:*
+
+- ck_block_desk: CHECK (desk_opens < desk_closes)
+- ck_block_visit: CHECK (visit_from < visit_until)
 
 Table: `cfg_eligibility_criterion` (5 columns)
 | Column | Type | Null | Default | Key |
@@ -328,7 +382,12 @@ Table: `cfg_fee_policy` (8 columns)
 | updated_by | bigint | yes |  | FK → auth_user |
 | version | bigint | no | 0 |  |
 
-*Constraints of cfg_fee_policy:* cfg_fee_policy_id_check (CHECK): CHECK ((id = 1)) · cfg_fee_policy_deposit_percent_check (CHECK): CHECK (((deposit_percent > (0)::numeric) AND (deposit_percent <= (100)::numeric))) · cfg_fee_policy_deposit_hours_check (CHECK): CHECK ((deposit_hours > 0)) · cfg_fee_policy_balance_days_check (CHECK): CHECK ((balance_days > 0))
+*Constraints of cfg_fee_policy:*
+
+- cfg_fee_policy_id_check: CHECK (id = 1)
+- cfg_fee_policy_deposit_percent_check: CHECK ((deposit_percent > 0) AND (deposit_percent <= 100))
+- cfg_fee_policy_deposit_hours_check: CHECK (deposit_hours > 0)
+- cfg_fee_policy_balance_days_check: CHECK (balance_days > 0)
 
 Table: `cfg_lookup` (5 columns)
 | Column | Type | Null | Default | Key |
@@ -352,7 +411,10 @@ Table: `cfg_matching_snapshot` (9 columns)
 | created_at | timestamp with time zone | no | app_now() |  |
 | created_by | bigint | yes |  | FK → auth_user |
 
-*Constraints of cfg_matching_snapshot:* cfg_matching_snapshot_boost_check (CHECK): CHECK (((boost >= (1)::numeric) AND (boost <= (5)::numeric))) · cfg_matching_snapshot_label_key (UNIQUE): UNIQUE (label)
+*Constraints of cfg_matching_snapshot:*
+
+- cfg_matching_snapshot_boost_check: CHECK ((boost >= 1) AND (boost <= 5))
+- cfg_matching_snapshot_label_key: UNIQUE (label)
 
 Table: `cfg_parameter` (12 columns)
 | Column | Type | Null | Default | Key |
@@ -370,7 +432,10 @@ Table: `cfg_parameter` (12 columns)
 | settings_group | character varying(20) | yes |  |  |
 | used_in | character varying(300) | yes |  |  |
 
-*Constraints of cfg_parameter:* cfg_parameter_value_type_check (CHECK): CHECK (((value_type)::text = ANY ((ARRAY['INT'::character varying, 'DECIMAL'::character varying, 'BOOL'::character varying, 'TEXT'::characte… · cfg_parameter_settings_group_check (CHECK): CHECK (((settings_group)::text = ANY ((ARRAY['DEADLINES'::character varying, 'REFUNDS'::character varying, 'STAY'::character varying])::text…
+*Constraints of cfg_parameter:*
+
+- cfg_parameter_value_type_check: CHECK (value_type IN ('INT', 'DECIMAL', 'BOOL', 'TEXT', 'CHOICE'))
+- cfg_parameter_settings_group_check: CHECK (settings_group IN ('DEADLINES', 'REFUNDS', 'STAY'))
 
 Table: `cfg_priority_group` (6 columns)
 | Column | Type | Null | Default | Key |
@@ -382,7 +447,9 @@ Table: `cfg_priority_group` (6 columns)
 | applied | boolean | no | true |  |
 | sort_order | smallint | no | 0 |  |
 
-*Constraints of cfg_priority_group:* cfg_priority_group_key_key (UNIQUE): UNIQUE (key)
+*Constraints of cfg_priority_group:*
+
+- cfg_priority_group_key_key: UNIQUE (key)
 
 Table: `cfg_refund_rule` (7 columns)
 | Column | Type | Null | Default | Key |
@@ -395,7 +462,10 @@ Table: `cfg_refund_rule` (7 columns)
 | active | boolean | no | true |  |
 | sort_order | smallint | no | 0 |  |
 
-*Constraints of cfg_refund_rule:* cfg_refund_rule_refund_percent_check (CHECK): CHECK (((refund_percent >= (0)::numeric) AND (refund_percent <= (100)::numeric))) · cfg_refund_rule_approver_role_check (CHECK): CHECK (((approver_role)::text = ANY ((ARRAY['SYSTEM'::character varying, 'STAFF'::character varying, 'MANAGER'::character varying, 'ADMIN'::…
+*Constraints of cfg_refund_rule:*
+
+- cfg_refund_rule_refund_percent_check: CHECK ((refund_percent >= 0) AND (refund_percent <= 100))
+- cfg_refund_rule_approver_role_check: CHECK (approver_role IN ('SYSTEM', 'STAFF', 'MANAGER', 'ADMIN'))
 
 Table: `cfg_room_class` (9 columns)
 | Column | Type | Null | Default | Key |
@@ -403,14 +473,18 @@ Table: `cfg_room_class` (9 columns)
 | id | bigint | no |  | PK |
 | name | character varying(50) | no |  |  |
 | surcharge_rate | numeric | no |  |  |
-| amenities | ARRAY | no | '{}'::text[] |  |
-| status | character varying(8) | no | 'ACTIVE'::character varying |  |
+| amenities | ARRAY | no | '{}' |  |
+| status | character varying(8) | no | 'ACTIVE' |  |
 | sort_order | smallint | no | 0 |  |
 | created_at | timestamp with time zone | no | app_now() |  |
 | updated_at | timestamp with time zone | no | app_now() |  |
 | version | bigint | no | 0 |  |
 
-*Constraints of cfg_room_class:* cfg_room_class_surcharge_rate_check (CHECK): CHECK (((surcharge_rate >= (0)::numeric) AND (surcharge_rate <= (5)::numeric))) · cfg_room_class_status_check (CHECK): CHECK (((status)::text = ANY ((ARRAY['ACTIVE'::character varying, 'INACTIVE'::character varying])::text[]))) · cfg_room_class_name_key (UNIQUE): UNIQUE (name)
+*Constraints of cfg_room_class:*
+
+- cfg_room_class_surcharge_rate_check: CHECK ((surcharge_rate >= 0) AND (surcharge_rate <= 5))
+- cfg_room_class_status_check: CHECK (status IN ('ACTIVE', 'INACTIVE'))
+- cfg_room_class_name_key: UNIQUE (name)
 
 Table: `cfg_room_type` (11 columns)
 | Column | Type | Null | Default | Key |
@@ -419,15 +493,22 @@ Table: `cfg_room_type` (11 columns)
 | name | character varying(50) | no |  |  |
 | beds | smallint | no |  |  |
 | base_price | bigint | no |  |  |
-| roommate_selection | character varying(6) | no | 'AUTO'::character varying |  |
+| roommate_selection | character varying(6) | no | 'AUTO' |  |
 | description | character varying(500) | yes |  |  |
-| status | character varying(8) | no | 'ACTIVE'::character varying |  |
+| status | character varying(8) | no | 'ACTIVE' |  |
 | sort_order | smallint | no | 0 |  |
 | created_at | timestamp with time zone | no | app_now() |  |
 | updated_at | timestamp with time zone | no | app_now() |  |
 | version | bigint | no | 0 |  |
 
-*Constraints of cfg_room_type:* cfg_room_type_beds_check (CHECK): CHECK (((beds >= 1) AND (beds <= 12))) · cfg_room_type_base_price_check (CHECK): CHECK ((base_price > 0)) · cfg_room_type_roommate_selection_check (CHECK): CHECK (((roommate_selection)::text = ANY ((ARRAY['AUTO'::character varying, 'MUTUAL'::character varying])::text[]))) · cfg_room_type_status_check (CHECK): CHECK (((status)::text = ANY ((ARRAY['ACTIVE'::character varying, 'INACTIVE'::character varying])::text[]))) · ck_room_type_mutual (CHECK): CHECK ((((roommate_selection)::text = 'AUTO'::text) OR (beds = 2))) · cfg_room_type_name_key (UNIQUE): UNIQUE (name)
+*Constraints of cfg_room_type:*
+
+- cfg_room_type_beds_check: CHECK ((beds >= 1) AND (beds <= 12))
+- cfg_room_type_base_price_check: CHECK (base_price > 0)
+- cfg_room_type_roommate_selection_check: CHECK (roommate_selection IN ('AUTO', 'MUTUAL'))
+- cfg_room_type_status_check: CHECK (status IN ('ACTIVE', 'INACTIVE'))
+- ck_room_type_mutual: CHECK ((roommate_selection = 'AUTO') OR (beds = 2))
+- cfg_room_type_name_key: UNIQUE (name)
 
 Table: `cfg_term` (43 columns)
 | Column | Type | Null | Default | Key |
@@ -435,7 +516,7 @@ Table: `cfg_term` (43 columns)
 | id | bigint | no |  | PK |
 | code | character varying(20) | no |  |  |
 | name | character varying(100) | no |  |  |
-| status | character varying(10) | no | 'DRAFT'::character varying |  |
+| status | character varying(10) | no | 'DRAFT' |  |
 | stay_start | date | no |  |  |
 | stay_end | date | no |  |  |
 | registration_opens_at | timestamp with time zone | yes |  |  |
@@ -465,10 +546,10 @@ Table: `cfg_term` (43 columns)
 | eligibility_keys | jsonb | yes |  |  |
 | priority_group_keys | jsonb | yes |  |  |
 | house_rules | text | yes |  |  |
-| faq | jsonb | no | '[]'::jsonb |  |
-| documents | jsonb | no | '[]'::jsonb |  |
+| faq | jsonb | no | '[]' |  |
+| documents | jsonb | no | '[]' |  |
 | wizard_step | smallint | no | 7 |  |
-| change_reasons | jsonb | no | '{}'::jsonb |  |
+| change_reasons | jsonb | no | '{}' |  |
 | round2_closes_at | timestamp with time zone | yes |  |  |
 | round2_results_by | timestamp with time zone | yes |  |  |
 | round1_published_at | timestamp with time zone | yes |  |  |
@@ -476,7 +557,23 @@ Table: `cfg_term` (43 columns)
 | round1_warned_at | timestamp with time zone | yes |  |  |
 | round2_warned_at | timestamp with time zone | yes |  |  |
 
-*Constraints of cfg_term:* cfg_term_status_check (CHECK): CHECK (((status)::text = ANY ((ARRAY['DRAFT'::character varying, 'PUBLISHED'::character varying, 'CLOSED'::character varying])::text[]))) · cfg_term_roommate_hours_check (CHECK): CHECK ((roommate_hours > 0)) · cfg_term_deposit_hours_check (CHECK): CHECK ((deposit_hours > 0)) · ck_term_stay (CHECK): CHECK ((stay_start < stay_end)) · ck_term_registration (CHECK): CHECK (((registration_opens_at < registration_closes_at) AND (registration_closes_at <= results_published_at))) · ck_term_checkin (CHECK): CHECK (((check_in_start <= check_in_end) AND (check_in_end <= stay_end))) · ck_term_checkout (CHECK): CHECK ((check_out_by >= stay_start)) · cfg_term_code_key (UNIQUE): UNIQUE (code) · ex_term_no_overlap (EXCLUDE): EXCLUDE USING gist (daterange(stay_start, stay_end, '[]'::text) WITH &&) WHERE (((status)::text <> 'DRAFT'::text)) · cfg_term_utility_deposit_check (CHECK): CHECK ((utility_deposit >= 0)) · cfg_term_reserved_new_percent_check (CHECK): CHECK (((reserved_new_percent >= (0)::numeric) AND (reserved_new_percent <= (100)::numeric))) · cfg_term_deposit_percent_check (CHECK): CHECK (((deposit_percent > (0)::numeric) AND (deposit_percent <= (100)::numeric))) · cfg_term_wizard_step_check (CHECK): CHECK (((wizard_step >= 1) AND (wizard_step <= 7))) · ck_term_published_complete (CHECK): CHECK ((((status)::text = 'DRAFT'::text) OR ((registration_opens_at IS NOT NULL) AND (registration_closes_at IS NOT NULL) AND (results_publi… · ck_term_renewal_complete (CHECK): CHECK (((num_nulls(publish_at, requests_open_at, requests_close_at, decisions_due_at, reconciliation_due_at, fees_issue_at, fees_due_at) = A…
+*Constraints of cfg_term:*
+
+- cfg_term_status_check: CHECK (status IN ('DRAFT', 'PUBLISHED', 'CLOSED'))
+- cfg_term_roommate_hours_check: CHECK (roommate_hours > 0)
+- cfg_term_deposit_hours_check: CHECK (deposit_hours > 0)
+- ck_term_stay: CHECK (stay_start < stay_end)
+- ck_term_registration: CHECK ((registration_opens_at < registration_closes_at) AND (registration_closes_at <= results_published_at))
+- ck_term_checkin: CHECK ((check_in_start <= check_in_end) AND (check_in_end <= stay_end))
+- ck_term_checkout: CHECK (check_out_by >= stay_start)
+- cfg_term_code_key: UNIQUE (code)
+- ex_term_no_overlap: EXCLUDE USING gist (daterange(stay_start, stay_end, '[]') WITH &&) WHERE (status <> 'DRAFT')
+- cfg_term_utility_deposit_check: CHECK (utility_deposit >= 0)
+- cfg_term_reserved_new_percent_check: CHECK ((reserved_new_percent >= 0) AND (reserved_new_percent <= 100))
+- cfg_term_deposit_percent_check: CHECK ((deposit_percent > 0) AND (deposit_percent <= 100))
+- cfg_term_wizard_step_check: CHECK ((wizard_step >= 1) AND (wizard_step <= 7))
+- ck_term_published_complete: CHECK ((status = 'DRAFT') OR ((registration_opens_at IS NOT NULL) AND (registration_closes_at IS NOT NULL) AND (results_published_at IS NOT NULL) AND (roommate_hours IS NOT NULL) AND (deposit_hours IS NOT NULL) AND (balance_due_at IS NOT NULL) AND (check_in_start IS NOT NULL) AND (check_in_end IS NOT NULL) AND (check_out_by IS NOT NULL)))
+- ck_term_renewal_complete: CHECK (num_nulls(publish_at, requests_open_at, requests_close_at, decisions_due_at, reconciliation_due_at, fees_issue_at, fees_due_at IN (0, 7) OR (status = 'DRAFT')
 
 Table: `cfg_term_price` (4 columns)
 | Column | Type | Null | Default | Key |
@@ -486,7 +583,9 @@ Table: `cfg_term_price` (4 columns)
 | room_class_id | bigint | no |  | PK, FK → cfg_room_class |
 | price | bigint | no |  |  |
 
-*Constraints of cfg_term_price:* cfg_term_price_price_check (CHECK): CHECK ((price > 0))
+*Constraints of cfg_term_price:*
+
+- cfg_term_price_price_check: CHECK (price > 0)
 
 Table: `cfg_term_request` (14 columns)
 | Column | Type | Null | Default | Key |
@@ -498,7 +597,7 @@ Table: `cfg_term_request` (14 columns)
 | stay_end | date | no |  |  |
 | proposal | jsonb | no |  |  |
 | notes | character varying(2000) | yes |  |  |
-| status | character varying(14) | no | 'SUBMITTED'::character varying |  |
+| status | character varying(14) | no | 'SUBMITTED' |  |
 | requested_by | bigint | no |  | FK → auth_user |
 | term_id | bigint | yes |  | FK → cfg_term |
 | decision_note | character varying(1000) | yes |  |  |
@@ -506,7 +605,12 @@ Table: `cfg_term_request` (14 columns)
 | updated_at | timestamp with time zone | no | app_now() |  |
 | version | bigint | no | 0 |  |
 
-*Constraints of cfg_term_request:* cfg_term_request_status_check (CHECK): CHECK (((status)::text = ANY ((ARRAY['SUBMITTED'::character varying, 'IN_PROGRESS'::character varying, 'NEEDS_CHANGES'::character varying, '… · ck_term_request_stay (CHECK): CHECK ((stay_start < stay_end)) · ck_term_request_done (CHECK): CHECK ((((status)::text <> 'DONE'::text) OR (term_id IS NOT NULL))) · cfg_term_request_code_key (UNIQUE): UNIQUE (code)
+*Constraints of cfg_term_request:*
+
+- cfg_term_request_status_check: CHECK (status IN ('SUBMITTED', 'IN_PROGRESS', 'NEEDS_CHANGES', 'DONE', 'REJECTED'))
+- ck_term_request_stay: CHECK (stay_start < stay_end)
+- ck_term_request_done: CHECK ((status <> 'DONE') OR (term_id IS NOT NULL))
+- cfg_term_request_code_key: UNIQUE (code)
 
 Table: `cfg_term_request_event` (6 columns)
 | Column | Type | Null | Default | Key |
@@ -518,7 +622,9 @@ Table: `cfg_term_request_event` (6 columns)
 | note | character varying(2000) | yes |  |  |
 | at | timestamp with time zone | no | app_now() |  |
 
-*Constraints of cfg_term_request_event:* cfg_term_request_event_kind_check (CHECK): CHECK (((kind)::text = ANY ((ARRAY['SUBMITTED'::character varying, 'UPDATED'::character varying, 'COMMENT'::character varying, 'IN_PROGRESS'…
+*Constraints of cfg_term_request_event:*
+
+- cfg_term_request_event_kind_check: CHECK (kind IN ('SUBMITTED', 'UPDATED', 'COMMENT', 'IN_PROGRESS', 'NEEDS_CHANGES', 'REJECTED', 'BUILT', 'DONE'))
 
 Table: `cfg_utility_policy` (15 columns)
 | Column | Type | Null | Default | Key |
@@ -539,7 +645,17 @@ Table: `cfg_utility_policy` (15 columns)
 | free_kwh_per_person | integer | no | 0 |  |
 | free_m3_per_person | integer | no | 0 |  |
 
-*Constraints of cfg_utility_policy:* cfg_utility_policy_id_check (CHECK): CHECK ((id = 1)) · cfg_utility_policy_price_kwh_check (CHECK): CHECK ((price_kwh >= 0)) · cfg_utility_policy_price_m3_check (CHECK): CHECK ((price_m3 >= 0)) · cfg_utility_policy_reading_day_check (CHECK): CHECK (((reading_day >= 1) AND (reading_day <= 28))) · cfg_utility_policy_payment_due_days_check (CHECK): CHECK ((payment_due_days > 0)) · cfg_utility_policy_estimate_monthly_check (CHECK): CHECK ((estimate_monthly >= 0)) · cfg_utility_policy_months_held_check (CHECK): CHECK ((months_held >= 0)) · cfg_utility_policy_free_kwh_per_person_check (CHECK): CHECK ((free_kwh_per_person >= 0)) · cfg_utility_policy_free_m3_per_person_check (CHECK): CHECK ((free_m3_per_person >= 0))
+*Constraints of cfg_utility_policy:*
+
+- cfg_utility_policy_id_check: CHECK (id = 1)
+- cfg_utility_policy_price_kwh_check: CHECK (price_kwh >= 0)
+- cfg_utility_policy_price_m3_check: CHECK (price_m3 >= 0)
+- cfg_utility_policy_reading_day_check: CHECK ((reading_day >= 1) AND (reading_day <= 28))
+- cfg_utility_policy_payment_due_days_check: CHECK (payment_due_days > 0)
+- cfg_utility_policy_estimate_monthly_check: CHECK (estimate_monthly >= 0)
+- cfg_utility_policy_months_held_check: CHECK (months_held >= 0)
+- cfg_utility_policy_free_kwh_per_person_check: CHECK (free_kwh_per_person >= 0)
+- cfg_utility_policy_free_m3_per_person_check: CHECK (free_m3_per_person >= 0)
 
 **Inventory (INV): 14 tables**
 
@@ -549,9 +665,12 @@ Table: `inv_bed` (4 columns)
 | id | bigint | no |  | PK |
 | room_id | bigint | no |  | FK → inv_room |
 | label | character varying(4) | no |  |  |
-| status | character varying(16) | no | 'IN_SERVICE'::character varying |  |
+| status | character varying(16) | no | 'IN_SERVICE' |  |
 
-*Constraints of inv_bed:* inv_bed_status_check (CHECK): CHECK (((status)::text = ANY ((ARRAY['IN_SERVICE'::character varying, 'OUT_OF_SERVICE'::character varying, 'RETIRED'::character varying])::t… · ux_bed (UNIQUE): UNIQUE (room_id, label)
+*Constraints of inv_bed:*
+
+- inv_bed_status_check: CHECK (status IN ('IN_SERVICE', 'OUT_OF_SERVICE', 'RETIRED'))
+- ux_bed: UNIQUE (room_id, label)
 
 Table: `inv_building` (8 columns)
 | Column | Type | Null | Default | Key |
@@ -560,12 +679,16 @@ Table: `inv_building` (8 columns)
 | code | character varying(10) | no |  |  |
 | name | character varying(100) | no |  |  |
 | gender | character(1) | no |  |  |
-| status | character varying(8) | no | 'ACTIVE'::character varying |  |
+| status | character varying(8) | no | 'ACTIVE' |  |
 | created_at | timestamp with time zone | no | app_now() |  |
 | updated_at | timestamp with time zone | no | app_now() |  |
 | version | bigint | no | 0 |  |
 
-*Constraints of inv_building:* inv_building_gender_check (CHECK): CHECK ((gender = ANY (ARRAY['M'::bpchar, 'F'::bpchar]))) · inv_building_status_check (CHECK): CHECK (((status)::text = ANY ((ARRAY['ACTIVE'::character varying, 'INACTIVE'::character varying])::text[]))) · inv_building_code_key (UNIQUE): UNIQUE (code)
+*Constraints of inv_building:*
+
+- inv_building_gender_check: CHECK (gender IN ('M', 'F'))
+- inv_building_status_check: CHECK (status IN ('ACTIVE', 'INACTIVE'))
+- inv_building_code_key: UNIQUE (code)
 
 Table: `inv_door_code` (10 columns)
 | Column | Type | Null | Default | Key |
@@ -581,7 +704,12 @@ Table: `inv_door_code` (10 columns)
 | confirmed_at | timestamp with time zone | yes |  |  |
 | ended_at | timestamp with time zone | yes |  |  |
 
-*Constraints of inv_door_code:* inv_door_code_status_check (CHECK): CHECK (((status)::text = ANY ((ARRAY['PROPOSED'::character varying, 'ACTIVE'::character varying, 'RETIRED'::character varying, 'CANCELLED'::… · inv_door_code_source_check (CHECK): CHECK (((source)::text = ANY ((ARRAY['MANUAL'::character varying, 'RANDOM'::character varying, 'IMPORT'::character varying])::text[]))) · ck_door_code_confirmed (CHECK): CHECK ((((status)::text = ANY ((ARRAY['ACTIVE'::character varying, 'RETIRED'::character varying])::text[])) = (confirmed_at IS NOT NULL))) · ck_door_code_ended (CHECK): CHECK ((((status)::text = ANY ((ARRAY['RETIRED'::character varying, 'CANCELLED'::character varying])::text[])) = (ended_at IS NOT NULL)))
+*Constraints of inv_door_code:*
+
+- inv_door_code_status_check: CHECK (status IN ('PROPOSED', 'ACTIVE', 'RETIRED', 'CANCELLED'))
+- inv_door_code_source_check: CHECK (source IN ('MANUAL', 'RANDOM', 'IMPORT'))
+- ck_door_code_confirmed: CHECK ((status IN ('ACTIVE', 'RETIRED')) = (confirmed_at IS NOT NULL))
+- ck_door_code_ended: CHECK ((status IN ('RETIRED', 'CANCELLED')) = (ended_at IS NOT NULL))
 
 Table: `inv_door_code_task` (6 columns)
 | Column | Type | Null | Default | Key |
@@ -593,7 +721,10 @@ Table: `inv_door_code_task` (6 columns)
 | done_at | timestamp with time zone | yes |  |  |
 | door_code_id | bigint | yes |  | FK → inv_door_code |
 
-*Constraints of inv_door_code_task:* ck_door_task_done (CHECK): CHECK (((done_at IS NULL) = (door_code_id IS NULL))) · ck_door_task_reason (CHECK): CHECK (((reason)::text = ANY ((ARRAY['CHECK_OUT'::character varying, 'MOVE_OUT'::character varying, 'TERMINATION'::character varying])::text…
+*Constraints of inv_door_code_task:*
+
+- ck_door_task_done: CHECK ((done_at IS NULL) = (door_code_id IS NULL))
+- ck_door_task_reason: CHECK (reason IN ('CHECK_OUT', 'MOVE_OUT', 'TERMINATION'))
 
 Table: `inv_floor` (4 columns)
 | Column | Type | Null | Default | Key |
@@ -603,7 +734,10 @@ Table: `inv_floor` (4 columns)
 | floor_no | smallint | no |  |  |
 | room_class_id | bigint | yes |  | FK → cfg_room_class |
 
-*Constraints of inv_floor:* inv_floor_floor_no_check (CHECK): CHECK (((floor_no >= 0) AND (floor_no <= 60))) · ux_floor (UNIQUE): UNIQUE (building_id, floor_no)
+*Constraints of inv_floor:*
+
+- inv_floor_floor_no_check: CHECK ((floor_no >= 0) AND (floor_no <= 60))
+- ux_floor: UNIQUE (building_id, floor_no)
 
 Table: `inv_floor_layout` (3 columns)
 | Column | Type | Null | Default | Key |
@@ -612,7 +746,9 @@ Table: `inv_floor_layout` (3 columns)
 | room_type_id | bigint | no |  | PK, FK → cfg_room_type |
 | room_count | smallint | no |  |  |
 
-*Constraints of inv_floor_layout:* inv_floor_layout_room_count_check (CHECK): CHECK (((room_count >= 0) AND (room_count <= 200)))
+*Constraints of inv_floor_layout:*
+
+- inv_floor_layout_room_count_check: CHECK ((room_count >= 0) AND (room_count <= 200))
 
 Table: `inv_furniture_condition` (6 columns)
 | Column | Type | Null | Default | Key |
@@ -624,7 +760,9 @@ Table: `inv_furniture_condition` (6 columns)
 | sort_order | smallint | no |  |  |
 | updated_at | timestamp with time zone | no | app_now() |  |
 
-*Constraints of inv_furniture_condition:* inv_furniture_condition_value_percent_check (CHECK): CHECK (((value_percent >= 0) AND (value_percent <= 100)))
+*Constraints of inv_furniture_condition:*
+
+- inv_furniture_condition_value_percent_check: CHECK ((value_percent >= 0) AND (value_percent <= 100))
 
 Table: `inv_furniture_event` (8 columns)
 | Column | Type | Null | Default | Key |
@@ -638,7 +776,9 @@ Table: `inv_furniture_event` (8 columns)
 | by_user | bigint | no |  | FK → auth_user |
 | at | timestamp with time zone | no |  |  |
 
-*Constraints of inv_furniture_event:* inv_furniture_event_kind_check (CHECK): CHECK (((kind)::text = ANY ((ARRAY['REGISTERED'::character varying, 'STATUS'::character varying, 'MOVED'::character varying, 'REPAIR'::chara…
+*Constraints of inv_furniture_event:*
+
+- inv_furniture_event_kind_check: CHECK (kind IN ('REGISTERED', 'STATUS', 'MOVED', 'REPAIR'))
 
 Table: `inv_furniture_item` (12 columns)
 | Column | Type | Null | Default | Key |
@@ -654,9 +794,16 @@ Table: `inv_furniture_item` (12 columns)
 | updated_at | timestamp with time zone | no | app_now() |  |
 | version | bigint | no | 0 |  |
 | bed_id | bigint | yes |  | FK → inv_bed |
-| condition | character varying(10) | no | 'GOOD'::character varying |  |
+| condition | character varying(10) | no | 'GOOD' |  |
 
-*Constraints of inv_furniture_item:* inv_furniture_item_status_check (CHECK): CHECK (((status)::text = ANY ((ARRAY['IN_USE'::character varying, 'BROKEN'::character varying, 'IN_REPAIR'::character varying, 'IN_STORE'::c… · ck_furniture_location (CHECK): CHECK (((room_id IS NULL) <> (store_building_id IS NULL))) · ck_furniture_in_store (CHECK): CHECK ((((status)::text <> 'IN_STORE'::text) OR (store_building_id IS NOT NULL))) · ck_furniture_in_use (CHECK): CHECK ((((status)::text <> 'IN_USE'::text) OR (room_id IS NOT NULL))) · inv_furniture_item_asset_code_key (UNIQUE): UNIQUE (asset_code) · inv_furniture_item_condition_check (CHECK): CHECK (((condition)::text = ANY ((ARRAY['GOOD'::character varying, 'WORN'::character varying, 'DAMAGED'::character varying, 'MISSING'::chara…
+*Constraints of inv_furniture_item:*
+
+- inv_furniture_item_status_check: CHECK (status IN ('IN_USE', 'BROKEN', 'IN_REPAIR', 'IN_STORE', 'DISPOSED'))
+- ck_furniture_location: CHECK ((room_id IS NULL) <> (store_building_id IS NULL))
+- ck_furniture_in_store: CHECK ((status <> 'IN_STORE') OR (store_building_id IS NOT NULL))
+- ck_furniture_in_use: CHECK ((status <> 'IN_USE') OR (room_id IS NOT NULL))
+- inv_furniture_item_asset_code_key: UNIQUE (asset_code)
+- inv_furniture_item_condition_check: CHECK (condition IN ('GOOD', 'WORN', 'DAMAGED', 'MISSING'))
 
 Table: `inv_furniture_move` (12 columns)
 | Column | Type | Null | Default | Key |
@@ -674,7 +821,12 @@ Table: `inv_furniture_move` (12 columns)
 | closed_by | bigint | yes |  | FK → auth_user |
 | closed_at | timestamp with time zone | yes |  |  |
 
-*Constraints of inv_furniture_move:* inv_furniture_move_status_check (CHECK): CHECK (((status)::text = ANY ((ARRAY['PLANNED'::character varying, 'DONE'::character varying, 'CANCELLED'::character varying])::text[]))) · ck_move_from (CHECK): CHECK (((from_room_id IS NULL) <> (from_store_building_id IS NULL))) · ck_move_to (CHECK): CHECK (((to_room_id IS NULL) <> (to_store_building_id IS NULL))) · ck_move_closed (CHECK): CHECK ((((status)::text = 'PLANNED'::text) = (closed_at IS NULL)))
+*Constraints of inv_furniture_move:*
+
+- inv_furniture_move_status_check: CHECK (status IN ('PLANNED', 'DONE', 'CANCELLED'))
+- ck_move_from: CHECK ((from_room_id IS NULL) <> (from_store_building_id IS NULL))
+- ck_move_to: CHECK ((to_room_id IS NULL) <> (to_store_building_id IS NULL))
+- ck_move_closed: CHECK ((status = 'PLANNED') = (closed_at IS NULL))
 
 Table: `inv_furniture_type` (13 columns)
 | Column | Type | Null | Default | Key |
@@ -685,15 +837,23 @@ Table: `inv_furniture_type` (13 columns)
 | name_vi | character varying(80) | no |  |  |
 | category | character varying(10) | no |  |  |
 | defines_class | boolean | no | false |  |
-| status | character varying(8) | no | 'ACTIVE'::character varying |  |
+| status | character varying(8) | no | 'ACTIVE' |  |
 | sort_order | smallint | no | 0 |  |
 | created_at | timestamp with time zone | no | app_now() |  |
 | updated_at | timestamp with time zone | no | app_now() |  |
 | version | bigint | no | 0 |  |
-| use_scope | character varying(8) | no | 'PERSONAL'::character varying |  |
+| use_scope | character varying(8) | no | 'PERSONAL' |  |
 | unit_price | bigint | yes |  |  |
 
-*Constraints of inv_furniture_type:* inv_furniture_type_category_check (CHECK): CHECK (((category)::text = ANY ((ARRAY['APPLIANCE'::character varying, 'FURNITURE'::character varying, 'FIXTURE'::character varying, 'OTHER'… · inv_furniture_type_status_check (CHECK): CHECK (((status)::text = ANY ((ARRAY['ACTIVE'::character varying, 'INACTIVE'::character varying])::text[]))) · ck_furniture_type_code (CHECK): CHECK (((code)::text ~ '^[A-Z][A-Z0-9]{0,9}$'::text)) · inv_furniture_type_code_key (UNIQUE): UNIQUE (code) · inv_furniture_type_name_key (UNIQUE): UNIQUE (name) · inv_furniture_type_use_scope_check (CHECK): CHECK (((use_scope)::text = ANY ((ARRAY['PERSONAL'::character varying, 'SHARED'::character varying])::text[]))) · inv_furniture_type_unit_price_check (CHECK): CHECK (((unit_price IS NULL) OR ((unit_price >= 0) AND (unit_price <= 1000000000))))
+*Constraints of inv_furniture_type:*
+
+- inv_furniture_type_category_check: CHECK (category IN ('APPLIANCE', 'FURNITURE', 'FIXTURE', 'OTHER'))
+- inv_furniture_type_status_check: CHECK (status IN ('ACTIVE', 'INACTIVE'))
+- ck_furniture_type_code: CHECK (code ~ '^[A-Z][A-Z0-9]{0,9}$')
+- inv_furniture_type_code_key: UNIQUE (code)
+- inv_furniture_type_name_key: UNIQUE (name)
+- inv_furniture_type_use_scope_check: CHECK (use_scope IN ('PERSONAL', 'SHARED'))
+- inv_furniture_type_unit_price_check: CHECK ((unit_price IS NULL) OR ((unit_price >= 0) AND (unit_price <= 1000000000)))
 
 Table: `inv_room` (14 columns)
 | Column | Type | Null | Default | Key |
@@ -703,7 +863,7 @@ Table: `inv_room` (14 columns)
 | building_id | bigint | no |  | FK → inv_building |
 | floor_id | bigint | no |  | FK → inv_floor |
 | room_type_id | bigint | no |  | FK → cfg_room_type |
-| status | character varying(16) | no | 'IN_SERVICE'::character varying |  |
+| status | character varying(16) | no | 'IN_SERVICE' |  |
 | oos_since | timestamp with time zone | yes |  |  |
 | oos_reason | character varying(40) | yes |  |  |
 | oos_note | character varying(500) | yes |  |  |
@@ -713,7 +873,11 @@ Table: `inv_room` (14 columns)
 | version | bigint | no | 0 |  |
 | room_class_id | bigint | no |  | FK → cfg_room_class |
 
-*Constraints of inv_room:* inv_room_status_check (CHECK): CHECK (((status)::text = ANY ((ARRAY['IN_SERVICE'::character varying, 'OUT_OF_SERVICE'::character varying, 'RETIRED'::character varying])::t… · ck_room_oos (CHECK): CHECK ((((status)::text = 'OUT_OF_SERVICE'::text) = ((oos_since IS NOT NULL) AND (oos_reason IS NOT NULL)))) · inv_room_code_key (UNIQUE): UNIQUE (code)
+*Constraints of inv_room:*
+
+- inv_room_status_check: CHECK (status IN ('IN_SERVICE', 'OUT_OF_SERVICE', 'RETIRED'))
+- ck_room_oos: CHECK ((status = 'OUT_OF_SERVICE') = ((oos_since IS NOT NULL) AND (oos_reason IS NOT NULL)))
+- inv_room_code_key: UNIQUE (code)
 
 Table: `inv_room_class_requirement` (3 columns)
 | Column | Type | Null | Default | Key |
@@ -722,7 +886,9 @@ Table: `inv_room_class_requirement` (3 columns)
 | furniture_type_id | bigint | no |  | PK, FK → inv_furniture_type |
 | quantity | smallint | no |  |  |
 
-*Constraints of inv_room_class_requirement:* inv_room_class_requirement_quantity_check (CHECK): CHECK (((quantity >= 1) AND (quantity <= 20)))
+*Constraints of inv_room_class_requirement:*
+
+- inv_room_class_requirement_quantity_check: CHECK ((quantity >= 1) AND (quantity <= 20))
 
 Table: `inv_room_class_term` (5 columns)
 | Column | Type | Null | Default | Key |
@@ -748,7 +914,7 @@ Table: `app_application` (32 columns)
 | surcharge_rate | numeric | no |  |  |
 | deposit_amount | bigint | no |  |  |
 | status | character varying(20) | no |  |  |
-| roommate_mode | character varying(6) | no | 'NONE'::character varying |  |
+| roommate_mode | character varying(6) | no | 'NONE' |  |
 | partner_application_id | bigint | yes |  | FK → app_application |
 | roommate_preferences | jsonb | yes |  |  |
 | contact | jsonb | no |  |  |
@@ -771,7 +937,19 @@ Table: `app_application` (32 columns)
 | round | smallint | no | 1 |  |
 | not_placed_reminders | smallint | no | 0 |  |
 
-*Constraints of app_application:* ck_app_pref (CHECK): CHECK (((roommate_preferences IS NULL) OR ((roommate_mode)::text = 'AUTO'::text))) · app_application_term_price_check (CHECK): CHECK ((term_price > 0)) · app_application_deposit_amount_check (CHECK): CHECK ((deposit_amount >= 0)) · app_application_roommate_mode_check (CHECK): CHECK (((roommate_mode)::text = ANY ((ARRAY['NONE'::character varying, 'INVITE'::character varying, 'AUTO'::character varying])::text[]))) · ck_app_consent (CHECK): CHECK ((consent_matching AND consent_rules)) · ck_app_partner (CHECK): CHECK (((partner_application_id IS NULL) OR ((roommate_mode)::text = 'INVITE'::text))) · ck_app_rejected (CHECK): CHECK ((((status)::text <> 'REJECTED'::text) OR (decision_note IS NOT NULL))) · app_application_code_key (UNIQUE): UNIQUE (code) · app_application_gender_check (CHECK): CHECK ((gender = ANY (ARRAY['M'::bpchar, 'F'::bpchar]))) · app_application_round_check (CHECK): CHECK ((round = ANY (ARRAY[1, 2]))) · ck_app_status (CHECK): CHECK (((status)::text = ANY ((ARRAY['DRAFT'::character varying, 'AWAITING_ROOMMATE'::character varying, 'AWAITING_DEPOSIT'::character varyi…
+*Constraints of app_application:*
+
+- ck_app_pref: CHECK ((roommate_preferences IS NULL) OR (roommate_mode = 'AUTO'))
+- app_application_term_price_check: CHECK (term_price > 0)
+- app_application_deposit_amount_check: CHECK (deposit_amount >= 0)
+- app_application_roommate_mode_check: CHECK (roommate_mode IN ('NONE', 'INVITE', 'AUTO'))
+- ck_app_consent: CHECK (consent_matching AND consent_rules)
+- ck_app_partner: CHECK ((partner_application_id IS NULL) OR (roommate_mode = 'INVITE'))
+- ck_app_rejected: CHECK ((status <> 'REJECTED') OR (decision_note IS NOT NULL))
+- app_application_code_key: UNIQUE (code)
+- app_application_gender_check: CHECK (gender IN ('M', 'F'))
+- app_application_round_check: CHECK (round IN (1, 2))
+- ck_app_status: CHECK (status IN ('DRAFT', 'AWAITING_ROOMMATE', 'AWAITING_DEPOSIT', 'SUBMITTED', 'UNDER_REVIEW', 'APPROVED', 'WAITLISTED', 'NOT_PLACED', 'ALLOCATED', 'REJECTED', 'CANCELLED', 'EXPIRED', 'FORFEITED'))
 
 Table: `app_application_event` (8 columns)
 | Column | Type | Null | Default | Key |
@@ -802,26 +980,31 @@ Table: `app_roommate_invitation` (10 columns)
 | inviter_application_id | bigint | no |  | FK → app_application |
 | invitee_student_id | bigint | no |  | FK → auth_user |
 | invitee_application_id | bigint | yes |  | FK → app_application |
-| status | character varying(10) | no | 'PENDING'::character varying |  |
+| status | character varying(10) | no | 'PENDING' |  |
 | expires_at | timestamp with time zone | no |  |  |
 | responded_at | timestamp with time zone | yes |  |  |
 | created_at | timestamp with time zone | no | app_now() |  |
 | version | bigint | no | 0 |  |
 
-*Constraints of app_roommate_invitation:* app_roommate_invitation_status_check (CHECK): CHECK (((status)::text = ANY ((ARRAY['PENDING'::character varying, 'ACCEPTED'::character varying, 'DECLINED'::character varying, 'EXPIRED'::… · ck_invite_accepted (CHECK): CHECK ((((status)::text <> 'ACCEPTED'::text) OR (invitee_application_id IS NOT NULL)))
+*Constraints of app_roommate_invitation:*
+
+- app_roommate_invitation_status_check: CHECK (status IN ('PENDING', 'ACCEPTED', 'DECLINED', 'EXPIRED', 'CANCELLED'))
+- ck_invite_accepted: CHECK ((status <> 'ACCEPTED') OR (invitee_application_id IS NOT NULL))
 
 Table: `app_round2_offer` (7 columns)
 | Column | Type | Null | Default | Key |
 |---|---|---|---|---|
 | id | bigint | no |  | PK |
 | application_id | bigint | no |  | FK → app_application |
-| status | character varying(10) | no | 'PENDING'::character varying |  |
+| status | character varying(10) | no | 'PENDING' |  |
 | expires_at | timestamp with time zone | no |  |  |
 | created_at | timestamp with time zone | no | app_now() |  |
 | responded_at | timestamp with time zone | yes |  |  |
 | version | bigint | no | 0 |  |
 
-*Constraints of app_round2_offer:* app_round2_offer_status_check (CHECK): CHECK (((status)::text = ANY ((ARRAY['PENDING'::character varying, 'ACCEPTED'::character varying, 'DECLINED'::character varying, 'EXPIRED'::…
+*Constraints of app_round2_offer:*
+
+- app_round2_offer_status_check: CHECK (status IN ('PENDING', 'ACCEPTED', 'DECLINED', 'EXPIRED', 'WITHDRAWN'))
 
 Table: `app_round2_option` (12 columns)
 | Column | Type | Null | Default | Key |
@@ -839,7 +1022,9 @@ Table: `app_round2_option` (12 columns)
 | chosen | boolean | no | false |  |
 | held | boolean | no | true |  |
 
-*Constraints of app_round2_option:* app_round2_option_term_price_check (CHECK): CHECK ((term_price > 0))
+*Constraints of app_round2_option:*
+
+- app_round2_option_term_price_check: CHECK (term_price > 0)
 
 **Assignment (ASG): 22 tables**
 
@@ -851,7 +1036,7 @@ Table: `asg_allocation` (27 columns)
 | application_id | bigint | yes |  | FK → app_application |
 | student_id | bigint | no |  | FK → auth_user |
 | bed_id | bigint | no |  | FK → inv_bed |
-| status | character varying(10) | no | 'ACTIVE'::character varying |  |
+| status | character varying(10) | no | 'ACTIVE' |  |
 | source | character varying(12) | no |  |  |
 | run_id | bigint | yes |  | FK → asg_run |
 | previous_allocation_id | bigint | yes |  | FK → asg_allocation |
@@ -859,7 +1044,7 @@ Table: `asg_allocation` (27 columns)
 | allocated_by | bigint | yes |  | FK → auth_user |
 | checked_in_at | timestamp with time zone | yes |  |  |
 | checked_in_by | bigint | yes |  | FK → auth_user |
-| hand_over_items | ARRAY | no | '{}'::text[] |  |
+| hand_over_items | ARRAY | no | '{}' |  |
 | check_in_note | character varying(500) | yes |  |  |
 | ended_at | timestamp with time zone | yes |  |  |
 | end_reason | character varying(20) | yes |  |  |
@@ -874,7 +1059,15 @@ Table: `asg_allocation` (27 columns)
 | handover_needed | boolean | no | false |  |
 | moved_to | bigint | yes |  | FK → asg_allocation |
 
-*Constraints of asg_allocation:* ck_alloc_code_resident (CHECK): CHECK (((code_released_at IS NULL) OR (resident_at IS NOT NULL))) · ck_alloc_fee_paid (CHECK): CHECK (((fee_paid_at IS NULL) OR ((renewal)::text = 'CONTINUING'::text))) · ck_alloc_source (CHECK): CHECK (((source)::text = ANY ((ARRAY['ASSIGNMENT'::character varying, 'ROUND2'::character varying, 'ROOM_CHANGE'::character varying, 'SWAP':… · ck_alloc_status (CHECK): CHECK (((status)::text = ANY ((ARRAY['HELD'::character varying, 'ACTIVE'::character varying, 'ENDED'::character varying, 'CANCELLED'::charac… · ck_alloc_ended (CHECK): CHECK ((((status)::text = ANY ((ARRAY['HELD'::character varying, 'ACTIVE'::character varying])::text[])) = (ended_at IS NULL))) · ck_alloc_renewal (CHECK): CHECK (((renewal)::text = 'CONTINUING'::text)) · ck_alloc_end_reason (CHECK): CHECK (((end_reason)::text = ANY ((ARRAY['CHECK_OUT'::character varying, 'ROOM_CHANGE'::character varying, 'SWAP'::character varying, 'CANCE…
+*Constraints of asg_allocation:*
+
+- ck_alloc_code_resident: CHECK ((code_released_at IS NULL) OR (resident_at IS NOT NULL))
+- ck_alloc_fee_paid: CHECK ((fee_paid_at IS NULL) OR (renewal = 'CONTINUING'))
+- ck_alloc_source: CHECK (source IN ('ASSIGNMENT', 'ROUND2', 'ROOM_CHANGE', 'SWAP', 'TEMPORARY', 'MANUAL', 'RENEWAL', 'MOVE'))
+- ck_alloc_status: CHECK (status IN ('HELD', 'ACTIVE', 'ENDED', 'CANCELLED'))
+- ck_alloc_ended: CHECK ((status IN ('HELD', 'ACTIVE')) = (ended_at IS NULL))
+- ck_alloc_renewal: CHECK (renewal = 'CONTINUING')
+- ck_alloc_end_reason: CHECK (end_reason IN ('CHECK_OUT', 'ROOM_CHANGE', 'SWAP', 'CANCELLED', 'TERM_END', 'FORFEIT', 'END_OF_STAY', 'NOT_EXTENDED', 'FEE_NOT_PAID', 'NOT_ENROLLED', 'TERMINATED', 'MOVE', 'TEMPORARY', 'NO_CHECK_OUT', 'DEBT'))
 
 Table: `asg_check_out` (30 columns)
 | Column | Type | Null | Default | Key |
@@ -882,7 +1075,7 @@ Table: `asg_check_out` (30 columns)
 | id | bigint | no |  | PK |
 | allocation_id | bigint | no |  | FK → asg_allocation |
 | reason | character varying(40) | no |  |  |
-| status | character varying(10) | no | 'PENDING'::character varying |  |
+| status | character varying(10) | no | 'PENDING' |  |
 | electricity | numeric | yes |  |  |
 | water | numeric | yes |  |  |
 | condition_good | boolean | yes |  |  |
@@ -910,7 +1103,18 @@ Table: `asg_check_out` (30 columns)
 | verified_at | timestamp with time zone | yes |  |  |
 | verified_by | bigint | yes |  | FK → auth_user |
 
-*Constraints of asg_check_out:* asg_check_out_status_check (CHECK): CHECK (((status)::text = ANY ((ARRAY['PENDING'::character varying, 'DRAFT'::character varying, 'COMPLETED'::character varying])::text[]))) · asg_check_out_damage_charge_check (CHECK): CHECK ((damage_charge >= 0)) · asg_check_out_refund_amount_check (CHECK): CHECK ((refund_amount >= 0)) · asg_check_out_refund_status_check (CHECK): CHECK (((refund_status)::text = ANY ((ARRAY['NONE'::character varying, 'PENDING'::character varying, 'APPROVED'::character varying, 'PAID'::… · ck_checkout_completed (CHECK): CHECK ((((status)::text <> 'COMPLETED'::text) OR ((completed_at IS NOT NULL) AND (electricity IS NOT NULL) AND (water IS NOT NULL) AND (cond… · asg_check_out_allocation_id_key (UNIQUE): UNIQUE (allocation_id) · asg_check_out_deposit_held_check (CHECK): CHECK ((deposit_held >= 0)) · asg_check_out_utility_share_check (CHECK): CHECK ((utility_share >= 0)) · asg_check_out_unpaid_utility_check (CHECK): CHECK ((unpaid_utility >= 0)) · ck_checkout_verified (CHECK): CHECK (((verified_at IS NULL) OR (flagged_at IS NOT NULL)))
+*Constraints of asg_check_out:*
+
+- asg_check_out_status_check: CHECK (status IN ('PENDING', 'DRAFT', 'COMPLETED'))
+- asg_check_out_damage_charge_check: CHECK (damage_charge >= 0)
+- asg_check_out_refund_amount_check: CHECK (refund_amount >= 0)
+- asg_check_out_refund_status_check: CHECK (refund_status IN ('NONE', 'PENDING', 'APPROVED', 'PAID', 'REJECTED'))
+- ck_checkout_completed: CHECK ((status <> 'COMPLETED') OR ((completed_at IS NOT NULL) AND (electricity IS NOT NULL) AND (water IS NOT NULL) AND (condition_good IS NOT NULL) AND (key_returned IS NOT NULL)))
+- asg_check_out_allocation_id_key: UNIQUE (allocation_id)
+- asg_check_out_deposit_held_check: CHECK (deposit_held >= 0)
+- asg_check_out_utility_share_check: CHECK (utility_share >= 0)
+- asg_check_out_unpaid_utility_check: CHECK (unpaid_utility >= 0)
+- ck_checkout_verified: CHECK ((verified_at IS NULL) OR (flagged_at IS NOT NULL))
 
 Table: `asg_check_out_damage` (16 columns)
 | Column | Type | Null | Default | Key |
@@ -932,7 +1136,17 @@ Table: `asg_check_out_damage` (16 columns)
 | shared_with | integer | yes |  |  |
 | full_amount | bigint | yes |  |  |
 
-*Constraints of asg_check_out_damage:* asg_check_out_damage_amount_check (CHECK): CHECK ((amount >= 0)) · asg_check_out_damage_shared_with_check (CHECK): CHECK ((shared_with >= 1)) · asg_check_out_damage_full_amount_check (CHECK): CHECK ((full_amount >= 0)) · asg_check_out_damage_condition_check (CHECK): CHECK (((condition)::text = ANY ((ARRAY['GOOD'::character varying, 'WORN'::character varying, 'DAMAGED'::character varying, 'MISSING'::chara… · asg_check_out_damage_baseline_condition_check (CHECK): CHECK (((baseline_condition)::text = ANY ((ARRAY['GOOD'::character varying, 'WORN'::character varying, 'DAMAGED'::character varying, 'MISSIN… · asg_check_out_damage_unit_price_check (CHECK): CHECK ((unit_price >= 0)) · asg_check_out_damage_percent_check (CHECK): CHECK (((percent >= 0) AND (percent <= 100))) · asg_check_out_damage_source_check (CHECK): CHECK (((source)::text = ANY ((ARRAY['PERSONAL'::character varying, 'ACKNOWLEDGED'::character varying, 'OVERRIDE'::character varying])::text… · asg_check_out_damage_manager_review_check (CHECK): CHECK (((manager_review)::text = ANY ((ARRAY['PENDING'::character varying, 'KEPT'::character varying, 'DROPPED'::character varying])::text[]…
+*Constraints of asg_check_out_damage:*
+
+- asg_check_out_damage_amount_check: CHECK (amount >= 0)
+- asg_check_out_damage_shared_with_check: CHECK (shared_with >= 1)
+- asg_check_out_damage_full_amount_check: CHECK (full_amount >= 0)
+- asg_check_out_damage_condition_check: CHECK (condition IN ('GOOD', 'WORN', 'DAMAGED', 'MISSING'))
+- asg_check_out_damage_baseline_condition_check: CHECK (baseline_condition IN ('GOOD', 'WORN', 'DAMAGED', 'MISSING'))
+- asg_check_out_damage_unit_price_check: CHECK (unit_price >= 0)
+- asg_check_out_damage_percent_check: CHECK ((percent >= 0) AND (percent <= 100))
+- asg_check_out_damage_source_check: CHECK (source IN ('PERSONAL', 'ACKNOWLEDGED', 'OVERRIDE'))
+- asg_check_out_damage_manager_review_check: CHECK (manager_review IN ('PENDING', 'KEPT', 'DROPPED'))
 
 Table: `asg_check_out_declaration` (2 columns)
 | Column | Type | Null | Default | Key |
@@ -946,13 +1160,15 @@ Table: `asg_check_out_dispute` (8 columns)
 | id | bigint | no |  | PK |
 | allocation_id | bigint | no |  | FK → asg_allocation |
 | reason | character varying(500) | no |  |  |
-| status | character varying(10) | no | 'OPEN'::character varying |  |
+| status | character varying(10) | no | 'OPEN' |  |
 | created_at | timestamp with time zone | no | app_now() |  |
 | answer | character varying(500) | yes |  |  |
 | answered_at | timestamp with time zone | yes |  |  |
 | answered_by | bigint | yes |  | FK → auth_user |
 
-*Constraints of asg_check_out_dispute:* asg_check_out_dispute_status_check (CHECK): CHECK (((status)::text = ANY ((ARRAY['OPEN'::character varying, 'ANSWERED'::character varying])::text[])))
+*Constraints of asg_check_out_dispute:*
+
+- asg_check_out_dispute_status_check: CHECK (status IN ('OPEN', 'ANSWERED'))
 
 Table: `asg_check_out_dispute_item` (2 columns)
 | Column | Type | Null | Default | Key |
@@ -968,7 +1184,10 @@ Table: `asg_check_out_meter_report` (4 columns)
 | water | numeric | yes |  |  |
 | updated_at | timestamp with time zone | no | app_now() |  |
 
-*Constraints of asg_check_out_meter_report:* asg_check_out_meter_report_electricity_check (CHECK): CHECK ((electricity >= (0)::numeric)) · asg_check_out_meter_report_water_check (CHECK): CHECK ((water >= (0)::numeric))
+*Constraints of asg_check_out_meter_report:*
+
+- asg_check_out_meter_report_electricity_check: CHECK (electricity >= 0)
+- asg_check_out_meter_report_water_check: CHECK (water >= 0)
 
 Table: `asg_damage_claim` (15 columns)
 | Column | Type | Null | Default | Key |
@@ -978,7 +1197,7 @@ Table: `asg_damage_claim` (15 columns)
 | furniture_item_id | bigint | no |  | FK → inv_furniture_item |
 | condition | character varying(10) | no |  |  |
 | note | character varying(300) | yes |  |  |
-| status | character varying(12) | no | 'PENDING'::character varying |  |
+| status | character varying(12) | no | 'PENDING' |  |
 | amount | bigint | yes |  |  |
 | created_by | bigint | no |  | FK → auth_user |
 | created_at | timestamp with time zone | no | app_now() |  |
@@ -989,7 +1208,13 @@ Table: `asg_damage_claim` (15 columns)
 | reviewed_at | timestamp with time zone | yes |  |  |
 | review_note | character varying(300) | yes |  |  |
 
-*Constraints of asg_damage_claim:* asg_damage_claim_condition_check (CHECK): CHECK (((condition)::text = ANY ((ARRAY['DAMAGED'::character varying, 'MISSING'::character varying])::text[]))) · asg_damage_claim_status_check (CHECK): CHECK (((status)::text = ANY ((ARRAY['PENDING'::character varying, 'ACKNOWLEDGED'::character varying, 'DECLINED'::character varying, 'EXPIRE… · asg_damage_claim_amount_check (CHECK): CHECK ((amount >= 0)) · asg_damage_claim_manager_review_check (CHECK): CHECK (((manager_review)::text = ANY ((ARRAY['KEPT'::character varying, 'DROPPED'::character varying])::text[]))) · ck_damage_claim_review (CHECK): CHECK (((manager_review IS NULL) OR ((status)::text = 'DECLINED'::text)))
+*Constraints of asg_damage_claim:*
+
+- asg_damage_claim_condition_check: CHECK (condition IN ('DAMAGED', 'MISSING'))
+- asg_damage_claim_status_check: CHECK (status IN ('PENDING', 'ACKNOWLEDGED', 'DECLINED', 'EXPIRED', 'SETTLED'))
+- asg_damage_claim_amount_check: CHECK (amount >= 0)
+- asg_damage_claim_manager_review_check: CHECK (manager_review IN ('KEPT', 'DROPPED'))
+- ck_damage_claim_review: CHECK ((manager_review IS NULL) OR (status = 'DECLINED'))
 
 Table: `asg_furniture_report` (7 columns)
 | Column | Type | Null | Default | Key |
@@ -1002,7 +1227,10 @@ Table: `asg_furniture_report` (7 columns)
 | reported_at | timestamp with time zone | no | app_now() |  |
 | updated_at | timestamp with time zone | no | app_now() |  |
 
-*Constraints of asg_furniture_report:* asg_furniture_report_allocation_id_furniture_item_id_key (UNIQUE): UNIQUE (allocation_id, furniture_item_id) · asg_furniture_report_condition_check (CHECK): CHECK (((condition)::text = ANY ((ARRAY['WORN'::character varying, 'DAMAGED'::character varying, 'MISSING'::character varying])::text[])))
+*Constraints of asg_furniture_report:*
+
+- asg_furniture_report_allocation_id_furniture_item_id_key: UNIQUE (allocation_id, furniture_item_id)
+- asg_furniture_report_condition_check: CHECK (condition IN ('WORN', 'DAMAGED', 'MISSING'))
 
 Table: `asg_furniture_report_photo` (7 columns)
 | Column | Type | Null | Default | Key |
@@ -1015,7 +1243,10 @@ Table: `asg_furniture_report_photo` (7 columns)
 | created_at | timestamp with time zone | no | app_now() |  |
 | meter | character varying(16) | yes |  |  |
 
-*Constraints of asg_furniture_report_photo:* ck_asg_furniture_report_photo_meter_item (CHECK): CHECK (((meter IS NULL) OR (furniture_item_id IS NULL))) · ck_asg_furniture_report_photo_meter (CHECK): CHECK (((meter)::text = ANY ((ARRAY['ELECTRICITY'::character varying, 'WATER'::character varying])::text[])))
+*Constraints of asg_furniture_report_photo:*
+
+- ck_asg_furniture_report_photo_meter_item: CHECK ((meter IS NULL) OR (furniture_item_id IS NULL))
+- ck_asg_furniture_report_photo_meter: CHECK (meter IN ('ELECTRICITY', 'WATER'))
 
 Table: `asg_handover` (33 columns)
 | Column | Type | Null | Default | Key |
@@ -1023,7 +1254,7 @@ Table: `asg_handover` (33 columns)
 | id | bigint | no |  | PK |
 | allocation_id | bigint | no |  | FK → asg_allocation |
 | room_id | bigint | no |  | FK → inv_room |
-| status | character varying(10) | no | 'DRAFT'::character varying |  |
+| status | character varying(10) | no | 'DRAFT' |  |
 | source | character varying(10) | yes |  |  |
 | opened_at | timestamp with time zone | no |  |  |
 | due_at | timestamp with time zone | no |  |  |
@@ -1054,7 +1285,16 @@ Table: `asg_handover` (33 columns)
 | created_at | timestamp with time zone | no | app_now() |  |
 | version | bigint | no | 0 |  |
 
-*Constraints of asg_handover:* asg_handover_status_check (CHECK): CHECK (((status)::text = ANY ((ARRAY['DRAFT'::character varying, 'SUBMITTED'::character varying, 'VERIFYING'::character varying, 'FINAL'::ch… · asg_handover_source_check (CHECK): CHECK (((source)::text = ANY ((ARRAY['STUDENT'::character varying, 'VERIFIED'::character varying, 'AUTO'::character varying])::text[]))) · asg_handover_electricity_check (CHECK): CHECK ((electricity >= (0)::numeric)) · asg_handover_water_check (CHECK): CHECK ((water >= (0)::numeric)) · asg_handover_comparison_check (CHECK): CHECK (((comparison)::text = ANY ((ARRAY['MATCHED'::character varying, 'MINOR'::character varying, 'MAJOR'::character varying])::text[]))) · asg_handover_verified_electricity_check (CHECK): CHECK ((verified_electricity >= (0)::numeric)) · asg_handover_verified_water_check (CHECK): CHECK ((verified_water >= (0)::numeric)) · ck_handover_final (CHECK): CHECK ((((status)::text <> 'FINAL'::text) OR ((finalized_at IS NOT NULL) AND (source IS NOT NULL))))
+*Constraints of asg_handover:*
+
+- asg_handover_status_check: CHECK (status IN ('DRAFT', 'SUBMITTED', 'VERIFYING', 'FINAL', 'CANCELLED'))
+- asg_handover_source_check: CHECK (source IN ('STUDENT', 'VERIFIED', 'AUTO'))
+- asg_handover_electricity_check: CHECK (electricity >= 0)
+- asg_handover_water_check: CHECK (water >= 0)
+- asg_handover_comparison_check: CHECK (comparison IN ('MATCHED', 'MINOR', 'MAJOR'))
+- asg_handover_verified_electricity_check: CHECK (verified_electricity >= 0)
+- asg_handover_verified_water_check: CHECK (verified_water >= 0)
+- ck_handover_final: CHECK ((status <> 'FINAL') OR ((finalized_at IS NOT NULL) AND (source IS NOT NULL)))
 
 Table: `asg_handover_item` (10 columns)
 | Column | Type | Null | Default | Key |
@@ -1070,7 +1310,12 @@ Table: `asg_handover_item` (10 columns)
 | pre_existing | boolean | no | false |  |
 | baseline_at | timestamp with time zone | yes |  |  |
 
-*Constraints of asg_handover_item:* asg_handover_item_condition_check (CHECK): CHECK (((condition)::text = ANY ((ARRAY['GOOD'::character varying, 'WORN'::character varying, 'DAMAGED'::character varying, 'MISSING'::chara… · asg_handover_item_baseline_condition_check (CHECK): CHECK (((baseline_condition)::text = ANY ((ARRAY['GOOD'::character varying, 'WORN'::character varying, 'DAMAGED'::character varying, 'MISSIN… · asg_handover_item_baseline_source_check (CHECK): CHECK (((baseline_source)::text = ANY ((ARRAY['INSPECTION'::character varying, 'HANDOVER'::character varying, 'CHECK_OUT'::character varying… · asg_handover_item_verified_condition_check (CHECK): CHECK (((verified_condition)::text = ANY ((ARRAY['GOOD'::character varying, 'WORN'::character varying, 'DAMAGED'::character varying, 'MISSIN…
+*Constraints of asg_handover_item:*
+
+- asg_handover_item_condition_check: CHECK (condition IN ('GOOD', 'WORN', 'DAMAGED', 'MISSING'))
+- asg_handover_item_baseline_condition_check: CHECK (baseline_condition IN ('GOOD', 'WORN', 'DAMAGED', 'MISSING'))
+- asg_handover_item_baseline_source_check: CHECK (baseline_source IN ('INSPECTION', 'HANDOVER', 'CHECK_OUT'))
+- asg_handover_item_verified_condition_check: CHECK (verified_condition IN ('GOOD', 'WORN', 'DAMAGED', 'MISSING'))
 
 Table: `asg_handover_photo` (6 columns)
 | Column | Type | Null | Default | Key |
@@ -1094,7 +1339,11 @@ Table: `asg_item_charge` (8 columns)
 | amount | bigint | no |  |  |
 | created_at | timestamp with time zone | no | app_now() |  |
 
-*Constraints of asg_item_charge:* asg_item_charge_source_check (CHECK): CHECK (((source)::text = ANY ((ARRAY['CHECK_IN'::character varying, 'MAINTENANCE'::character varying])::text[]))) · asg_item_charge_amount_check (CHECK): CHECK ((amount >= 0)) · ux_item_charge (UNIQUE): UNIQUE (furniture_item_id, baseline_at)
+*Constraints of asg_item_charge:*
+
+- asg_item_charge_source_check: CHECK (source IN ('CHECK_IN', 'MAINTENANCE'))
+- asg_item_charge_amount_check: CHECK (amount >= 0)
+- ux_item_charge: UNIQUE (furniture_item_id, baseline_at)
 
 Table: `asg_late_check_in` (16 columns)
 | Column | Type | Null | Default | Key |
@@ -1107,16 +1356,21 @@ Table: `asg_late_check_in` (16 columns)
 | evidence_file_id | bigint | yes |  | FK → shared_file |
 | window_closed_at | timestamp with time zone | no |  |  |
 | suggested_deadline | date | yes |  |  |
-| status | character varying(10) | no | 'PENDING'::character varying |  |
+| status | character varying(10) | no | 'PENDING' |  |
 | deadline | date | yes |  |  |
 | decision_reason | character varying(500) | yes |  |  |
 | decided_by | bigint | yes |  | FK → auth_user |
 | decided_at | timestamp with time zone | yes |  |  |
 | created_at | timestamp with time zone | no | app_now() |  |
 | version | bigint | no | 0 |  |
-| source | character varying(6) | no | 'DESK'::character varying |  |
+| source | character varying(6) | no | 'DESK' |  |
 
-*Constraints of asg_late_check_in:* asg_late_check_in_status_check (CHECK): CHECK (((status)::text = ANY ((ARRAY['PENDING'::character varying, 'APPROVED'::character varying, 'REJECTED'::character varying])::text[]))) · ck_late_approved (CHECK): CHECK ((((status)::text <> 'APPROVED'::text) OR (deadline IS NOT NULL))) · ck_late_rejected (CHECK): CHECK ((((status)::text <> 'REJECTED'::text) OR (decision_reason IS NOT NULL))) · asg_late_check_in_source_check (CHECK): CHECK (((source)::text = ANY ((ARRAY['DESK'::character varying, 'ONLINE'::character varying])::text[])))
+*Constraints of asg_late_check_in:*
+
+- asg_late_check_in_status_check: CHECK (status IN ('PENDING', 'APPROVED', 'REJECTED'))
+- ck_late_approved: CHECK ((status <> 'APPROVED') OR (deadline IS NOT NULL))
+- ck_late_rejected: CHECK ((status <> 'REJECTED') OR (decision_reason IS NOT NULL))
+- asg_late_check_in_source_check: CHECK (source IN ('DESK', 'ONLINE'))
 
 Table: `asg_proposal_item` (12 columns)
 | Column | Type | Null | Default | Key |
@@ -1134,7 +1388,11 @@ Table: `asg_proposal_item` (12 columns)
 | waitlisted | boolean | no | false |  |
 | reason | character varying(500) | yes |  |  |
 
-*Constraints of asg_proposal_item:* ux_proposal_app (UNIQUE): UNIQUE (run_id, application_id) · asg_proposal_item_issue_tone_check (CHECK): CHECK (((issue_tone)::text = ANY ((ARRAY['INFO'::character varying, 'WARNING'::character varying, 'DANGER'::character varying])::text[]))) · ck_proposal_waitlist (CHECK): CHECK (((NOT waitlisted) OR (bed_id IS NULL)))
+*Constraints of asg_proposal_item:*
+
+- ux_proposal_app: UNIQUE (run_id, application_id)
+- asg_proposal_item_issue_tone_check: CHECK (issue_tone IN ('INFO', 'WARNING', 'DANGER'))
+- ck_proposal_waitlist: CHECK ((NOT waitlisted) OR (bed_id IS NULL))
 
 Table: `asg_renewal` (9 columns)
 | Column | Type | Null | Default | Key |
@@ -1149,7 +1407,10 @@ Table: `asg_renewal` (9 columns)
 | fees_issued_by | bigint | yes |  | FK → auth_user |
 | fees_closed_at | timestamp with time zone | yes |  |  |
 
-*Constraints of asg_renewal:* ck_renewal_terms (CHECK): CHECK ((term_id <> previous_term_id)) · ck_renewal_fees (CHECK): CHECK (((fees_issued_at IS NULL) = (fees_issued_by IS NULL)))
+*Constraints of asg_renewal:*
+
+- ck_renewal_terms: CHECK (term_id <> previous_term_id)
+- ck_renewal_fees: CHECK ((fees_issued_at IS NULL) = (fees_issued_by IS NULL))
 
 Table: `asg_room_record` (5 columns)
 | Column | Type | Null | Default | Key |
@@ -1160,7 +1421,9 @@ Table: `asg_room_record` (5 columns)
 | recorded_at | timestamp with time zone | no | app_now() |  |
 | recorded_by | bigint | no |  | FK → auth_user |
 
-*Constraints of asg_room_record:* asg_room_record_room_id_term_id_key (UNIQUE): UNIQUE (room_id, term_id)
+*Constraints of asg_room_record:*
+
+- asg_room_record_room_id_term_id_key: UNIQUE (room_id, term_id)
 
 Table: `asg_run` (17 columns)
 | Column | Type | Null | Default | Key |
@@ -1168,7 +1431,7 @@ Table: `asg_run` (17 columns)
 | id | bigint | no |  | PK |
 | term_id | bigint | no |  | FK → cfg_term |
 | kind | character varying(8) | no |  |  |
-| status | character varying(12) | no | 'RUNNING'::character varying |  |
+| status | character varying(12) | no | 'RUNNING' |  |
 | stage | smallint | no | 0 |  |
 | matching_snapshot_id | bigint | no |  | FK → cfg_matching_snapshot |
 | started_by | bigint | no |  | FK → auth_user |
@@ -1183,14 +1446,19 @@ Table: `asg_run` (17 columns)
 | version | bigint | no | 0 |  |
 | round | smallint | no | 1 |  |
 
-*Constraints of asg_run:* asg_run_kind_check (CHECK): CHECK (((kind)::text = ANY ((ARRAY['DRY_RUN'::character varying, 'REAL'::character varying, 'ROUND2'::character varying])::text[]))) · asg_run_status_check (CHECK): CHECK (((status)::text = ANY ((ARRAY['RUNNING'::character varying, 'PROPOSED'::character varying, 'IN_REVIEW'::character varying, 'COMMITTED… · asg_run_stage_check (CHECK): CHECK (((stage >= 0) AND (stage <= 5))) · asg_run_round_check (CHECK): CHECK ((round = ANY (ARRAY[1, 2])))
+*Constraints of asg_run:*
+
+- asg_run_kind_check: CHECK (kind IN ('DRY_RUN', 'REAL', 'ROUND2'))
+- asg_run_status_check: CHECK (status IN ('RUNNING', 'PROPOSED', 'IN_REVIEW', 'COMMITTED', 'FAILED', 'DISCARDED'))
+- asg_run_stage_check: CHECK ((stage >= 0) AND (stage <= 5))
+- asg_run_round_check: CHECK (round IN (1, 2))
 
 Table: `asg_run_block` (10 columns)
 | Column | Type | Null | Default | Key |
 |---|---|---|---|---|
 | run_id | bigint | no |  | PK, FK → asg_run |
 | building_id | bigint | no |  | PK, FK → inv_building |
-| status | character varying(10) | no | 'REVIEW'::character varying |  |
+| status | character varying(10) | no | 'REVIEW' |  |
 | submitted_by | bigint | yes |  | FK → auth_user |
 | submitted_at | timestamp with time zone | yes |  |  |
 | decided_by | bigint | yes |  | FK → auth_user |
@@ -1199,7 +1467,10 @@ Table: `asg_run_block` (10 columns)
 | committed_at | timestamp with time zone | yes |  |  |
 | version | bigint | no | 0 |  |
 
-*Constraints of asg_run_block:* asg_run_block_status_check (CHECK): CHECK (((status)::text = ANY ((ARRAY['REVIEW'::character varying, 'SUBMITTED'::character varying, 'APPROVED'::character varying, 'RETURNED':… · ck_run_block_returned (CHECK): CHECK ((((status)::text <> 'RETURNED'::text) OR (comment IS NOT NULL)))
+*Constraints of asg_run_block:*
+
+- asg_run_block_status_check: CHECK (status IN ('REVIEW', 'SUBMITTED', 'APPROVED', 'RETURNED', 'COMMITTED'))
+- ck_run_block_returned: CHECK ((status <> 'RETURNED') OR (comment IS NOT NULL))
 
 Table: `asg_stay` (10 columns)
 | Column | Type | Null | Default | Key |
@@ -1209,13 +1480,18 @@ Table: `asg_stay` (10 columns)
 | first_term_id | bigint | no |  | FK → cfg_term |
 | last_term_id | bigint | no |  | FK → cfg_term |
 | terms_used | smallint | no | 1 |  |
-| status | character varying(8) | no | 'ACTIVE'::character varying |  |
+| status | character varying(8) | no | 'ACTIVE' |  |
 | end_kind | character varying(12) | yes |  |  |
 | started_at | timestamp with time zone | no |  |  |
 | ended_at | timestamp with time zone | yes |  |  |
 | version | bigint | no | 0 |  |
 
-*Constraints of asg_stay:* asg_stay_terms_used_check (CHECK): CHECK ((terms_used >= 0)) · asg_stay_status_check (CHECK): CHECK (((status)::text = ANY ((ARRAY['ACTIVE'::character varying, 'ENDED'::character varying])::text[]))) · asg_stay_end_kind_check (CHECK): CHECK (((end_kind)::text = ANY ((ARRAY['COMPLETED'::character varying, 'ENDED_EARLY'::character varying, 'TERMINATED'::character varying])::… · ck_stay_ended (CHECK): CHECK ((((status)::text = 'ENDED'::text) = ((ended_at IS NOT NULL) AND (end_kind IS NOT NULL))))
+*Constraints of asg_stay:*
+
+- asg_stay_terms_used_check: CHECK (terms_used >= 0)
+- asg_stay_status_check: CHECK (status IN ('ACTIVE', 'ENDED'))
+- asg_stay_end_kind_check: CHECK (end_kind IN ('COMPLETED', 'ENDED_EARLY', 'TERMINATED'))
+- ck_stay_ended: CHECK ((status = 'ENDED') = ((ended_at IS NOT NULL) AND (end_kind IS NOT NULL)))
 
 Table: `asg_termination` (16 columns)
 | Column | Type | Null | Default | Key |
@@ -1227,7 +1503,7 @@ Table: `asg_termination` (16 columns)
 | reason | character varying(12) | no |  |  |
 | note | character varying(500) | yes |  |  |
 | debt | bigint | yes |  |  |
-| status | character varying(12) | no | 'NOTICE_SENT'::character varying |  |
+| status | character varying(12) | no | 'NOTICE_SENT' |  |
 | started_at | timestamp with time zone | no |  |  |
 | started_by | bigint | yes |  | FK → auth_user |
 | move_out_by | date | no |  |  |
@@ -1237,7 +1513,15 @@ Table: `asg_termination` (16 columns)
 | cancel_reason | character varying(500) | yes |  |  |
 | version | bigint | no | 0 |  |
 
-*Constraints of asg_termination:* asg_termination_reason_check (CHECK): CHECK (((reason)::text = ANY ((ARRAY['UTILITY_DEBT'::character varying, 'NOT_ENROLLED'::character varying, 'MANAGER'::character varying])::t… · asg_termination_debt_check (CHECK): CHECK ((debt >= 0)) · asg_termination_status_check (CHECK): CHECK (((status)::text = ANY ((ARRAY['NOTICE_SENT'::character varying, 'OVERDUE'::character varying, 'CHECKED_OUT'::character varying, 'CANC… · ck_termination_note (CHECK): CHECK ((((reason)::text <> 'MANAGER'::text) OR (note IS NOT NULL))) · ck_termination_cancel (CHECK): CHECK ((((status)::text <> 'CANCELLED'::text) OR (cancel_reason IS NOT NULL))) · ck_termination_ended (CHECK): CHECK ((((status)::text = ANY ((ARRAY['CHECKED_OUT'::character varying, 'CANCELLED'::character varying])::text[])) = (ended_at IS NOT NULL))… · ck_termination_overdue (CHECK): CHECK ((((status)::text <> 'OVERDUE'::text) OR (overdue_at IS NOT NULL)))
+*Constraints of asg_termination:*
+
+- asg_termination_reason_check: CHECK (reason IN ('UTILITY_DEBT', 'NOT_ENROLLED', 'MANAGER'))
+- asg_termination_debt_check: CHECK (debt >= 0)
+- asg_termination_status_check: CHECK (status IN ('NOTICE_SENT', 'OVERDUE', 'CHECKED_OUT', 'CANCELLED'))
+- ck_termination_note: CHECK ((reason <> 'MANAGER') OR (note IS NOT NULL))
+- ck_termination_cancel: CHECK ((status <> 'CANCELLED') OR (cancel_reason IS NOT NULL))
+- ck_termination_ended: CHECK ((status IN ('CHECKED_OUT', 'CANCELLED')) = (ended_at IS NOT NULL))
+- ck_termination_overdue: CHECK ((status <> 'OVERDUE') OR (overdue_at IS NOT NULL))
 
 **Billing (BIL): 11 tables**
 
@@ -1257,11 +1541,17 @@ Table: `bil_bank_transaction_archive` (16 columns)
 | reference_code | character varying(60) | yes |  |  |
 | raw | jsonb | no |  |  |
 | received_at | timestamp with time zone | no | app_now() |  |
-| match_status | character varying(16) | no | 'PENDING'::character varying |  |
+| match_status | character varying(16) | no | 'PENDING' |  |
 | invoice_id | bigint | yes |  | FK → bil_invoice |
 | processed_at | timestamp with time zone | yes |  |  |
 
-*Constraints of bil_bank_transaction_archive:* bil_bank_transaction_provider_check (CHECK): CHECK (((provider)::text = ANY ((ARRAY['SEPAY'::character varying, 'MOCK'::character varying])::text[]))) · bil_bank_transaction_transfer_type_check (CHECK): CHECK (((transfer_type)::text = ANY ((ARRAY['in'::character varying, 'out'::character varying])::text[]))) · bil_bank_transaction_amount_check (CHECK): CHECK ((amount >= 0)) · bil_bank_transaction_match_status_check (CHECK): CHECK (((match_status)::text = ANY ((ARRAY['PENDING'::character varying, 'MATCHED'::character varying, 'UNMATCHED'::character varying, 'AMOU… · ux_bank_txn (UNIQUE): UNIQUE (provider, provider_txn_id)
+*Constraints of bil_bank_transaction_archive:*
+
+- bil_bank_transaction_provider_check: CHECK (provider IN ('SEPAY', 'MOCK'))
+- bil_bank_transaction_transfer_type_check: CHECK (transfer_type IN ('in', 'out'))
+- bil_bank_transaction_amount_check: CHECK (amount >= 0)
+- bil_bank_transaction_match_status_check: CHECK (match_status IN ('PENDING', 'MATCHED', 'UNMATCHED', 'AMOUNT_MISMATCH', 'ALREADY_PAID', 'IGNORED'))
+- ux_bank_txn: UNIQUE (provider, provider_txn_id)
 
 Table: `bil_deferred_utility` (8 columns)
 | Column | Type | Null | Default | Key |
@@ -1275,7 +1565,10 @@ Table: `bil_deferred_utility` (8 columns)
 | created_at | timestamp with time zone | no | app_now() |  |
 | settled_at | timestamp with time zone | yes |  |  |
 
-*Constraints of bil_deferred_utility:* bil_deferred_utility_amount_check (CHECK): CHECK ((amount >= 0)) · bil_deferred_utility_allocation_id_period_id_key (UNIQUE): UNIQUE (allocation_id, period_id)
+*Constraints of bil_deferred_utility:*
+
+- bil_deferred_utility_amount_check: CHECK (amount >= 0)
+- bil_deferred_utility_allocation_id_period_id_key: UNIQUE (allocation_id, period_id)
 
 Table: `bil_invoice` (30 columns)
 | Column | Type | Null | Default | Key |
@@ -1289,7 +1582,7 @@ Table: `bil_invoice` (30 columns)
 | type | character varying(12) | no |  |  |
 | title | character varying(150) | no |  |  |
 | amount | bigint | no |  |  |
-| status | character varying(22) | no | 'UNPAID'::character varying |  |
+| status | character varying(22) | no | 'UNPAID' |  |
 | lines | jsonb | yes |  |  |
 | breakdown | jsonb | yes |  |  |
 | utility_deposit | bigint | no | 0 |  |
@@ -1311,7 +1604,18 @@ Table: `bil_invoice` (30 columns)
 | building_id | bigint | yes |  | FK → inv_building |
 | reminders_sent | smallint | no | 0 |  |
 
-*Constraints of bil_invoice:* bil_invoice_amount_check (CHECK): CHECK ((amount > 0)) · bil_invoice_status_check (CHECK): CHECK (((status)::text = ANY ((ARRAY['UPCOMING'::character varying, 'UNPAID'::character varying, 'AWAITING_CONFIRMATION'::character varying,… · bil_invoice_utility_deposit_check (CHECK): CHECK ((utility_deposit >= 0)) · ck_invoice_paid (CHECK): CHECK ((((status)::text = ANY ((ARRAY['PAID'::character varying, 'REFUNDED'::character varying])::text[])) = (paid_at IS NOT NULL))) · bil_invoice_code_key (UNIQUE): UNIQUE (code) · bil_invoice_transfer_content_key (UNIQUE): UNIQUE (transfer_content) · bil_invoice_gender_check (CHECK): CHECK ((gender = ANY (ARRAY['M'::bpchar, 'F'::bpchar]))) · ck_invoice_payment_method (CHECK): CHECK (((payment_method)::text = ANY ((ARRAY['VIETQR'::character varying, 'MANUAL'::character varying, 'TRANSFER'::character varying])::text… · bil_invoice_reminders_sent_check (CHECK): CHECK (((reminders_sent >= 0) AND (reminders_sent <= 2))) · ck_invoice_type (CHECK): CHECK (((type)::text = ANY ((ARRAY['DEPOSIT'::character varying, 'BALANCE'::character varying, 'UTILITY'::character varying, 'ROOM_CHANGE'::…
+*Constraints of bil_invoice:*
+
+- bil_invoice_amount_check: CHECK (amount > 0)
+- bil_invoice_status_check: CHECK (status IN ('UPCOMING', 'UNPAID', 'AWAITING_CONFIRMATION', 'PAID', 'OVERDUE', 'REFUNDED', 'VOID'))
+- bil_invoice_utility_deposit_check: CHECK (utility_deposit >= 0)
+- ck_invoice_paid: CHECK ((status IN ('PAID', 'REFUNDED')) = (paid_at IS NOT NULL))
+- bil_invoice_code_key: UNIQUE (code)
+- bil_invoice_transfer_content_key: UNIQUE (transfer_content)
+- bil_invoice_gender_check: CHECK (gender IN ('M', 'F'))
+- ck_invoice_payment_method: CHECK (payment_method IN ('VIETQR', 'MANUAL', 'TRANSFER'))
+- bil_invoice_reminders_sent_check: CHECK ((reminders_sent >= 0) AND (reminders_sent <= 2))
+- ck_invoice_type: CHECK (type IN ('DEPOSIT', 'BALANCE', 'UTILITY', 'ROOM_CHANGE', 'DAMAGE', 'TERM_FEE'))
 
 Table: `bil_meter_cut` (9 columns)
 | Column | Type | Null | Default | Key |
@@ -1326,7 +1630,9 @@ Table: `bil_meter_cut` (9 columns)
 | recorded_by | bigint | yes |  | FK → auth_user |
 | created_at | timestamp with time zone | no | app_now() |  |
 
-*Constraints of bil_meter_cut:* ck_meter_cut_reason (CHECK): CHECK (((reason)::text = ANY ((ARRAY['CHECK_IN'::character varying, 'CHECK_OUT'::character varying, 'ROOM_CHANGE'::character varying, 'SWAP'…
+*Constraints of bil_meter_cut:*
+
+- ck_meter_cut_reason: CHECK (reason IN ('CHECK_IN', 'CHECK_OUT', 'ROOM_CHANGE', 'SWAP', 'MOVE', 'TURNOVER'))
 
 Table: `bil_meter_period` (9 columns)
 | Column | Type | Null | Default | Key |
@@ -1341,7 +1647,10 @@ Table: `bil_meter_period` (9 columns)
 | closed_by | bigint | yes |  | FK → auth_user |
 | reminded_on | date | yes |  |  |
 
-*Constraints of bil_meter_period:* ck_meter_period (CHECK): CHECK ((period_start < period_end)) · ux_meter_period (UNIQUE): UNIQUE (building_id, period_start)
+*Constraints of bil_meter_period:*
+
+- ck_meter_period: CHECK (period_start < period_end)
+- ux_meter_period: UNIQUE (building_id, period_start)
 
 Table: `bil_meter_reading` (12 columns)
 | Column | Type | Null | Default | Key |
@@ -1353,13 +1662,17 @@ Table: `bil_meter_reading` (12 columns)
 | electricity_curr | numeric | yes |  |  |
 | water_prev | numeric | no |  |  |
 | water_curr | numeric | yes |  |  |
-| status | character varying(12) | no | 'MISSING'::character varying |  |
+| status | character varying(12) | no | 'MISSING' |  |
 | entered_by | bigint | yes |  | FK → auth_user |
 | entered_at | timestamp with time zone | yes |  |  |
 | confirmed_by | bigint | yes |  | FK → auth_user |
 | confirmed_at | timestamp with time zone | yes |  |  |
 
-*Constraints of bil_meter_reading:* bil_meter_reading_status_check (CHECK): CHECK (((status)::text = ANY ((ARRAY['MISSING'::character varying, 'ENTERED'::character varying, 'CHECK_VALUE'::character varying, 'CONFIRME… · ck_meter_monotonic (CHECK): CHECK ((((electricity_curr IS NULL) OR (electricity_curr >= electricity_prev)) AND ((water_curr IS NULL) OR (water_curr >= water_prev)))) · ux_meter_reading (UNIQUE): UNIQUE (period_id, room_id)
+*Constraints of bil_meter_reading:*
+
+- bil_meter_reading_status_check: CHECK (status IN ('MISSING', 'ENTERED', 'CHECK_VALUE', 'CONFIRMED'))
+- ck_meter_monotonic: CHECK (((electricity_curr IS NULL) OR (electricity_curr >= electricity_prev)) AND ((water_curr IS NULL) OR (water_curr >= water_prev)))
+- ux_meter_reading: UNIQUE (period_id, room_id)
 
 Table: `bil_no_check_out_settlement` (2 columns)
 | Column | Type | Null | Default | Key |
@@ -1374,7 +1687,7 @@ Table: `bil_payment` (12 columns)
 | invoice_id | bigint | no |  | FK → bil_invoice |
 | amount | bigint | no |  |  |
 | method | character varying(10) | no |  |  |
-| status | character varying(10) | no | 'CONFIRMED'::character varying |  |
+| status | character varying(10) | no | 'CONFIRMED' |  |
 | bank_transaction_id | bigint | yes |  | FK → bil_bank_transaction_archive |
 | reference | character varying(60) | yes |  |  |
 | receipt_file_id | bigint | yes |  | FK → shared_file |
@@ -1383,7 +1696,14 @@ Table: `bil_payment` (12 columns)
 | created_at | timestamp with time zone | no | app_now() |  |
 | claim_id | bigint | yes |  | FK → bil_payment_claim |
 
-*Constraints of bil_payment:* bil_payment_amount_check (CHECK): CHECK ((amount > 0)) · bil_payment_status_check (CHECK): CHECK (((status)::text = ANY ((ARRAY['CONFIRMED'::character varying, 'REVERSED'::character varying])::text[]))) · bil_payment_bank_transaction_id_key (UNIQUE): UNIQUE (bank_transaction_id) · bil_payment_claim_id_key (UNIQUE): UNIQUE (claim_id) · ck_payment_method (CHECK): CHECK (((method)::text = ANY ((ARRAY['VIETQR'::character varying, 'MANUAL'::character varying, 'TRANSFER'::character varying])::text[]))) · ck_payment_source (CHECK): CHECK (((((method)::text = 'VIETQR'::text) AND (bank_transaction_id IS NOT NULL)) OR (((method)::text = 'MANUAL'::text) AND (confirmed_by IS…
+*Constraints of bil_payment:*
+
+- bil_payment_amount_check: CHECK (amount > 0)
+- bil_payment_status_check: CHECK (status IN ('CONFIRMED', 'REVERSED'))
+- bil_payment_bank_transaction_id_key: UNIQUE (bank_transaction_id)
+- bil_payment_claim_id_key: UNIQUE (claim_id)
+- ck_payment_method: CHECK (method IN ('VIETQR', 'MANUAL', 'TRANSFER'))
+- ck_payment_source: CHECK (((method = 'VIETQR') AND (bank_transaction_id IS NOT NULL)) OR ((method = 'MANUAL') AND (confirmed_by IS NOT NULL) AND (reference IS NOT NULL)) OR ((method = 'TRANSFER') AND (claim_id IS NOT NULL) AND (confirmed_by IS NOT NULL)))
 
 Table: `bil_payment_claim` (12 columns)
 | Column | Type | Null | Default | Key |
@@ -1395,13 +1715,18 @@ Table: `bil_payment_claim` (12 columns)
 | claimed_by | bigint | no |  | FK → auth_user |
 | reference | character varying(60) | yes |  |  |
 | time_left_seconds | bigint | no |  |  |
-| status | character varying(10) | no | 'CLAIMED'::character varying |  |
+| status | character varying(10) | no | 'CLAIMED' |  |
 | decided_by | bigint | yes |  | FK → auth_user |
 | decided_at | timestamp with time zone | yes |  |  |
 | reason | character varying(500) | yes |  |  |
 | receipt_file_id | bigint | yes |  | FK → shared_file |
 
-*Constraints of bil_payment_claim:* bil_payment_claim_time_left_seconds_check (CHECK): CHECK ((time_left_seconds >= 0)) · bil_payment_claim_status_check (CHECK): CHECK (((status)::text = ANY ((ARRAY['CLAIMED'::character varying, 'CONFIRMED'::character varying, 'REJECTED'::character varying])::text[]))… · ck_claim_decided (CHECK): CHECK ((((status)::text = 'CLAIMED'::text) = (decided_at IS NULL))) · ck_claim_rejected (CHECK): CHECK ((((status)::text <> 'REJECTED'::text) OR (reason IS NOT NULL)))
+*Constraints of bil_payment_claim:*
+
+- bil_payment_claim_time_left_seconds_check: CHECK (time_left_seconds >= 0)
+- bil_payment_claim_status_check: CHECK (status IN ('CLAIMED', 'CONFIRMED', 'REJECTED'))
+- ck_claim_decided: CHECK ((status = 'CLAIMED') = (decided_at IS NULL))
+- ck_claim_rejected: CHECK ((status <> 'REJECTED') OR (reason IS NOT NULL))
 
 Table: `bil_refund` (25 columns)
 | Column | Type | Null | Default | Key |
@@ -1417,7 +1742,7 @@ Table: `bil_refund` (25 columns)
 | paid_amount | bigint | no |  |  |
 | amount | bigint | no |  |  |
 | exception | boolean | no | false |  |
-| status | character varying(10) | no | 'PENDING'::character varying |  |
+| status | character varying(10) | no | 'PENDING' |  |
 | note | character varying(500) | yes |  |  |
 | decided_by | bigint | yes |  | FK → auth_user |
 | decided_at | timestamp with time zone | yes |  |  |
@@ -1432,7 +1757,16 @@ Table: `bil_refund` (25 columns)
 | paid_at | timestamp with time zone | yes |  |  |
 | paid_by | bigint | yes |  | FK → auth_user |
 
-*Constraints of bil_refund:* bil_refund_paid_amount_check (CHECK): CHECK ((paid_amount >= 0)) · bil_refund_amount_check (CHECK): CHECK ((amount >= 0)) · bil_refund_status_check (CHECK): CHECK (((status)::text = ANY ((ARRAY['PENDING'::character varying, 'APPROVED'::character varying, 'REJECTED'::character varying, 'PAID'::cha… · ck_refund_amount (CHECK): CHECK ((amount <= paid_amount)) · ck_refund_note (CHECK): CHECK ((((status)::text <> 'REJECTED'::text) OR (note IS NOT NULL))) · ck_refund_exception_note (CHECK): CHECK (((NOT (exception AND ((status)::text = 'APPROVED'::text))) OR (note IS NOT NULL))) · bil_refund_gender_check (CHECK): CHECK ((gender = ANY (ARRAY['M'::bpchar, 'F'::bpchar]))) · ck_refund_source (CHECK): CHECK (((source_type)::text = ANY ((ARRAY['APPLICATION_CANCEL'::character varying, 'CHECK_OUT'::character varying, 'ROOM_CHANGE'::character …
+*Constraints of bil_refund:*
+
+- bil_refund_paid_amount_check: CHECK (paid_amount >= 0)
+- bil_refund_amount_check: CHECK (amount >= 0)
+- bil_refund_status_check: CHECK (status IN ('PENDING', 'APPROVED', 'REJECTED', 'PAID'))
+- ck_refund_amount: CHECK (amount <= paid_amount)
+- ck_refund_note: CHECK ((status <> 'REJECTED') OR (note IS NOT NULL))
+- ck_refund_exception_note: CHECK ((NOT (exception AND (status = 'APPROVED'))) OR (note IS NOT NULL))
+- bil_refund_gender_check: CHECK (gender IN ('M', 'F'))
+- ck_refund_source: CHECK (source_type IN ('APPLICATION_CANCEL', 'CHECK_OUT', 'ROOM_CHANGE', 'OTHER', 'FORFEIT', 'TERMINATION', 'ROOM_CLASS'))
 
 Table: `bil_utility_warning` (13 columns)
 | Column | Type | Null | Default | Key |
@@ -1451,7 +1785,14 @@ Table: `bil_utility_warning` (13 columns)
 | closed_at | timestamp with time zone | yes |  |  |
 | closed_reason | character varying(10) | yes |  |  |
 
-*Constraints of bil_utility_warning:* bil_utility_warning_level_check (CHECK): CHECK (((level)::text = ANY ((ARRAY['FIRST'::character varying, 'FINAL'::character varying])::text[]))) · bil_utility_warning_overdue_count_check (CHECK): CHECK ((overdue_count >= 0)) · bil_utility_warning_debt_check (CHECK): CHECK ((debt >= 0)) · bil_utility_warning_closed_reason_check (CHECK): CHECK (((closed_reason)::text = ANY ((ARRAY['PAID'::character varying, 'TERMINATED'::character varying, 'ENDED'::character varying])::text[]… · ck_warning_final (CHECK): CHECK ((((level)::text = 'FINAL'::text) = (terminate_on IS NOT NULL))) · ck_warning_closed (CHECK): CHECK (((closed_at IS NULL) = (closed_reason IS NULL)))
+*Constraints of bil_utility_warning:*
+
+- bil_utility_warning_level_check: CHECK (level IN ('FIRST', 'FINAL'))
+- bil_utility_warning_overdue_count_check: CHECK (overdue_count >= 0)
+- bil_utility_warning_debt_check: CHECK (debt >= 0)
+- bil_utility_warning_closed_reason_check: CHECK (closed_reason IN ('PAID', 'TERMINATED', 'ENDED'))
+- ck_warning_final: CHECK ((level = 'FINAL') = (terminate_on IS NOT NULL))
+- ck_warning_closed: CHECK ((closed_at IS NULL) = (closed_reason IS NULL))
 
 **Requests (REQ): 8 tables**
 
@@ -1466,9 +1807,9 @@ Table: `req_escalation` (22 columns)
 | source_id | bigint | no |  |  |
 | title | character varying(200) | no |  |  |
 | why | character varying(500) | no |  |  |
-| tone | character varying(10) | no | 'WARNING'::character varying |  |
+| tone | character varying(10) | no | 'WARNING' |  |
 | owner_id | bigint | yes |  | FK → auth_user |
-| status | character varying(8) | no | 'OPEN'::character varying |  |
+| status | character varying(8) | no | 'OPEN' |  |
 | opened_at | timestamp with time zone | no | app_now() |  |
 | handled_action | character varying(20) | yes |  |  |
 | handled_at | timestamp with time zone | yes |  |  |
@@ -1481,7 +1822,13 @@ Table: `req_escalation` (22 columns)
 | room_code | character varying(20) | yes |  |  |
 | link | character varying(200) | yes |  |  |
 
-*Constraints of req_escalation:* req_escalation_kind_check (CHECK): CHECK (((kind)::text = ANY ((ARRAY['SLA_BREACH'::character varying, 'NO_ASSIGNEE'::character varying, 'REOPENED'::character varying, 'NO_BED… · req_escalation_source_type_check (CHECK): CHECK (((source_type)::text = ANY ((ARRAY['MAINTENANCE'::character varying, 'ROOM_CHANGE'::character varying, 'SWAP'::character varying, 'AP… · req_escalation_tone_check (CHECK): CHECK (((tone)::text = ANY ((ARRAY['INFO'::character varying, 'WARNING'::character varying, 'DANGER'::character varying])::text[]))) · req_escalation_status_check (CHECK): CHECK (((status)::text = ANY ((ARRAY['OPEN'::character varying, 'HANDLED'::character varying])::text[]))) · req_escalation_handled_action_check (CHECK): CHECK (((handled_action)::text = ANY ((ARRAY['REASSIGN'::character varying, 'TEMPORARY_BED'::character varying, 'CLOSED'::character varying]…
+*Constraints of req_escalation:*
+
+- req_escalation_kind_check: CHECK (kind IN ('SLA_BREACH', 'NO_ASSIGNEE', 'REOPENED', 'NO_BED', 'MANUAL'))
+- req_escalation_source_type_check: CHECK (source_type IN ('MAINTENANCE', 'ROOM_CHANGE', 'SWAP', 'APPLICATION'))
+- req_escalation_tone_check: CHECK (tone IN ('INFO', 'WARNING', 'DANGER'))
+- req_escalation_status_check: CHECK (status IN ('OPEN', 'HANDLED'))
+- req_escalation_handled_action_check: CHECK (handled_action IN ('REASSIGN', 'TEMPORARY_BED', 'CLOSED'))
 
 Table: `req_escalation_event` (4 columns)
 | Column | Type | Null | Default | Key |
@@ -1505,7 +1852,7 @@ Table: `req_room_change` (23 columns)
 | reason_code | character varying(40) | no |  |  |
 | details | character varying(1000) | yes |  |  |
 | price_difference | bigint | no | 0 |  |
-| status | character varying(10) | no | 'SUBMITTED'::character varying |  |
+| status | character varying(10) | no | 'SUBMITTED' |  |
 | assignee_id | bigint | yes |  | FK → auth_user |
 | sla_due_at | timestamp with time zone | yes |  |  |
 | target_bed_id | bigint | yes |  | FK → inv_bed |
@@ -1518,7 +1865,13 @@ Table: `req_room_change` (23 columns)
 | version | bigint | no | 0 |  |
 | building_id | bigint | no |  | FK → inv_building |
 
-*Constraints of req_room_change:* req_room_change_kind_check (CHECK): CHECK (((kind)::text = ANY ((ARRAY['SAME'::character varying, 'CLASS'::character varying, 'TYPE'::character varying])::text[]))) · req_room_change_status_check (CHECK): CHECK (((status)::text = ANY ((ARRAY['SUBMITTED'::character varying, 'PENDING'::character varying, 'APPROVED'::character varying, 'REJECTED'… · ck_rc_approved (CHECK): CHECK ((((status)::text <> 'APPROVED'::text) OR (target_bed_id IS NOT NULL))) · ck_rc_rejected (CHECK): CHECK ((((status)::text <> 'REJECTED'::text) OR (decision_reason IS NOT NULL))) · req_room_change_code_key (UNIQUE): UNIQUE (code)
+*Constraints of req_room_change:*
+
+- req_room_change_kind_check: CHECK (kind IN ('SAME', 'CLASS', 'TYPE'))
+- req_room_change_status_check: CHECK (status IN ('SUBMITTED', 'PENDING', 'APPROVED', 'REJECTED', 'CANCELLED'))
+- ck_rc_approved: CHECK ((status <> 'APPROVED') OR (target_bed_id IS NOT NULL))
+- ck_rc_rejected: CHECK ((status <> 'REJECTED') OR (decision_reason IS NOT NULL))
+- req_room_change_code_key: UNIQUE (code)
 
 Table: `req_room_class_change` (19 columns)
 | Column | Type | Null | Default | Key |
@@ -1543,7 +1896,13 @@ Table: `req_room_class_change` (19 columns)
 | submitted_at | timestamp with time zone | no |  |  |
 | version | bigint | no | 0 |  |
 
-*Constraints of req_room_class_change:* req_room_class_change_requester_role_check (CHECK): CHECK (((requester_role)::text = ANY ((ARRAY['STUDENT'::character varying, 'MANAGER'::character varying])::text[]))) · req_room_class_change_status_check (CHECK): CHECK (((status)::text = ANY ((ARRAY['AWAITING_CONSENT'::character varying, 'SUBMITTED'::character varying, 'APPROVED'::character varying, '… · ck_class_change_classes (CHECK): CHECK ((from_class_id <> to_class_id)) · ck_class_change_decided (CHECK): CHECK ((((status)::text <> ALL ((ARRAY['APPROVED'::character varying, 'REJECTED'::character varying, 'SET_BACK'::character varying])::text[]… · req_room_class_change_code_key (UNIQUE): UNIQUE (code)
+*Constraints of req_room_class_change:*
+
+- req_room_class_change_requester_role_check: CHECK (requester_role IN ('STUDENT', 'MANAGER'))
+- req_room_class_change_status_check: CHECK (status IN ('AWAITING_CONSENT', 'SUBMITTED', 'APPROVED', 'REJECTED', 'CANCELLED', 'SET_BACK'))
+- ck_class_change_classes: CHECK (from_class_id <> to_class_id)
+- ck_class_change_decided: CHECK ((status NOT IN ('APPROVED', 'REJECTED', 'SET_BACK')) OR (decided_at IS NOT NULL))
+- req_room_class_change_code_key: UNIQUE (code)
 
 Table: `req_room_class_consent` (6 columns)
 | Column | Type | Null | Default | Key |
@@ -1551,11 +1910,14 @@ Table: `req_room_class_consent` (6 columns)
 | change_id | bigint | no |  | PK, FK → req_room_class_change |
 | student_id | bigint | no |  | PK, FK → auth_user |
 | allocation_id | bigint | no |  | FK → asg_allocation |
-| status | character varying(8) | no | 'PENDING'::character varying |  |
+| status | character varying(8) | no | 'PENDING' |  |
 | asked_at | timestamp with time zone | no |  |  |
 | answered_at | timestamp with time zone | yes |  |  |
 
-*Constraints of req_room_class_consent:* req_room_class_consent_status_check (CHECK): CHECK (((status)::text = ANY ((ARRAY['PENDING'::character varying, 'AGREED'::character varying, 'DECLINED'::character varying])::text[]))) · ck_consent_answered (CHECK): CHECK ((((status)::text = 'PENDING'::text) = (answered_at IS NULL)))
+*Constraints of req_room_class_consent:*
+
+- req_room_class_consent_status_check: CHECK (status IN ('PENDING', 'AGREED', 'DECLINED'))
+- ck_consent_answered: CHECK ((status = 'PENDING') = (answered_at IS NULL))
 
 Table: `req_routing_rule` (11 columns)
 | Column | Type | Null | Default | Key |
@@ -1563,7 +1925,7 @@ Table: `req_routing_rule` (11 columns)
 | id | bigint | no |  | PK |
 | building_id | bigint | no |  | FK → inv_building |
 | request_type | character varying(20) | no |  |  |
-| scope | character varying(100) | no | 'ALL'::character varying |  |
+| scope | character varying(100) | no | 'ALL' |  |
 | condition | character varying(100) | yes |  |  |
 | assignee_id | bigint | no |  | FK → auth_user |
 | fallback_id | bigint | yes |  | FK → auth_user |
@@ -1572,7 +1934,10 @@ Table: `req_routing_rule` (11 columns)
 | updated_at | timestamp with time zone | no | app_now() |  |
 | version | bigint | no | 0 |  |
 
-*Constraints of req_routing_rule:* req_routing_rule_request_type_check (CHECK): CHECK (((request_type)::text = ANY ((ARRAY['MAINTENANCE'::character varying, 'ROOM_CHANGE'::character varying, 'SWAP'::character varying, 'P… · ck_routing_fallback (CHECK): CHECK (((fallback_id IS NULL) OR (fallback_id <> assignee_id)))
+*Constraints of req_routing_rule:*
+
+- req_routing_rule_request_type_check: CHECK (request_type IN ('MAINTENANCE', 'ROOM_CHANGE', 'SWAP', 'PAYMENT', 'LATE_CHECK_IN'))
+- ck_routing_fallback: CHECK ((fallback_id IS NULL) OR (fallback_id <> assignee_id))
 
 Table: `req_sla_policy` (6 columns)
 | Column | Type | Null | Default | Key |
@@ -1584,7 +1949,11 @@ Table: `req_sla_policy` (6 columns)
 | updated_at | timestamp with time zone | no | app_now() |  |
 | updated_by | bigint | yes |  | FK → auth_user |
 
-*Constraints of req_sla_policy:* req_sla_policy_urgent_hours_check (CHECK): CHECK ((urgent_hours > 0)) · req_sla_policy_normal_hours_check (CHECK): CHECK ((normal_hours > 0)) · req_sla_policy_room_change_hours_check (CHECK): CHECK ((room_change_hours > 0))
+*Constraints of req_sla_policy:*
+
+- req_sla_policy_urgent_hours_check: CHECK (urgent_hours > 0)
+- req_sla_policy_normal_hours_check: CHECK (normal_hours > 0)
+- req_sla_policy_room_change_hours_check: CHECK (room_change_hours > 0)
 
 Table: `req_swap` (21 columns)
 | Column | Type | Null | Default | Key |
@@ -1594,7 +1963,7 @@ Table: `req_swap` (21 columns)
 | kind | character varying(6) | no |  |  |
 | a_allocation_id | bigint | no |  | FK → asg_allocation |
 | b_allocation_id | bigint | no |  | FK → asg_allocation |
-| status | character varying(10) | no | 'INVITED'::character varying |  |
+| status | character varying(10) | no | 'INVITED' |  |
 | cross_block | boolean | no |  |  |
 | price_difference | bigint | no | 0 |  |
 | reason | character varying(500) | yes |  |  |
@@ -1611,7 +1980,12 @@ Table: `req_swap` (21 columns)
 | staff_decided_at | timestamp with time zone | yes |  |  |
 | a_student_id | bigint | no |  | FK → auth_user |
 
-*Constraints of req_swap:* ck_swap_distinct (CHECK): CHECK ((a_allocation_id <> b_allocation_id)) · ck_swap_rejected (CHECK): CHECK ((((status)::text <> 'REJECTED'::text) OR (decision_reason IS NOT NULL))) · ck_swap_status (CHECK): CHECK (((status)::text = ANY ((ARRAY['INVITED'::character varying, 'DECLINED'::character varying, 'EXPIRED'::character varying, 'PENDING'::c… · ck_swap_kind (CHECK): CHECK (((kind)::text = 'DIRECT'::text))
+*Constraints of req_swap:*
+
+- ck_swap_distinct: CHECK (a_allocation_id <> b_allocation_id)
+- ck_swap_rejected: CHECK ((status <> 'REJECTED') OR (decision_reason IS NOT NULL))
+- ck_swap_status: CHECK (status IN ('INVITED', 'DECLINED', 'EXPIRED', 'PENDING', 'TO_MANAGER', 'APPROVED', 'REJECTED', 'CANCELLED'))
+- ck_swap_kind: CHECK (kind = 'DIRECT')
 
 **Maintenance (MNT): 11 tables**
 
@@ -1622,12 +1996,16 @@ Table: `mnt_checklist` (8 columns)
 | family_key | character varying(40) | no |  |  |
 | name | character varying(150) | no |  |  |
 | version | smallint | no |  |  |
-| status | character varying(10) | no | 'DRAFT'::character varying |  |
+| status | character varying(10) | no | 'DRAFT' |  |
 | published_at | timestamp with time zone | yes |  |  |
 | archived_at | timestamp with time zone | yes |  |  |
 | updated_at | timestamp with time zone | no | app_now() |  |
 
-*Constraints of mnt_checklist:* mnt_checklist_version_check (CHECK): CHECK ((version > 0)) · mnt_checklist_status_check (CHECK): CHECK (((status)::text = ANY ((ARRAY['DRAFT'::character varying, 'PUBLISHED'::character varying, 'REPLACED'::character varying, 'ARCHIVED'::… · ux_checklist_version (UNIQUE): UNIQUE (family_key, version)
+*Constraints of mnt_checklist:*
+
+- mnt_checklist_version_check: CHECK (version > 0)
+- mnt_checklist_status_check: CHECK (status IN ('DRAFT', 'PUBLISHED', 'REPLACED', 'ARCHIVED'))
+- ux_checklist_version: UNIQUE (family_key, version)
 
 Table: `mnt_checklist_item` (6 columns)
 | Column | Type | Null | Default | Key |
@@ -1639,7 +2017,9 @@ Table: `mnt_checklist_item` (6 columns)
 | severity | character varying(8) | no |  |  |
 | sort_order | smallint | no | 0 |  |
 
-*Constraints of mnt_checklist_item:* mnt_checklist_item_severity_check (CHECK): CHECK (((severity)::text = ANY ((ARRAY['CRITICAL'::character varying, 'MAJOR'::character varying, 'MINOR'::character varying, 'TRIVIAL'::cha…
+*Constraints of mnt_checklist_item:*
+
+- mnt_checklist_item_severity_check: CHECK (severity IN ('CRITICAL', 'MAJOR', 'MINOR', 'TRIVIAL'))
 
 Table: `mnt_inspection_photo` (6 columns)
 | Column | Type | Null | Default | Key |
@@ -1651,7 +2031,9 @@ Table: `mnt_inspection_photo` (6 columns)
 | taken_by | bigint | no |  | FK → auth_user |
 | created_at | timestamp with time zone | no | app_now() |  |
 
-*Constraints of mnt_inspection_photo:* mnt_inspection_photo_check_key_check (CHECK): CHECK (((check_key IS NULL) OR ((check_key)::text ~ '^FURNITURE:[0-9]+$'::text)))
+*Constraints of mnt_inspection_photo:*
+
+- mnt_inspection_photo_check_key_check: CHECK ((check_key IS NULL) OR (check_key ~ '^FURNITURE:[0-9]+$'))
 
 Table: `mnt_inspection_result` (5 columns)
 | Column | Type | Null | Default | Key |
@@ -1662,7 +2044,9 @@ Table: `mnt_inspection_result` (5 columns)
 | note | character varying(500) | yes |  |  |
 | created_request_id | bigint | yes |  | FK → mnt_request |
 
-*Constraints of mnt_inspection_result:* mnt_inspection_result_result_check (CHECK): CHECK (((result)::text = ANY ((ARRAY['PASS'::character varying, 'FAIL'::character varying, 'NOT_CHECKED'::character varying])::text[])))
+*Constraints of mnt_inspection_result:*
+
+- mnt_inspection_result_result_check: CHECK (result IN ('PASS', 'FAIL', 'NOT_CHECKED'))
 
 Table: `mnt_inspection_room` (9 columns)
 | Column | Type | Null | Default | Key |
@@ -1670,14 +2054,19 @@ Table: `mnt_inspection_room` (9 columns)
 | id | bigint | no |  | PK |
 | run_id | bigint | no |  | FK → mnt_inspection_run |
 | room_id | bigint | no |  | FK → inv_room |
-| status | character varying(12) | no | 'PENDING'::character varying |  |
+| status | character varying(12) | no | 'PENDING' |  |
 | inspected_at | timestamp with time zone | yes |  |  |
 | electricity | numeric | yes |  |  |
 | water | numeric | yes |  |  |
 | meter_replaced | boolean | no | false |  |
 | inspected_by | bigint | yes |  | FK → auth_user |
 
-*Constraints of mnt_inspection_room:* mnt_inspection_room_status_check (CHECK): CHECK (((status)::text = ANY ((ARRAY['PENDING'::character varying, 'INSPECTED'::character varying, 'UNREACHABLE'::character varying])::text[… · ux_inspection_room (UNIQUE): UNIQUE (run_id, room_id) · mnt_inspection_room_electricity_check (CHECK): CHECK ((electricity >= (0)::numeric)) · mnt_inspection_room_water_check (CHECK): CHECK ((water >= (0)::numeric))
+*Constraints of mnt_inspection_room:*
+
+- mnt_inspection_room_status_check: CHECK (status IN ('PENDING', 'INSPECTED', 'UNREACHABLE'))
+- ux_inspection_room: UNIQUE (run_id, room_id)
+- mnt_inspection_room_electricity_check: CHECK (electricity >= 0)
+- mnt_inspection_room_water_check: CHECK (water >= 0)
 
 Table: `mnt_inspection_room_check` (6 columns)
 | Column | Type | Null | Default | Key |
@@ -1689,7 +2078,11 @@ Table: `mnt_inspection_room_check` (6 columns)
 | created_request_id | bigint | yes |  | FK → mnt_request |
 | condition | character varying(10) | yes |  |  |
 
-*Constraints of mnt_inspection_room_check:* ck_inspection_check_key (CHECK): CHECK ((((check_key)::text = 'PEOPLE'::text) OR ((check_key)::text ~ '^FURNITURE:[0-9]+$'::text))) · mnt_inspection_room_check_result_check (CHECK): CHECK (((result)::text = ANY ((ARRAY['PASS'::character varying, 'FAIL'::character varying, 'NOT_CHECKED'::character varying])::text[]))) · mnt_inspection_room_check_condition_check (CHECK): CHECK (((condition)::text = ANY ((ARRAY['GOOD'::character varying, 'WORN'::character varying, 'DAMAGED'::character varying, 'MISSING'::chara…
+*Constraints of mnt_inspection_room_check:*
+
+- ck_inspection_check_key: CHECK ((check_key = 'PEOPLE') OR (check_key ~ '^FURNITURE:[0-9]+$'))
+- mnt_inspection_room_check_result_check: CHECK (result IN ('PASS', 'FAIL', 'NOT_CHECKED'))
+- mnt_inspection_room_check_condition_check: CHECK (condition IN ('GOOD', 'WORN', 'DAMAGED', 'MISSING'))
 
 Table: `mnt_inspection_run` (11 columns)
 | Column | Type | Null | Default | Key |
@@ -1701,12 +2094,14 @@ Table: `mnt_inspection_run` (11 columns)
 | run_date | date | no |  |  |
 | due_at | timestamp with time zone | no |  |  |
 | inspector_id | bigint | yes |  | FK → auth_user |
-| status | character varying(12) | no | 'SCHEDULED'::character varying |  |
+| status | character varying(12) | no | 'SCHEDULED' |  |
 | submitted_at | timestamp with time zone | yes |  |  |
 | created_at | timestamp with time zone | no | app_now() |  |
 | follow_up_of | bigint | yes |  | FK → mnt_inspection_run |
 
-*Constraints of mnt_inspection_run:* mnt_inspection_run_status_check (CHECK): CHECK (((status)::text = ANY ((ARRAY['SCHEDULED'::character varying, 'IN_PROGRESS'::character varying, 'SUBMITTED'::character varying])::tex…
+*Constraints of mnt_inspection_run:*
+
+- mnt_inspection_run_status_check: CHECK (status IN ('SCHEDULED', 'IN_PROGRESS', 'SUBMITTED'))
 
 Table: `mnt_inspection_schedule` (16 columns)
 | Column | Type | Null | Default | Key |
@@ -1723,12 +2118,19 @@ Table: `mnt_inspection_schedule` (16 columns)
 | create_requests | boolean | no | true |  |
 | notify_residents | boolean | no | true |  |
 | next_run_at | timestamp with time zone | yes |  |  |
-| status | character varying(12) | no | 'ACTIVE'::character varying |  |
+| status | character varying(12) | no | 'ACTIVE' |  |
 | created_at | timestamp with time zone | no | app_now() |  |
 | version | bigint | no | 0 |  |
-| kind | character varying(12) | no | 'PERIODIC'::character varying |  |
+| kind | character varying(12) | no | 'PERIODIC' |  |
 
-*Constraints of mnt_inspection_schedule:* mnt_inspection_schedule_repeat_check (CHECK): CHECK (((repeat)::text = ANY ((ARRAY['ONCE'::character varying, 'WEEKLY'::character varying, 'MONTHLY'::character varying, 'TERMLY'::charact… · mnt_inspection_schedule_due_within_days_check (CHECK): CHECK ((due_within_days > 0)) · ck_schedule_floors (CHECK): CHECK ((((scope)::text <> 'FLOORS'::text) OR (floors IS NOT NULL))) · mnt_inspection_schedule_kind_check (CHECK): CHECK (((kind)::text = ANY ((ARRAY['PERIODIC'::character varying, 'PRE_ARRIVAL'::character varying])::text[]))) · ck_inspection_schedule_scope (CHECK): CHECK (((scope)::text = ANY ((ARRAY['ALL_ROOMS'::character varying, 'OCCUPIED'::character varying, 'EMPTY'::character varying, 'FLOORS'::cha… · mnt_inspection_schedule_status_check (CHECK): CHECK (((status)::text = ANY ((ARRAY['ACTIVE'::character varying, 'PAUSED'::character varying, 'COMPLETED'::character varying])::text[])))
+*Constraints of mnt_inspection_schedule:*
+
+- mnt_inspection_schedule_repeat_check: CHECK (repeat IN ('ONCE', 'WEEKLY', 'MONTHLY', 'TERMLY'))
+- mnt_inspection_schedule_due_within_days_check: CHECK (due_within_days > 0)
+- ck_schedule_floors: CHECK ((scope <> 'FLOORS') OR (floors IS NOT NULL))
+- mnt_inspection_schedule_kind_check: CHECK (kind IN ('PERIODIC', 'PRE_ARRIVAL'))
+- ck_inspection_schedule_scope: CHECK (scope IN ('ALL_ROOMS', 'OCCUPIED', 'EMPTY', 'FLOORS', 'INCOMING'))
+- mnt_inspection_schedule_status_check: CHECK (status IN ('ACTIVE', 'PAUSED', 'COMPLETED'))
 
 Table: `mnt_request` (28 columns)
 | Column | Type | Null | Default | Key |
@@ -1739,7 +2141,7 @@ Table: `mnt_request` (28 columns)
 | room_id | bigint | no |  | FK → inv_room |
 | bed_id | bigint | yes |  | FK → inv_bed |
 | reporter_id | bigint | no |  | FK → auth_user |
-| source | character varying(10) | no | 'STUDENT'::character varying |  |
+| source | character varying(10) | no | 'STUDENT' |  |
 | title | character varying(150) | no |  |  |
 | description | character varying(2000) | no |  |  |
 | category | character varying(40) | no |  |  |
@@ -1747,7 +2149,7 @@ Table: `mnt_request` (28 columns)
 | urgency | character varying(8) | no |  |  |
 | priority | character varying(8) | no |  |  |
 | staff_may_enter | boolean | no | false |  |
-| status | character varying(12) | no | 'SUBMITTED'::character varying |  |
+| status | character varying(12) | no | 'SUBMITTED' |  |
 | assignee_id | bigint | yes |  | FK → auth_user |
 | visit_window_start | timestamp with time zone | yes |  |  |
 | visit_window_end | timestamp with time zone | yes |  |  |
@@ -1762,7 +2164,15 @@ Table: `mnt_request` (28 columns)
 | room_code | character varying(20) | no |  |  |
 | furniture_item_id | bigint | yes |  | FK → inv_furniture_item |
 
-*Constraints of mnt_request:* mnt_request_source_check (CHECK): CHECK (((source)::text = ANY ((ARRAY['STUDENT'::character varying, 'STAFF'::character varying, 'INSPECTION'::character varying])::text[]))) · mnt_request_urgency_check (CHECK): CHECK (((urgency)::text = ANY ((ARRAY['NORMAL'::character varying, 'URGENT'::character varying])::text[]))) · mnt_request_priority_check (CHECK): CHECK (((priority)::text = ANY ((ARRAY['HIGH'::character varying, 'MEDIUM'::character varying, 'LOW'::character varying])::text[]))) · mnt_request_status_check (CHECK): CHECK (((status)::text = ANY ((ARRAY['SUBMITTED'::character varying, 'ASSIGNED'::character varying, 'IN_PROGRESS'::character varying, 'RESOL… · ck_mnt_assigned (CHECK): CHECK ((((status)::text = ANY ((ARRAY['SUBMITTED'::character varying, 'CLOSED'::character varying])::text[])) OR (assignee_id IS NOT NULL))) · ck_mnt_visit (CHECK): CHECK (((visit_window_start IS NULL) OR (visit_window_end > visit_window_start))) · mnt_request_code_key (UNIQUE): UNIQUE (code)
+*Constraints of mnt_request:*
+
+- mnt_request_source_check: CHECK (source IN ('STUDENT', 'STAFF', 'INSPECTION'))
+- mnt_request_urgency_check: CHECK (urgency IN ('NORMAL', 'URGENT'))
+- mnt_request_priority_check: CHECK (priority IN ('HIGH', 'MEDIUM', 'LOW'))
+- mnt_request_status_check: CHECK (status IN ('SUBMITTED', 'ASSIGNED', 'IN_PROGRESS', 'RESOLVED', 'CLOSED'))
+- ck_mnt_assigned: CHECK ((status IN ('SUBMITTED', 'CLOSED')) OR (assignee_id IS NOT NULL))
+- ck_mnt_visit: CHECK ((visit_window_start IS NULL) OR (visit_window_end > visit_window_start))
+- mnt_request_code_key: UNIQUE (code)
 
 Table: `mnt_request_event` (8 columns)
 | Column | Type | Null | Default | Key |
@@ -1776,7 +2186,9 @@ Table: `mnt_request_event` (8 columns)
 | internal | boolean | no | false |  |
 | at | timestamp with time zone | no | app_now() |  |
 
-*Constraints of mnt_request_event:* ck_mnt_event_content (CHECK): CHECK (((text IS NOT NULL) OR (message IS NOT NULL)))
+*Constraints of mnt_request_event:*
+
+- ck_mnt_event_content: CHECK ((text IS NOT NULL) OR (message IS NOT NULL))
 
 Table: `mnt_request_photo` (2 columns)
 | Column | Type | Null | Default | Key |
@@ -1806,7 +2218,13 @@ Table: `ntf_announcement` (16 columns)
 | created_by | bigint | yes |  | FK → auth_user |
 | created_at | timestamp with time zone | no | app_now() |  |
 
-*Constraints of ntf_announcement:* ntf_announcement_category_check (CHECK): CHECK (((category)::text = ANY ((ARRAY['REGISTRATION'::character varying, 'FINANCE'::character varying, 'RULES'::character varying, 'OPERATI… · ntf_announcement_audience_check (CHECK): CHECK (((audience)::text = ANY ((ARRAY['ALL_STUDENTS'::character varying, 'RESIDENTS'::character varying, 'BLOCK_RESIDENTS'::character varyi… · ntf_announcement_source_check (CHECK): CHECK (((source)::text = ANY ((ARRAY['TERM_PUBLISHED'::character varying, 'TERM_CHANGED'::character varying, 'POLICY_CHANGED'::character var… · ck_announcement_term (CHECK): CHECK ((((audience)::text <> 'TERM_APPLICANTS'::text) OR (term_id IS NOT NULL))) · ck_announcement_window (CHECK): CHECK (((shown_until IS NULL) OR (shown_until > shown_from)))
+*Constraints of ntf_announcement:*
+
+- ntf_announcement_category_check: CHECK (category IN ('REGISTRATION', 'FINANCE', 'RULES', 'OPERATIONS'))
+- ntf_announcement_audience_check: CHECK (audience IN ('ALL_STUDENTS', 'RESIDENTS', 'BLOCK_RESIDENTS', 'TERM_APPLICANTS'))
+- ntf_announcement_source_check: CHECK (source IN ('TERM_PUBLISHED', 'TERM_CHANGED', 'POLICY_CHANGED', 'BLOCK_SETTINGS', 'MANUAL'))
+- ck_announcement_term: CHECK ((audience <> 'TERM_APPLICANTS') OR (term_id IS NOT NULL))
+- ck_announcement_window: CHECK ((shown_until IS NULL) OR (shown_until > shown_from))
 
 Table: `ntf_announcement_block` (2 columns)
 | Column | Type | Null | Default | Key |
@@ -1833,7 +2251,10 @@ Table: `ntf_device` (8 columns)
 | last_seen_at | timestamp with time zone | no | now() |  |
 | disabled_at | timestamp with time zone | yes |  |  |
 
-*Constraints of ntf_device:* ntf_device_platform_check (CHECK): CHECK (((platform)::text = ANY ((ARRAY['ANDROID'::character varying, 'WEB'::character varying])::text[]))) · ntf_device_token_hash_key (UNIQUE): UNIQUE (token_hash)
+*Constraints of ntf_device:*
+
+- ntf_device_platform_check: CHECK (platform IN ('ANDROID', 'WEB'))
+- ntf_device_token_hash_key: UNIQUE (token_hash)
 
 Table: `ntf_email_campaign` (16 columns)
 | Column | Type | Null | Default | Key |
@@ -1849,13 +2270,19 @@ Table: `ntf_email_campaign` (16 columns)
 | subject | character varying(200) | no |  |  |
 | channel | character varying(12) | no |  |  |
 | send_at | timestamp with time zone | no |  |  |
-| status | character varying(10) | no | 'QUEUED'::character varying |  |
+| status | character varying(10) | no | 'QUEUED' |  |
 | queued_count | integer | no | 0 |  |
 | sent_count | integer | no | 0 |  |
 | created_by | bigint | no |  | FK → auth_user |
 | created_at | timestamp with time zone | no | app_now() |  |
 
-*Constraints of ntf_email_campaign:* ck_campaign_one (CHECK): CHECK ((((mode)::text <> 'ONE'::text) OR (student_id IS NOT NULL))) · ntf_email_campaign_mode_check (CHECK): CHECK (((mode)::text = ANY ((ARRAY['ONE'::character varying, 'GROUP'::character varying])::text[]))) · ntf_email_campaign_gender_check (CHECK): CHECK ((gender = ANY (ARRAY['M'::bpchar, 'F'::bpchar]))) · ntf_email_campaign_channel_check (CHECK): CHECK (((channel)::text = ANY ((ARRAY['EMAIL'::character varying, 'EMAIL_PUSH'::character varying])::text[]))) · ntf_email_campaign_status_check (CHECK): CHECK (((status)::text = ANY ((ARRAY['QUEUED'::character varying, 'SENDING'::character varying, 'SENT'::character varying, 'FAILED'::charact…
+*Constraints of ntf_email_campaign:*
+
+- ck_campaign_one: CHECK ((mode <> 'ONE') OR (student_id IS NOT NULL))
+- ntf_email_campaign_mode_check: CHECK (mode IN ('ONE', 'GROUP'))
+- ntf_email_campaign_gender_check: CHECK (gender IN ('M', 'F'))
+- ntf_email_campaign_channel_check: CHECK (channel IN ('EMAIL', 'EMAIL_PUSH'))
+- ntf_email_campaign_status_check: CHECK (status IN ('QUEUED', 'SENDING', 'SENT', 'FAILED'))
 
 Table: `ntf_email_outbox` (12 columns)
 | Column | Type | Null | Default | Key |
@@ -1865,7 +2292,7 @@ Table: `ntf_email_outbox` (12 columns)
 | to_email | character varying(254) | no |  |  |
 | subject | character varying(200) | no |  |  |
 | body_html | text | no |  |  |
-| status | character varying(8) | no | 'PENDING'::character varying |  |
+| status | character varying(8) | no | 'PENDING' |  |
 | attempts | smallint | no | 0 |  |
 | last_error | character varying(1000) | yes |  |  |
 | not_before | timestamp with time zone | no | app_now() |  |
@@ -1873,7 +2300,9 @@ Table: `ntf_email_outbox` (12 columns)
 | sent_at | timestamp with time zone | yes |  |  |
 | demo_recipient | boolean | no | false |  |
 
-*Constraints of ntf_email_outbox:* ntf_email_outbox_status_check (CHECK): CHECK (((status)::text = ANY ((ARRAY['PENDING'::character varying, 'SENT'::character varying, 'FAILED'::character varying])::text[])))
+*Constraints of ntf_email_outbox:*
+
+- ntf_email_outbox_status_check: CHECK (status IN ('PENDING', 'SENT', 'FAILED'))
 
 Table: `ntf_email_template` (8 columns)
 | Column | Type | Null | Default | Key |
@@ -1911,7 +2340,7 @@ Table: `ntf_template` (11 columns)
 | title_en | character varying(200) | no |  |  |
 | title_vi | character varying(200) | no |  |  |
 | body | character varying(1000) | no |  |  |
-| variables | ARRAY | no | '{}'::text[] |  |
+| variables | ARRAY | no | '{}' |  |
 | updated_at | timestamp with time zone | no | app_now() |  |
 | updated_by | bigint | yes |  | FK → auth_user |
 | body_vi | character varying(1000) | no |  |  |
@@ -1921,7 +2350,7 @@ Table: `ntf_template` (11 columns)
 Table: `vis_family_day` (18 columns)
 | Column | Type | Null | Default | Key |
 |---|---|---|---|---|
-| id | bigint | no | nextval('vis_family_day_id_seq'::regclas | PK |
+| id | bigint | no | nextval('vis_family_day_id_seq') | PK |
 | building_id | bigint | no |  | FK → inv_building |
 | title | character varying(120) | no |  |  |
 | description | character varying(2000) | yes |  |  |
@@ -1929,7 +2358,7 @@ Table: `vis_family_day` (18 columns)
 | registration_opens_at | timestamp with time zone | no |  |  |
 | registration_closes_at | timestamp with time zone | no |  |  |
 | max_guests | integer | no |  |  |
-| status | character varying(20) | no | 'DRAFT'::character varying |  |
+| status | character varying(20) | no | 'DRAFT' |  |
 | created_by | bigint | no |  | FK → auth_user |
 | created_at | timestamp with time zone | no |  |  |
 | published_at | timestamp with time zone | yes |  |  |
@@ -1940,45 +2369,55 @@ Table: `vis_family_day` (18 columns)
 | close_note | character varying(500) | yes |  |  |
 | version | bigint | no | 0 |  |
 
-*Constraints of vis_family_day:* vis_family_day_max_guests_check (CHECK): CHECK (((max_guests >= 1) AND (max_guests <= 10))) · vis_family_day_status_check (CHECK): CHECK (((status)::text = ANY ((ARRAY['DRAFT'::character varying, 'PUBLISHED'::character varying, 'CANCELLED'::character varying, 'COMPLETED'… · ck_vis_family_day_window (CHECK): CHECK ((registration_closes_at > registration_opens_at))
+*Constraints of vis_family_day:*
+
+- vis_family_day_max_guests_check: CHECK ((max_guests >= 1) AND (max_guests <= 10))
+- vis_family_day_status_check: CHECK (status IN ('DRAFT', 'PUBLISHED', 'CANCELLED', 'COMPLETED'))
+- ck_vis_family_day_window: CHECK (registration_closes_at > registration_opens_at)
 
 Table: `vis_registration` (9 columns)
 | Column | Type | Null | Default | Key |
 |---|---|---|---|---|
-| id | bigint | no | nextval('vis_registration_id_seq'::regcl | PK |
+| id | bigint | no | nextval('vis_registration_id_seq') | PK |
 | family_day_id | bigint | no |  | FK → vis_family_day |
 | time_slot_id | bigint | no |  | FK → vis_time_slot |
 | student_id | bigint | no |  | FK → auth_user |
-| status | character varying(20) | no | 'APPROVED'::character varying |  |
+| status | character varying(20) | no | 'APPROVED' |  |
 | created_at | timestamp with time zone | no |  |  |
 | cancelled_at | timestamp with time zone | yes |  |  |
 | cancelled_by | bigint | yes |  | FK → auth_user |
 | cancel_reason | character varying(500) | yes |  |  |
 
-*Constraints of vis_registration:* vis_registration_status_check (CHECK): CHECK (((status)::text = ANY ((ARRAY['APPROVED'::character varying, 'CANCELLED'::character varying])::text[])))
+*Constraints of vis_registration:*
+
+- vis_registration_status_check: CHECK (status IN ('APPROVED', 'CANCELLED'))
 
 Table: `vis_time_slot` (6 columns)
 | Column | Type | Null | Default | Key |
 |---|---|---|---|---|
-| id | bigint | no | nextval('vis_time_slot_id_seq'::regclass | PK |
+| id | bigint | no | nextval('vis_time_slot_id_seq') | PK |
 | family_day_id | bigint | no |  | FK → vis_family_day |
 | starts_at | timestamp with time zone | no |  |  |
 | ends_at | timestamp with time zone | no |  |  |
 | capacity | integer | no |  |  |
 | booked | integer | no | 0 |  |
 
-*Constraints of vis_time_slot:* vis_time_slot_capacity_check (CHECK): CHECK (((capacity >= 1) AND (capacity <= 5000))) · ck_vis_time_slot_order (CHECK): CHECK ((ends_at > starts_at)) · ck_vis_time_slot_capacity (CHECK): CHECK (((booked >= 0) AND (booked <= capacity)))
+*Constraints of vis_time_slot:*
+
+- vis_time_slot_capacity_check: CHECK ((capacity >= 1) AND (capacity <= 5000))
+- ck_vis_time_slot_order: CHECK (ends_at > starts_at)
+- ck_vis_time_slot_capacity: CHECK ((booked >= 0) AND (booked <= capacity))
 
 Table: `vis_visitor` (16 columns)
 | Column | Type | Null | Default | Key |
 |---|---|---|---|---|
-| id | bigint | no | nextval('vis_visitor_id_seq'::regclass) | PK |
+| id | bigint | no | nextval('vis_visitor_id_seq') | PK |
 | registration_id | bigint | no |  | FK → vis_registration |
 | full_name | character varying(100) | no |  |  |
 | relationship | character varying(40) | no |  |  |
 | birth_year | integer | no |  |  |
 | pass_token | character varying(64) | no |  |  |
-| status | character varying(20) | no | 'NOT_ARRIVED'::character varying |  |
+| status | character varying(20) | no | 'NOT_ARRIVED' |  |
 | checked_in_at | timestamp with time zone | yes |  |  |
 | checked_in_by | bigint | yes |  | FK → auth_user |
 | checked_out_at | timestamp with time zone | yes |  |  |
@@ -1989,7 +2428,11 @@ Table: `vis_visitor` (16 columns)
 | safety_confirmed_at | timestamp with time zone | yes |  |  |
 | safety_note | character varying(500) | yes |  |  |
 
-*Constraints of vis_visitor:* vis_visitor_status_check (CHECK): CHECK (((status)::text = ANY ((ARRAY['NOT_ARRIVED'::character varying, 'CHECKED_IN'::character varying, 'CHECKED_OUT'::character varying, 'N… · ck_vis_visitor_in (CHECK): CHECK ((((status)::text <> ALL ((ARRAY['CHECKED_IN'::character varying, 'CHECKED_OUT'::character varying])::text[])) OR (checked_in_at IS NO… · ck_vis_visitor_out (CHECK): CHECK ((((status)::text <> 'CHECKED_OUT'::text) OR (checked_out_at IS NOT NULL)))
+*Constraints of vis_visitor:*
+
+- vis_visitor_status_check: CHECK (status IN ('NOT_ARRIVED', 'CHECKED_IN', 'CHECKED_OUT', 'NO_SHOW', 'CANCELLED'))
+- ck_vis_visitor_in: CHECK ((status NOT IN ('CHECKED_IN', 'CHECKED_OUT')) OR (checked_in_at IS NOT NULL))
+- ck_vis_visitor_out: CHECK ((status <> 'CHECKED_OUT') OR (checked_out_at IS NOT NULL))
 
 **AI assistant (AST): 1 tables**
 
@@ -2009,12 +2452,15 @@ Table: `sys_demo_clock` (4 columns)
 | set_at | timestamp with time zone | yes |  |  |
 | set_by | character varying(120) | yes |  |  |
 
-*Constraints of sys_demo_clock:* sys_demo_clock_id_check (CHECK): CHECK ((id = 1)) · sys_demo_clock_offset_seconds_check (CHECK): CHECK ((offset_seconds >= 0))
+*Constraints of sys_demo_clock:*
+
+- sys_demo_clock_id_check: CHECK (id = 1)
+- sys_demo_clock_offset_seconds_check: CHECK (offset_seconds >= 0)
 
 Table: `sys_demo_jump` (14 columns)
 | Column | Type | Null | Default | Key |
 |---|---|---|---|---|
-| id | bigint | no | nextval('sys_demo_jump_id_seq'::regclass | PK |
+| id | bigint | no | nextval('sys_demo_jump_id_seq') | PK |
 | target | character varying(80) | no |  |  |
 | label_vi | character varying(200) | no |  |  |
 | label_en | character varying(200) | no |  |  |
@@ -2024,12 +2470,14 @@ Table: `sys_demo_jump` (14 columns)
 | stops_total | integer | no | 0 |  |
 | stops_done | integer | no | 0 |  |
 | current_job | character varying(60) | yes |  |  |
-| results | jsonb | no | '[]'::jsonb |  |
+| results | jsonb | no | '[]' |  |
 | started_at | timestamp with time zone | no |  |  |
 | finished_at | timestamp with time zone | yes |  |  |
 | started_by | character varying(120) | yes |  |  |
 
-*Constraints of sys_demo_jump:* sys_demo_jump_status_check (CHECK): CHECK (((status)::text = ANY ((ARRAY['RUNNING'::character varying, 'DONE'::character varying, 'FAILED'::character varying])::text[])))
+*Constraints of sys_demo_jump:*
+
+- sys_demo_jump_status_check: CHECK (status IN ('RUNNING', 'DONE', 'FAILED'))
 
 Table: `sys_job_run` (7 columns)
 | Column | Type | Null | Default | Key |
@@ -2052,14 +2500,16 @@ Table: `shared_audit_log` (11 columns)
 | actor_id | bigint | yes |  |  |
 | actor_label | character varying(150) | no |  |  |
 | action | character varying(60) | no |  |  |
-| tone | character varying(10) | no | 'INFO'::character varying |  |
+| tone | character varying(10) | no | 'INFO' |  |
 | object_type | character varying(40) | no |  |  |
 | object_id | character varying(60) | yes |  |  |
 | object_label | character varying(200) | yes |  |  |
 | change | jsonb | yes |  |  |
 | ip_address | character varying(45) | yes |  |  |
 
-*Constraints of shared_audit_log:* shared_audit_log_tone_check (CHECK): CHECK (((tone)::text = ANY ((ARRAY['INFO'::character varying, 'SUCCESS'::character varying, 'WARNING'::character varying, 'DANGER'::characte…
+*Constraints of shared_audit_log:*
+
+- shared_audit_log_tone_check: CHECK (tone IN ('INFO', 'SUCCESS', 'WARNING', 'DANGER'))
 
 Table: `shared_file` (9 columns)
 | Column | Type | Null | Default | Key |
@@ -2074,7 +2524,10 @@ Table: `shared_file` (9 columns)
 | created_by | bigint | yes |  |  |
 | created_at | timestamp with time zone | no | app_now() |  |
 
-*Constraints of shared_file:* shared_file_size_bytes_check (CHECK): CHECK ((size_bytes >= 0)) · shared_file_storage_key_key (UNIQUE): UNIQUE (storage_key)
+*Constraints of shared_file:*
+
+- shared_file_size_bytes_check: CHECK (size_bytes >= 0)
+- shared_file_storage_key_key: UNIQUE (storage_key)
 
 **Views: 31** (the report views read by RPT and the views of each feature)
 

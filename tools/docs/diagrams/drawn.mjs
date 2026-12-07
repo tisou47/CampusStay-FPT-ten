@@ -492,6 +492,27 @@ const rawSequences = [
     msg('vc', 'vs', "CheckOutVerificationService.verify: Staff's record replaces the report; the settlement corrected by difference"),
     end,
   ]),
+
+  seq('seq-23-application-review', 'A Manager reviews the submitted Applications', [
+    MANAGER, { id: 'ctl', label: 'ApplicationController' }, { id: 'rs', label: 'ApplicationReviewService' },
+    { id: 'bil', label: 'Billing' }, DB,
+  ], [
+    msg('mg', 'ctl', 'GET /applications (Term, Block, status)'),
+    msg('ctl', 'rs', "ApplicationReviewService.queue: the Applications of the Manager's genders"),
+    msg('mg', 'ctl', 'POST /applications/{id}/start-review'),
+    msg('ctl', 'rs', 'ApplicationReviewService.startReview: SUBMITTED → UNDER_REVIEW (the student sees "Under review")'),
+    msg('rs', 'db', 'UPDATE app_application; INSERT app_application_event'),
+    reply('rs', 'mg', 'the student, eligibility checks, Deposit and activity'),
+    alt('approve one, or several with POST /applications/bulk-review'),
+    msg('mg', 'ctl', 'POST /applications/{id}/review (Approved)'),
+    msg('ctl', 'rs', 'ApplicationReviewService.review → APPROVED, waits for the assignment run'),
+    els('reject, with a note the student sees'),
+    msg('mg', 'ctl', 'POST /applications/{id}/review (Rejected, note)'),
+    msg('ctl', 'rs', 'ApplicationReviewService.review → REJECTED'),
+    msg('rs', 'bil', 'Billing.requestRefund: the paid Deposit is refunded by the refund rules'),
+    note(['rs', 'db'], 'A pending roommate invitation and an open Round 2 offer close; the partner loses the roommate'),
+    end,
+  ]),
 ]
 
 // The page each actor works on in a sequence (the web route's screen, or the Android screen). An actor only talks to
@@ -519,6 +540,7 @@ const PAGES = {
   'seq-20-push-notification': {},
   'seq-22-self-check-out': { st: 'Check-out Page', sf: 'Check-out Turnover Page' },
   'seq-21-staff-shift-gate': { sf: 'Staff Page (any change)' },
+  'seq-23-application-review': { mg: 'Application Review Page' },
 }
 
 /** One sequence in UML form: a page per actor in place of "Web / mobile app", every object named ":Name". */
@@ -556,7 +578,11 @@ export function normalizeSequence(s, pages) {
     if (actors.has(to) && pg(to) && from !== pg(to)) to = pg(to)
     items.push({ ...it, from, to })
   }
-  return { ...s, participants, items }
+  // Every actor on the left, then their pages, then the objects in their order.
+  const isActor = (p) => p.actor, isPage = (p) => p.id.startsWith('pg_')
+  const ordered = [...participants.filter(isActor), ...participants.filter(isPage),
+    ...participants.filter((p) => !isActor(p) && !isPage(p))]
+  return { ...s, participants: ordered, items }
 }
 
 export const sequences = rawSequences.map((s) => normalizeSequence(s, PAGES[s.name.split('/')[1]] ?? {}))

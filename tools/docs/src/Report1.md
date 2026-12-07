@@ -150,21 +150,22 @@ The features in detail. The system has 65 REST controllers with 369 endpoints, 1
 - **FE-04 Applications (APP):**
   - the application wizard with eligibility checks, roommate invitation or matching preferences, and the Deposit Invoice;
   - review by Managers;
-  - Round 2 offers for waitlisted students.
+  - two assignment rounds: a student Not placed after Round 1 chooses Round 2 or a refund of the whole Deposit;
+  - a student with an overdue Invoice cannot apply.
 - **FE-05 Assignment and residence (ASG):**
-  - assignment runs with conflicts, per-Block approval and commit into Allocations;
+  - assignment runs with conflicts, per-Block approval and the publication of each round into Allocations;
   - check-in with the students' hand-over report and Staff verification;
   - door-code release when the fee is paid;
   - late check-in, forfeits, terminations;
-  - check-out with damage and settlement;
-  - Term transition: stays, extensions, next-Term Allocations, turnover week and operational moves.
+  - check-out by the student in the app (meter photos, furniture, declaration) or at the desk, with damage charged to whoever made it and the settlement;
+  - Term transition: every resident keeps their Bed for the next Term (no extension, no early end of stay), next-Term debtors, turnover week and movers.
 - **FE-06 Billing (BIL):**
   - Invoices with VietQR, payment claims confirmed or rejected by Managers, receipts, refunds by rule;
-  - monthly meter readings and cuts, Utility Invoices split per resident's days;
+  - monthly meter readings and cuts, Utility Invoices split per resident's days after the free allowance per person;
   - utility-debt warnings and termination;
   - Block Finance and next-Term fees.
 - **FE-07 Requests (REQ):**
-  - room changes, swaps (direct and the swap board), extensions and end of stay;
+  - one room change or one direct swap per Term, filed before the filing deadline (M3);
   - Room Class changes with roommates' consent;
   - routing rules and escalation timers.
 - **FE-08 Maintenance (MNT):**

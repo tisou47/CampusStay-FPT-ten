@@ -163,7 +163,7 @@ function build() {
   // System tests: run by the team on the deployed system with the demo data (systemtests.json); Pending until run with evidence.
   const st = JSON.parse(fs.readFileSync(path.join(here, 'systemtests.json'), 'utf8'))
   groups.push({ sheet: 'System tests', name: 'System tests on the deployed system (manual)', req: 'The main and an exception scenario of each main flow, through the web and Android screens',
-    rows: st.map((s) => ({ id: s.id, description: `[${s.flow} ${s.type}] ${s.title}`, procedure: s.steps.map((x, i) => `${i + 1}. ${x}`).join('\n'), expected: s.expected, pre: s.pre, result: 'Pending', level: 'system' })) })
+    rows: st.map((s) => ({ id: s.id, description: `[${s.flow} ${s.type}] ${s.title}`, procedure: s.steps.map((x, i) => `${i + 1}. ${x}`).join('\n'), expected: s.evidence ? `${s.expected}. Run ${s.run}; evidence ${s.evidence}` : s.expected, pre: s.pre, result: s.result ?? 'Pending', level: 'system' })) })
 
   const unitRuns = t.backend.filter((r) => r.level === 'unit')
   const units = [...new Set(unitRuns.map((r) => r.class))].sort().map((testClass, k) => {

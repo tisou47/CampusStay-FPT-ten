@@ -14,7 +14,7 @@ Table: Definitions
 | M2 … M7 | the milestones of the Term transition: requests window, filing closed, decisions, reconciliation, next-Term fees, fee deadline |
 | Room Class (Room Tier) | the level of furniture and appliances of a Room, with its price |
 | Room Type | the number of Beds of a Room, with its price |
-| Round 2 | offers of the Beds released after the first assignment, to waitlisted students |
+| Round 2 | the second assignment round, for the students Not placed in Round 1 who chose it instead of a refund |
 | Term | a period of stay with its own registration, prices and rules |
 | VietQR | the Vietnamese bank-transfer QR code standard used on payment pages |
 

@@ -95,7 +95,7 @@ The Android app has the student screens of the web: Home, Registration, My Room,
 
 ![Manager: Applications](../../../docs/Screenshots/w1-manager-applications.png)
 
-5. **Manager › Assignment.** Start a run: the engine proposes a Room and Bed for every approved Application under the rules shown on the right; resolve conflicts, then commit. Students get their Allocation and the Balance Invoice; those without a Bed are waitlisted for Round 2.
+5. **Manager › Assignment.** Start a run: the engine proposes a Room and Bed for every approved Application under the rules shown on the right; resolve conflicts, then commit each Block (its Beds are held). **Manager › Assignment › Results › Publish the round**: the held Beds become Allocations with Balance Invoices. Students without a Bed after Round 1 are Not placed: on their Home they choose Round 2 or a refund of the whole Deposit. After Round 2 the students still without a Bed are cancelled and refunded.
 
 ![Manager: assignment run](../../../docs/Screenshots/w1-manager-assignment.png)
 
@@ -120,7 +120,7 @@ The Android app has the student screens of the web: Home, Registration, My Room,
 ![Activity: Term transition](../../../docs/Diagrams/09_Activity/act-term-transition.png)
 
 1. When the requests window opens (milestone M2), every resident who is not leaving keeps the same Bed for the next Term.
-2. **Student › Requests** (and Registration). Ask to extend or end the stay, change Room or swap before filing closes (M3).
+2. **Student › Requests.** Before filing closes (M3) a resident may file one room change or one swap with a named student for the next Term; a room change can be edited or cancelled until M3. There is no extension and no early end of stay: leaving at the end of the Term is the only way to leave.
 
 ![Student: Requests](../../../docs/Screenshots/w3-student-requests.png)
 
@@ -132,7 +132,7 @@ The Android app has the student screens of the web: Home, Registration, My Room,
 
 ![Manager: Reconciliation](../../../docs/Screenshots/w3-manager-reconciliation.png)
 
-5. **Manager › Next-term fees.** Once the list is reconciled, issue the next-Term fees. A fee not paid by M7 cancels the next-Term Allocation and releases the Bed. The turnover week then runs the meter cuts, check-outs and check-ins (section 3.7).
+5. **Manager › Next-term fees.** Once the list is reconciled, issue the next-Term fees. A fee not paid by M7 cancels the next-Term Allocation and releases the Bed. Residents with an overdue Invoice are listed as next-Term debtors: a Manager reminds them and, after the pay-by date, may end their next-Term stay. The turnover week then runs the meter cuts, check-outs and check-ins (section 3.7).
 
 ### 3.5 Maintenance
 
@@ -181,7 +181,8 @@ The Android app has the student screens of the web: Home, Registration, My Room,
 
 ![Staff: check-in inventories](../../../docs/Screenshots/w6-staff-check-in-inventories.png)
 
-3. **Staff › Check-out.** At the end of the stay, record the final meter readings and each item's condition, and any damage. The student agrees to the charges or a Manager decides; the Utility Deposit is refunded less the charges.
+3. **Student › My room › Check out.** At the end of the Term a leaver checks out in the app: a photo of each meter, the condition of each item and a declaration. The settlement is computed at once. A student moving to another Room for the next Term checks out of the old Room the same way, with a damage-only settlement.
+4. **Staff › Check-out.** Staff check the Room of each submitted check-out and verify the report or flag it for a check; the refund is paid only after the check-in end and waits while the report is flagged. A student who does not check out by themself is checked out at the desk: the final meter readings, each item's condition and any damage.
 
 ![Staff: check-out desk](../../../docs/Screenshots/w6-staff-check-out.png)
 

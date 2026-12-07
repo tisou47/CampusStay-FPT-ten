@@ -4,6 +4,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { FEATURES } from './partials.mjs'
+import { readableConstraint } from './constraint.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const root = path.resolve(here, '../../..')
@@ -56,8 +57,8 @@ export function database() {
       const keyOf = (col) => [pk.includes(col) ? 'PK' : '', ...fks.filter((f) => f.cols.includes(col)).map((f) => `FK → ${f.ref}`)].filter(Boolean).join(', ')
       const others = t.constraints.filter((c) => c.type === 'UNIQUE' || c.type === 'CHECK' || c.type === 'EXCLUDE')
       out.push(`Table: \`${t.name}\` (${t.columns.length} columns)\n` +
-        table(['Column', 'Type', 'Null', 'Default', 'Key'], t.columns.map((c) => [c.name, c.type, c.nullable ? 'yes' : 'no', (c.default ?? '').slice(0, 40), keyOf(c.name)])) +
-        (others.length ? `\n\n*Constraints of ${t.name}:* ` + others.map((c) => `${c.name} (${c.type}): ${c.def.length > 140 ? c.def.slice(0, 140) + '…' : c.def}`).join(' · ') : ''))
+        table(['Column', 'Type', 'Null', 'Default', 'Key'], t.columns.map((c) => [c.name, c.type, c.nullable ? 'yes' : 'no', readableConstraint(c.default ?? ''), keyOf(c.name)])) +
+        (others.length ? `\n\n*Constraints of ${t.name}:*\n\n` + others.map((c) => `- ${c.name}: ${readableConstraint(c.def)}`).join('\n') : ''))
     }
   }
   const views = schema.filter((t) => t.view)

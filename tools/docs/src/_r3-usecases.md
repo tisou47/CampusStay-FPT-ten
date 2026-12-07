@@ -291,3 +291,17 @@
 | Business rules | Every Staff change is recorded in the Staff activity log. |
 | Functions (endpoints) | `GET /staff-activity` |
 | Sequence diagram | 07_Sequence/seq-21-staff-shift-gate (Report 4) |
+
+**UC-23 Review Applications**
+
+| Item | Description |
+|---|---|
+| Actors | Manager |
+| Feature | Applications |
+| Trigger | A Manager opens the Application queue while a Term is open for registration. |
+| Preconditions | The Manager holds the Review Applications permission.<br>The Application is Submitted or Under review, and its student's gender is one the Manager looks after. |
+| Main flow | 1. The Manager filters the queue by Term, Block, status, Room Type or Room Class.<br>2. The Manager opens an Application: it becomes Under review and the student sees it.<br>3. The system shows the student, the eligibility checks, the Deposit and the activity.<br>4. The Manager approves the Application, or rejects it with a note the student sees.<br>5. An approved Application waits for the assignment run (UC-05). |
+| Alternative flows and exceptions | Several Applications are approved together; those that cannot be reviewed are skipped.<br>A rejected Application's paid Deposit is refunded by the refund rules; a pending roommate invitation and an open Round 2 offer close.<br>An Application already decided cannot be reviewed again. |
+| Business rules | Rejections are made one at a time and need a note. |
+| Functions (endpoints) | `GET /applications`<br>`POST /applications/{id}/start-review`<br>`POST /applications/{id}/review`<br>`POST /applications/bulk-review` |
+| Sequence diagram | 07_Sequence/seq-23-application-review (Report 4) |

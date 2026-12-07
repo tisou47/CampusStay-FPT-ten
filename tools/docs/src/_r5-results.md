@@ -14,8 +14,8 @@
 | AI assistant (AST) | 27 | 27 | 0 | 0 |
 | Web application logic (node:test) | 33 | 33 | 0 | 0 |
 | Mobile application (Flutter test) | 71 | 71 | 0 | 0 |
-| System tests on the deployed system (manual) | 16 | 0 | 0 | 16 |
-| **Total** | 821 | 804 | 0 | 17 |
+| System tests on the deployed system (manual) | 16 | 11 | 0 | 5 |
+| **Total** | 821 | 815 | 0 | 6 |
 
 | Level | Tests run | Failed |
 |---|---|---|

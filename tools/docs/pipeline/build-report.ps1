@@ -158,7 +158,11 @@ try {
 
     # Every Heading 1 (Record of Changes, Acknowledgement, II., III., …) starts a page.
     foreach ($p in $doc.Paragraphs) {
-        if ($p.Style.NameLocal -eq 'Heading 1') { $p.Format.PageBreakBefore = -1 }
+        if ($p.Style.NameLocal -eq 'Heading 1') {
+            $p.Format.PageBreakBefore = -1
+            # A template's manual page break inside the heading would add a blank page on top of PageBreakBefore.
+            $null = $p.Range.Find.Execute('^m', $false, $false, $false, $false, $false, $true, 0, $false, '', 2)
+        }
     }
 
     # List of Figures and List of Tables, each on its own page before the first Heading 1, titled like the TOC.
@@ -179,6 +183,30 @@ try {
         $list.Style = -1
         $list.Format.PageBreakBefore = 0
         $null = $doc.TablesOfFigures.Add($doc.Range($list.Range.Start, $list.Range.Start), $kind[0])
+    }
+
+    # One footer in every report, the one of the Report 3 template: "<page> | Page" on the right under a light grey
+    # line; none on the cover.
+    $doc.PageSetup.OddAndEvenPagesHeaderFooter = 0
+    foreach ($s in $doc.Sections) {
+        $s.PageSetup.DifferentFirstPageHeaderFooter = $(if ($s.Index -eq 1) { -1 } else { 0 })
+        if ($s.Index -eq 1) { $s.Footers.Item(2).Range.Text = '' }   # wdHeaderFooterFirstPage: the cover
+        $f = $s.Footers.Item(1)   # wdHeaderFooterPrimary
+        if ($s.Index -gt 1 -and $f.LinkToPrevious) { continue }
+        $f.Range.Text = '# | Page'
+        $p = $f.Range.Paragraphs.Item(1)
+        $p.Alignment = 2   # right
+        $b = $p.Borders.Item(-1)   # wdBorderTop
+        $b.LineStyle = 1
+        $b.LineWidth = 4   # 0.5 pt
+        $b.Color = 14277081   # #D9D9D9
+        $pg = $f.Range.Duplicate
+        $null = $pg.Find.Execute('Page')
+        $pg.Font.Color = 8355711   # #7F7F7F
+        $pg.Font.Spacing = 3
+        $h = $f.Range.Duplicate
+        $null = $h.Find.Execute('#')
+        $null = $doc.Fields.Add($h, 33, '', $false)   # wdFieldPage
     }
 
     foreach ($toc in $doc.TablesOfContents) { $toc.Update() }

@@ -187,5 +187,14 @@
     "alt": ["Managers plan each week's shifts and send the schedule; they are reminded on the day and hour the Admin chooses."],
     "rules": ["Every Staff change is recorded in the Staff activity log."],
     "endpoints": ["GET /staff-activity"]
+  },
+  {
+    "id": "UC-23", "name": "Review Applications", "actors": ["Manager"], "feature": "APP", "diagram": "07_Sequence/seq-23-application-review",
+    "trigger": "A Manager opens the Application queue while a Term is open for registration.",
+    "pre": ["The Manager holds the Review Applications permission.", "The Application is Submitted or Under review, and its student's gender is one the Manager looks after."],
+    "flow": ["The Manager filters the queue by Term, Block, status, Room Type or Room Class.", "The Manager opens an Application: it becomes Under review and the student sees it.", "The system shows the student, the eligibility checks, the Deposit and the activity.", "The Manager approves the Application, or rejects it with a note the student sees.", "An approved Application waits for the assignment run (UC-05)."],
+    "alt": ["Several Applications are approved together; those that cannot be reviewed are skipped.", "A rejected Application's paid Deposit is refunded by the refund rules; a pending roommate invitation and an open Round 2 offer close.", "An Application already decided cannot be reviewed again."],
+    "rules": ["Rejections are made one at a time and need a note."],
+    "endpoints": ["GET /applications", "POST /applications/{id}/start-review", "POST /applications/{id}/review", "POST /applications/bulk-review"]
   }
 ]

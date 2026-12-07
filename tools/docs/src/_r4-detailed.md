@@ -318,6 +318,10 @@ UC-03 Invite a roommate.
 
 ![Invite a roommate (UC-03)](../../../docs/Diagrams/07_Sequence/seq-03-roommate-invitation.png)
 
+UC-23 Review Applications.
+
+![Review Applications (UC-23)](../../../docs/Diagrams/07_Sequence/seq-23-application-review.png)
+
 #### 3.4.3 State Diagrams
 
 State machine: app_application.status. Values allowed by the database but not set by the code: DRAFT.
