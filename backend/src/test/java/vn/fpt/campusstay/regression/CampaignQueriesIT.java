@@ -1,8 +1,10 @@
 package vn.fpt.campusstay.regression;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.clearInvocations;
-import static org.mockito.Mockito.mockingDetails;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doAnswer;
+
+import java.util.concurrent.atomic.AtomicLong;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -35,21 +37,31 @@ class CampaignQueriesIT {
 
     RegressionSupport r;
 
+    // Statements on the request's own thread: push delivery reads devices on its own threads after the commit, and
+    // counting those made the result depend on how far they had got.
+    final AtomicLong statements = new AtomicLong();
+
     @BeforeEach
     void setUp() {
         r = new RegressionSupport(mvc, jdbc);
+        Thread test = Thread.currentThread();
+        doAnswer(inv -> {
+            if (Thread.currentThread() == test) {
+                statements.incrementAndGet();
+            }
+            return inv.callRealMethod();
+        }).when(jdbc).sql(anyString());
     }
 
     /** SQL statements one campaign to Block B's residents runs. */
     private long campaign(String admin) throws Exception {
-        clearInvocations(jdbc);
+        statements.set(0);
         var res = r.postJson("/admin/emails", admin, """
                 {"mode":"bulk","termId":"%d","templateKey":"ANNOUNCEMENT","subject":"Water off on Saturday",
                  "group":"residents","block":"B","channel":"email-push","sendAt":"now"}""".formatted(r.termId))
                 .andReturn().getResponse();
         assertThat(res.getStatus()).as(res.getContentAsString()).isEqualTo(200);
-        return mockingDetails(jdbc).getInvocations().stream().filter(i -> i.getMethod().getName().equals("sql"))
-                .count();
+        return statements.get();
     }
 
     /**
