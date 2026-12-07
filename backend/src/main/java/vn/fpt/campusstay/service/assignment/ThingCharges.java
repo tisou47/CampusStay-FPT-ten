@@ -13,13 +13,14 @@ public interface ThingCharges {
      *
      * @param kind           {@code ITEM} or {@code FIXTURE}
      * @param roomId         the request's Room (0: a store item, never charged)
+     * @param bedId          the request's Bed for a personal item (0: none)
      * @param found          {@code NEEDS_REPAIR} or {@code MISSING}
      * @param until          when the request was created
      * @param exceptStudent  the student whose check-in report found it (0: none)
      * @param exceptHandover that check-in report (0: none)
      * @return the whole amount charged (0: nothing worse than the record, already charged, or nobody to charge)
      */
-    long chargeRequest(String kind, long thingId, long roomId, String found, Instant until, long exceptStudent,
+    long chargeRequest(String kind, long thingId, long roomId, long bedId, String found, Instant until, long exceptStudent,
             long exceptHandover, long requestId, String code);
 
     /**

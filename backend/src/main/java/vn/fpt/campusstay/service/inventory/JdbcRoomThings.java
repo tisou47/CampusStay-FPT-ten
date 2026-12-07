@@ -52,10 +52,20 @@ class JdbcRoomThings implements RoomThings {
     @Override
     @Transactional(readOnly = true)
     public Thing thing(String kind, long id) {
+        return find(kind, id, " AND i.status = 'ACTIVE'");
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Thing recorded(String kind, long id) {
+        return find(kind, id, "");
+    }
+
+    private Thing find(String kind, long id, String active) {
         var found = FIXTURE.equals(kind)
                 ? jdbc.sql(FIXTURES + " WHERE f.id = :id").param("fallback", fallbackFee()).param("id", id)
                         .query(JdbcRoomThings::fixture).optional()
-                : jdbc.sql(ITEMS + " WHERE i.id = :id AND i.status = 'ACTIVE'").param("id", id)
+                : jdbc.sql(ITEMS + " WHERE i.id = :id" + active).param("id", id)
                         .query(JdbcRoomThings::item).optional();
         return found.orElseThrow(() -> ApiException.notFound("This furniture item or fixture does not exist."));
     }

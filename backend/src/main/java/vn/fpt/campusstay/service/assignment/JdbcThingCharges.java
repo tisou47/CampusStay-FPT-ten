@@ -1,6 +1,7 @@
 package vn.fpt.campusstay.service.assignment;
 
 import java.time.Instant;
+import java.util.Objects;
 
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,12 +22,18 @@ class JdbcThingCharges implements ThingCharges {
 
     @Override
     @Transactional
-    public long chargeRequest(String kind, long thingId, long roomId, String found, Instant until, long exceptStudent,
+    public long chargeRequest(String kind, long thingId, long roomId, long bedId, String found, Instant until, long exceptStudent,
             long exceptHandover, long requestId, String code) {
         if (roomId <= 0) {
             return 0;
         }
-        return charges.assess(things.thing(kind, thingId), roomId, found, until, exceptStudent, exceptHandover, 0)
+        RoomThings.Thing t = things.recorded(kind, thingId);
+        if (!Objects.equals(t.roomId(), roomId)) {
+            // replaced: the old item left the Room (Lost, or in the store); charge where the request found it
+            t = new RoomThings.Thing(t.kind(), t.id(), roomId, bedId > 0 ? bedId : null, t.buildingId(), t.personal(),
+                    t.code(), t.label(), t.labelVi(), t.condition(), t.repairFee(), t.value());
+        }
+        return charges.assess(t, roomId, found, until, exceptStudent, exceptHandover, 0)
                 .map(a -> charges.charge(a, "MAINTENANCE", requestId, "Repair " + code, 0)).orElse(0L);
     }
 

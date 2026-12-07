@@ -169,8 +169,8 @@ class ThingChargesIT extends MaintenanceTestBase {
         long a = lived(35, "A-107", "A", 90, null);
         Instant until = Instant.now().minus(Duration.ofDays(1));
 
-        long first = charges.chargeRequest("ITEM", ac, room("A-107"), "NEEDS_REPAIR", until, 0, 0, 900_001L, "MR-T303A");
-        long second = charges.chargeRequest("ITEM", ac, room("A-107"), "NEEDS_REPAIR", until, 0, 0, 900_002L, "MR-T303B");
+        long first = charges.chargeRequest("ITEM", ac, room("A-107"), 0, "NEEDS_REPAIR", until, 0, 0, 900_001L, "MR-T303A");
+        long second = charges.chargeRequest("ITEM", ac, room("A-107"), 0, "NEEDS_REPAIR", until, 0, 0, 900_002L, "MR-T303B");
 
         assertThat(first).isPositive();
         assertThat(second).isZero();
@@ -196,7 +196,7 @@ class ThingChargesIT extends MaintenanceTestBase {
     void storeItemIsFree() {
         long spare = jdbc.sql("SELECT id FROM inv_furniture_item WHERE asset_code = 'FRG-ASTORE-1'").query(Long.class)
                 .single();
-        assertThat(charges.chargeRequest("ITEM", spare, room("A-101"), "NEEDS_REPAIR", Instant.now(), 0, 0, 900_003L, "MR-T305"))
+        assertThat(charges.chargeRequest("ITEM", spare, room("A-101"), 0, "NEEDS_REPAIR", Instant.now(), 0, 0, 900_003L, "MR-T305"))
                 .isZero();
     }
 
@@ -212,10 +212,40 @@ class ThingChargesIT extends MaintenanceTestBase {
         long a = lived(37, "A-109", "A", 90, null);
         long b = lived(38, "A-109", "B", 90, null);
 
-        long full = charges.chargeRequest("ITEM", ac, room("A-109"), "MISSING", Instant.now(), 0, 0, 900_004L, "MR-T306");
+        long full = charges.chargeRequest("ITEM", ac, room("A-109"), 0, "MISSING", Instant.now(), 0, 0, 900_004L, "MR-T306");
 
         assertThat(full).isEqualTo(value);
         assertThat(damage(a).getFirst() + damage(b).getFirst()).isEqualTo(value);
+    }
+
+    /**
+     * A personal item replaced after it went missing (Lost, out of its Room and Bed) is charged where the request
+     * found it, to its Bed's student only: before, the lookup failed (404) or split it among the roommates.
+     */
+    @Test
+    void replacedPersonalItemIsChargedToItsBed() {
+        long bed = jdbc.sql("SELECT b.id FROM inv_bed b JOIN inv_room r ON r.id = b.room_id WHERE r.code = 'A-104' AND b.label = 'A'")
+                .query(Long.class).single();
+        long desk = jdbc.sql("""
+                INSERT INTO inv_furniture_item (asset_code, furniture_type_id, room_id, bed_id)
+                SELECT 'DESK-T104A', t.id, b.room_id, b.id FROM inv_furniture_type t, inv_bed b
+                WHERE t.code = 'DESK' AND b.id = :bed RETURNING id
+                """).param("bed", bed).query(Long.class).single();
+        inspected("A-104", "ITEM", desk, "USABLE", 60);
+        long a = lived(40, "A-104", "A", 90, null);
+        long b = lived(41, "A-104", "B", 90, null);
+        jdbc.sql("""
+                UPDATE inv_furniture_item SET room_id = NULL, bed_id = NULL, status = 'LOST', condition = 'MISSING',
+                       store_building_id = (SELECT building_id FROM inv_room WHERE code = 'A-104')
+                WHERE id = :id
+                """).param("id", desk).update();
+
+        long full = charges.chargeRequest("ITEM", desk, room("A-104"), bed, "MISSING", Instant.now(), 0, 0, 900_006L,
+                "MR-T309");
+
+        assertThat(full).isEqualTo(1_500_000L);
+        assertThat(damage(a)).containsExactly(1_500_000L);
+        assertThat(damage(b)).isEmpty();
     }
 
     /** No record at all → no charge (nothing to measure from). */
@@ -223,7 +253,7 @@ class ThingChargesIT extends MaintenanceTestBase {
     void noRecordNoCharge() {
         long ac = item("A-110");
         lived(39, "A-110", "A", 90, null);
-        assertThat(charges.chargeRequest("ITEM", ac, room("A-110"), "NEEDS_REPAIR", Instant.now(), 0, 0, 900_005L, "MR-T308"))
+        assertThat(charges.chargeRequest("ITEM", ac, room("A-110"), 0, "NEEDS_REPAIR", Instant.now(), 0, 0, 900_005L, "MR-T308"))
                 .isZero();
     }
 }
