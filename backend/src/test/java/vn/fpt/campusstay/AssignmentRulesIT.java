@@ -183,14 +183,15 @@ class AssignmentRulesIT {
         for (int i = 1; i <= 2; i++) {
             items.add("furniture-" + jdbc.sql("""
                     INSERT INTO inv_furniture_item (asset_code, furniture_type_id, status, room_id, bed_id)
-                    SELECT :code, t.id, 'IN_USE', r.id, b.id
+                    SELECT :code, t.id, 'ACTIVE', r.id, b.id
                     FROM inv_furniture_type t, inv_room r JOIN inv_bed b ON b.room_id = r.id AND b.label = 'A'
                     WHERE t.code = 'DESK' AND r.code = 'A-205' RETURNING id
                     """).param("code", "DESK-TEST-A205-" + i).query(Long.class).single());
         }
-        long price = jdbc.sql("SELECT unit_price FROM inv_furniture_type WHERE code = 'DESK'").query(Long.class).single();
-        long half = price / 2; // Damaged costs half the price (as the test seed's condition levels say)
-        String item = "{\"itemId\":\"%s\",\"condition\":\"Damaged\"}";
+        TestRecords.inspected(jdbc, "A-205", 30);
+        long half = jdbc.sql("SELECT repair_fee FROM inv_furniture_type WHERE code = 'DESK'").query(Long.class)
+                .single(); // Needs repair costs the type's repair fee
+        String item = "{\"itemId\":\"%s\",\"condition\":\"Needs repair\"}";
         record(allocation, item.formatted(items.get(0)) + "," + item.formatted(items.get(1)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.total").value(2 * half));
         getAs("/check-out-reviews?block=A", manager).andExpect(status().isNotFound());
@@ -218,17 +219,17 @@ class AssignmentRulesIT {
                 .param("s", stay.userId(student(15))).query(Long.class).single();
         long id = jdbc.sql("""
                 INSERT INTO inv_furniture_item (asset_code, furniture_type_id, status, room_id, bed_id)
-                SELECT 'DESK-TEST-A204', t.id, 'IN_USE', r.id, b.id
+                SELECT 'DESK-TEST-A204', t.id, 'ACTIVE', r.id, b.id
                 FROM inv_furniture_type t, inv_room r JOIN inv_bed b ON b.room_id = r.id AND b.label = 'A'
                 WHERE t.code = 'DESK' AND r.code = 'A-204' RETURNING id
                 """).query(Long.class).single();
-        String item = "{\"itemId\":\"furniture-" + id + "\",\"condition\":\"Damaged\"%s}";
+        String item = "{\"itemId\":\"furniture-" + id + "\",\"condition\":\"Needs repair\"%s}";
         for (String bad : new String[] { ",\"amount\":5", ",\"amount\":5,\"overrideReason\":\" \"",
                 ",\"amount\":5,\"overrideReason\":\"" + "x".repeat(301) + "\"", ",\"amount\":-1,\"overrideReason\":\"y\"",
                 ",\"amount\":2000000000,\"overrideReason\":\"y\"", ",\"note\":\"" + "x".repeat(301) + "\"" }) {
             refused(record(allocation, item.formatted(bad)), "items");
         }
-        refused(record(allocation, "{\"itemId\":\"furniture-999999\",\"condition\":\"Damaged\"}"), "items");
+        refused(record(allocation, "{\"itemId\":\"furniture-999999\",\"condition\":\"Needs repair\"}"), "items");
         record(allocation, item.formatted(",\"amount\":5000,\"overrideReason\":\"Small scratch\",\"note\":\" \""))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.total").value(5000));
         String detail = "/check-out/" + allocation;

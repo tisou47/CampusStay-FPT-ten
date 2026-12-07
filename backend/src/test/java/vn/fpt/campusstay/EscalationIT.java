@@ -66,10 +66,12 @@ class EscalationIT {
         stay.livesIn(student, room, "A", true);
         return JsonPath.read(mvc.perform(multipart("/maintenance-requests")
                 .file(new MockMultipartFile("photos", "leak.png", "image/png", PNG))
-                .param("title", "Sink is blocked").param("description", "The sink drains very slowly.")
-                .param("location", "Bathroom").param("category", "Plumbing").param("urgency", "Normal")
+                .param("targetKind", "FIXTURE").param("targetId", String.valueOf(jdbc.sql("""
+                        SELECT f.id FROM inv_room_fixture f JOIN inv_room r ON r.id = f.room_id
+                        WHERE r.code = :r AND f.kind = 'WASHBASIN'""").param("r", room).query(Long.class).single()))
+                .param("description", "The sink drains very slowly.").param("urgency", "Normal")
                 .param("staffMayEnter", "true").header(HttpHeaders.AUTHORIZATION, bearer(mvc, StayFlow.student(student))))
-                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(), "$.id");
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(), "$.id");
     }
 
     /** Moves the report back in time, as if it had waited that long. */
@@ -153,7 +155,7 @@ class EscalationIT {
         String code = report(2, "A-302");
         reportedHoursAgo(code, 3);
         escalations.scan();
-        jdbc.sql("UPDATE mnt_request SET assignee_id = :a, status = 'ASSIGNED' WHERE code = :c")
+        jdbc.sql("UPDATE mnt_request SET assignee_id = :a, status = 'IN_PROGRESS' WHERE code = :c")
                 .param("a", stay.userId(STAFF_A2)).param("c", code).update();
         escalations.scan();
 

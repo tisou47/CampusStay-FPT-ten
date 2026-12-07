@@ -1,12 +1,12 @@
 import { useState } from 'react'
-import { Check, Package, Pencil, Plus, Trash2 } from 'lucide-react'
+import { Check, Package, Pencil, Plus } from 'lucide-react'
 import { api } from '@/api/endpoints'
 import { useMutation, useQuery } from '@/api/hooks'
 import { useToast } from '@/app/toast'
 import { PageHeader } from '@/components/layout/BackOfficeLayout'
-import { Button, IconButton } from '@/components/ui/Button'
+import { Button } from '@/components/ui/Button'
 import { Checkbox } from '@/components/ui/Choice'
-import { Alert, Card } from '@/components/ui/Display'
+import { Alert } from '@/components/ui/Display'
 import { Field, Input, Select } from '@/components/ui/Field'
 import { Drawer } from '@/components/ui/Overlay'
 import { TableStatus } from '@/components/ui/States'
@@ -16,10 +16,11 @@ import { formatNumber, formatVnd } from '@/lib/format'
 import { t, tr, useI18n } from '@/i18n'
 
 // SCR-INV-14 Furniture types (Change Spec v2 phase 3, spec §6.19, §9 "Buildings and rooms"; value: user decision 19/11/2026).
-// GET /admin/furniture-types → { items: [{ id, code, name, nameVi, category, definesClass, status, use, price, items }],
-//   categories, uses, conditions: [{ code, name, nameVi, percent }] (best first) }
-// PUT /admin/furniture-conditions { items: [{ code (empty: new), name?, nameVi, percent }] } → 204 replaces the levels
-// POST /admin/furniture-types { code, name, nameVi, category, definesClass, status, use, price } · PUT /admin/furniture-types/:id
+// GET /admin/furniture-types → { items: [{ id, code, name, nameVi, category, definesClass, status, use, price, repairFee,
+//   items }], categories, uses, fixtureKinds }
+// POST /admin/furniture-types { code, name, nameVi, category, definesClass, status, use, price, repairFee } ·
+//   PUT /admin/furniture-types/:id
+// Spec 2026-12-07 §5: a student found at fault pays the repair fee (Needs repair) or the value (Missing) of the type.
 
 // Digits only: "8.000.000" or "8000000" → 8000000; empty → null (no price yet).
 const toPrice = (s) => {
@@ -39,9 +40,11 @@ function EditDrawer({ item, categories, uses, onClose }) {
     status: item.status ?? 'Active',
     use: item.use ?? '',
     price: item.price != null ? formatNumber(item.price) : '',
+    repairFee: item.repairFee != null ? formatNumber(item.repairFee) : '',
   })
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }))
-  const body = () => ({ ...form, use: form.use || undefined, price: toPrice(form.price) })
+  const money = (k) => (e) => setForm((x) => ({ ...x, [k]: e.target.value.replace(/[^\d.]/g, '') }))
+  const body = () => ({ ...form, use: form.use || undefined, price: toPrice(form.price), repairFee: toPrice(form.repairFee) })
   const save = useMutation(() => (isNew ? api.admin.furnitureTypes.create(body()) : api.admin.furnitureTypes.update(item.id, body())), {
     invalidates: ['admin-furniture-types', 'admin-requirements'],
     onSuccess: () => {
@@ -94,8 +97,13 @@ function EditDrawer({ item, categories, uses, onClose }) {
             />
           )}
         </Field>
-        <Field label="Real price (₫)" className="flex-1" helper="The price of one new item. Empty: not set yet." error={f.price}>
-          {(id) => <Input id={id} value={form.price} onChange={(e) => setForm((x) => ({ ...x, price: e.target.value.replace(/[^\d.]/g, '') }))} inputMode="numeric" placeholder="e.g. 8.000.000" />}
+      </div>
+      <div className="flex gap-3">
+        <Field label="Value (₫)" className="flex-1" helper="Charged when an item is missing. Empty: not set yet." error={f.price}>
+          {(id) => <Input id={id} value={form.price} onChange={money('price')} inputMode="numeric" placeholder="e.g. 8.000.000" />}
+        </Field>
+        <Field label="Repair fee (₫)" className="flex-1" helper="Charged when an item needs repair. Empty: not set yet." error={f.repairFee}>
+          {(id) => <Input id={id} value={form.repairFee} onChange={money('repairFee')} inputMode="numeric" placeholder="e.g. 500.000" />}
         </Field>
       </div>
       <Checkbox
@@ -108,104 +116,12 @@ function EditDrawer({ item, categories, uses, onClose }) {
   )
 }
 
-// Adds, renames, revalues and removes the condition levels; saved together, listed by value (best first).
-function ConditionsDrawer({ conditions, onClose }) {
-  const { notify } = useToast()
-  const [rows, setRows] = useState(() => conditions.map((c) => ({ key: c.code, code: c.code, name: c.name ?? '', nameVi: c.nameVi, percent: String(c.percent) })))
-  const setRow = (key, field, value) => setRows((list) => list.map((r) => (r.key === key ? { ...r, [field]: value } : r)))
-  const add = () => setRows((list) => [...list, { key: `new-${Date.now()}`, code: null, name: '', nameVi: '', percent: '' }])
-  const remove = (key) => setRows((list) => list.filter((r) => r.key !== key))
-  const save = useMutation(
-    () => api.admin.furnitureConditions.save({ items: rows.map((r) => ({ code: r.code, name: r.name.trim(), nameVi: r.nameVi.trim(), percent: Number(r.percent) })) }),
-    {
-      invalidates: ['admin-furniture-types'],
-      onSuccess: () => {
-        notify({ title: 'Condition levels saved', message: 'Changes are written to the audit log.' })
-        onClose()
-      },
-      onError: () => {},
-    },
-  )
-  const filled = rows.length > 0 && rows.every((r) => r.name.trim() && r.nameVi.trim() && r.percent !== '')
-  return (
-    <Drawer
-      open
-      width={520}
-      onClose={onClose}
-      title="Condition levels"
-      description="What share of the real price an item is still worth in each condition. Levels are listed by value, best first."
-      footer={
-        <>
-          <Button onClick={onClose}>Cancel</Button>
-          <Button variant="primary" icon={Check} onClick={() => save.run()} disabled={!filled || save.pending}>
-            Save
-          </Button>
-        </>
-      }
-    >
-      {save.error && <Alert type="error" title="Could not save">{save.error.fields?.items ?? save.error.summary}</Alert>}
-      <div className="flex flex-col gap-2">
-        <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_80px_32px] gap-2 text-sm font-medium text-fg-secondary">
-          <span>{t('Name (Vietnamese)')}</span>
-          <span>{t('Name (English)')}</span>
-          <span>{t('Value (%)')}</span>
-          <span className="sr-only">{t('Actions')}</span>
-        </div>
-        {rows.map((r) => (
-          <div key={r.key} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_80px_32px] items-center gap-2">
-            <Input aria-label={t('Name (Vietnamese)')} value={r.nameVi} onChange={(e) => setRow(r.key, 'nameVi', e.target.value)} placeholder="e.g. Scratched" />
-            <Input aria-label={t('Name (English)')} value={r.name} onChange={(e) => setRow(r.key, 'name', e.target.value)} placeholder="e.g. Scratched" />
-            <Input aria-label={t('Value (%)')} inputMode="numeric" value={r.percent} onChange={(e) => setRow(r.key, 'percent', e.target.value.replace(/\D/g, '').slice(0, 3))} />
-            <IconButton icon={Trash2} aria-label={t('Remove level')} onClick={() => remove(r.key)} disabled={rows.length === 1 || HANDOVER_LEVELS.includes(r.code)} />
-          </div>
-        ))}
-        <Button icon={Plus} onClick={add} className="self-start">
-          Add level
-        </Button>
-      </div>
-      <p className="mt-4 text-sm text-fg-secondary">
-        {t('Inspections, check-in inventories and check-outs use the first four levels: Good is Intact, Worn is Partly damaged, Damaged is More than half damaged and Missing is Completely damaged. At check-out a student pays the share of the real price lost since their check-in inventory.')}
-      </p>
-    </Drawer>
-  )
-}
-
-// Levels the room handover records its conditions on (backend Inventory.conditionLoss): they cannot be removed.
-const HANDOVER_LEVELS = ['INTACT', 'PARTLY_DAMAGED', 'MOSTLY_DAMAGED', 'DESTROYED']
-
-// The condition levels: what share of its real price an item in each is still worth. Chips wrap, so any number fits.
-function ConditionsCard({ conditions, onEdit }) {
-  const { lang } = useI18n()
-  return (
-    <Card padding="sm" className="flex shrink-0 flex-col gap-1.5">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <h2 className="text-base font-semibold text-fg">{t('Condition levels')}</h2>
-        <ul className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-          {conditions.map((c) => (
-            <li key={c.code} className="inline-flex items-center gap-2 rounded-full border border-line bg-subtle py-1 pr-1 pl-3 text-sm">
-              <span className="text-fg">{lang === 'vi' ? c.nameVi : c.name}</span>
-              <span className="rounded-full bg-surface px-2 py-0.5 font-semibold text-fg tabular">{c.percent} %</span>
-            </li>
-          ))}
-        </ul>
-        <Button size="sm" icon={Pencil} onClick={onEdit}>
-          Edit levels
-        </Button>
-      </div>
-      <p className="text-xs text-fg-secondary">
-        {t('Share of the asset’s remaining usable value; the percentage lost compared to 100% is used to calculate compensation at check-out.')}
-      </p>
-    </Card>
-  )
-}
-
 export default function FurnitureTypes() {
   const { lang } = useI18n()
   const query = useQuery(['admin-furniture-types'], ({ signal }) => api.admin.furnitureTypes.list(undefined, { signal }))
   const [editing, setEditing] = useState(null)
   const items = query.data?.items ?? []
-  const conditions = query.data?.conditions ?? []
-  const [levels, setLevels] = useState(false)
+
   return (
     <>
       <PageHeader
@@ -216,7 +132,7 @@ export default function FurnitureTypes() {
           </Button>
         }
       />
-      {conditions.length > 0 && <ConditionsCard conditions={conditions} onEdit={() => setLevels(true)} />}
+
       <Table fill>
         <THead>
           <tr>
@@ -225,8 +141,11 @@ export default function FurnitureTypes() {
             <Th className="w-32">Category</Th>
             <Th className="w-28">Used by</Th>
             <Th className="w-48">Role</Th>
-            <Th className="w-36" align="right">
-              Real price
+            <Th className="w-32" align="right">
+              Value
+            </Th>
+            <Th className="w-32" align="right">
+              Repair fee
             </Th>
             <Th className="w-24" align="right">
               Items recorded
@@ -238,7 +157,7 @@ export default function FurnitureTypes() {
           </tr>
         </THead>
         <TBody>
-          <TableStatus query={query} colSpan={9} rows={items} emptyIcon={Package} emptyTitle="No furniture types yet" />
+          <TableStatus query={query} colSpan={10} rows={items} emptyIcon={Package} emptyTitle="No furniture types yet" />
           {items.map((x) => (
             <Tr key={x.id} className="[&>td]:h-12">
               <Td className="font-medium">{x.code}</Td>
@@ -253,6 +172,9 @@ export default function FurnitureTypes() {
               <Td>{x.definesClass ? <Tag tone="brand">Defines the room tier</Tag> : <Tag>Standard</Tag>}</Td>
               <Td align="right" className="tabular">
                 {x.price != null ? formatVnd(x.price) : <span className="text-fg-tertiary">{t('Not set')}</span>}
+              </Td>
+              <Td align="right" className="tabular">
+                {x.repairFee != null ? formatVnd(x.repairFee) : <span className="text-fg-tertiary">{t('Not set')}</span>}
               </Td>
               <Td align="right" className="tabular">
                 {formatNumber(x.items)}
@@ -270,7 +192,7 @@ export default function FurnitureTypes() {
         </TBody>
       </Table>
       {editing && <EditDrawer key={editing.id ?? 'new'} item={editing} categories={query.data?.categories ?? []} uses={query.data?.uses ?? ['Personal', 'Shared']} onClose={() => setEditing(null)} />}
-      {levels && <ConditionsDrawer conditions={conditions} onClose={() => setLevels(false)} />}
+
     </>
   )
 }

@@ -87,7 +87,7 @@ class StaffWorkloadIT {
                 INSERT INTO mnt_request (code, room_id, building_id, room_code, reporter_id, title, description, category,
                                          location, urgency, priority, status, assignee_id, sla_due_at, reported_at)
                 SELECT :code, r.id, r.building_id, r.code, u.id, 'Tap is leaking', 'Water drips all night.', 'PLUMBING',
-                       'BATHROOM', 'NORMAL', 'MEDIUM', 'ASSIGNED', :a,
+                       'BATHROOM', 'NORMAL', 'MEDIUM', 'IN_PROGRESS', :a,
                        now() + CASE WHEN :late THEN interval '-2 hours' ELSE interval '2 days' END, now() - interval '1 day'
                 FROM inv_room r, auth_user u WHERE r.code = 'A-201' AND u.email = :student
                 RETURNING id
@@ -97,14 +97,10 @@ class StaffWorkloadIT {
 
     /** A scheduled inspection run of Block A with the person as inspector. */
     private long inspection(long inspector) {
-        jdbc.sql("""
-                INSERT INTO mnt_checklist (family_key, name, version, status) VALUES ('WORKLOAD_TEST', 'Fire safety', 1, 'DRAFT')
-                ON CONFLICT (family_key, version) DO NOTHING
-                """).update();
         return jdbc.sql("""
-                INSERT INTO mnt_inspection_run (building_id, checklist_id, run_date, due_at, inspector_id, status)
-                SELECT b.id, c.id, current_date + 1, now() + interval '2 days', :i, 'SCHEDULED'
-                FROM inv_building b, mnt_checklist c WHERE b.code = 'A' AND c.family_key = 'WORKLOAD_TEST'
+                INSERT INTO mnt_inspection_run (building_id, run_date, due_at, inspector_id, status)
+                SELECT b.id, current_date + 1, now() + interval '2 days', :i, 'SCHEDULED'
+                FROM inv_building b WHERE b.code = 'A'
                 RETURNING id
                 """).param("i", inspector).query(Long.class).single();
     }
@@ -325,7 +321,7 @@ class StaffWorkloadIT {
         long to = staff("Waiting Person", "MAINTENANCE");
         long open = maintenance(from, false);
         long closed = maintenance(from, false);
-        jdbc.sql("UPDATE mnt_request SET status = 'RESOLVED', resolved_at = now() WHERE id = :id").param("id", closed)
+        jdbc.sql("UPDATE mnt_request SET status = 'AWAITING_CONFIRMATION', resolved_at = now() WHERE id = :id").param("id", closed)
                 .update();
         reassign(from, """
                 {"items":[{"type":"Maintenance","id":"%d"},{"type":"Maintenance","id":"%d"}],"toStaffId":"%d",
@@ -387,9 +383,9 @@ class StaffWorkloadIT {
         long other = staff("Pham Van O", "INSPECTION");
         long run = inspection(leaver);
         long schedule = jdbc.sql("""
-                INSERT INTO mnt_inspection_schedule (building_id, name, checklist_family, scope, repeat, assignee_id,
+                INSERT INTO mnt_inspection_schedule (building_id, name, scope, repeat, assignee_id,
                                                      due_within_days)
-                SELECT id, 'Weekly fire check', 'WORKLOAD_TEST', 'ALL_ROOMS', 'WEEKLY', :a, 3 FROM inv_building
+                SELECT id, 'Weekly fire check', 'ALL_ROOMS', 'WEEKLY', :a, 3 FROM inv_building
                 WHERE code = 'A' RETURNING id
                 """).param("a", leaver).query(Long.class).single();
         editStaff(leaver, "{\"status\":\"Disabled\"}");

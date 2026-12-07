@@ -56,6 +56,7 @@ public class HandoverJobService {
             HandoverCore.Alloc a = core.allocation(h.allocationId()).orElseThrow();
             // Nothing the student said counts: the Room's record stands.
             jdbc.sql("UPDATE asg_handover_item SET condition = NULL WHERE handover_id = :h").param("h", id).update();
+            jdbc.sql("UPDATE asg_handover_fixture SET condition = NULL WHERE handover_id = :h").param("h", id).update();
             core.finalize(core.byId(id, false).orElseThrow(), a, "AUTO", null, now);
         }
         return due.size() + closeNeverStarted(now);

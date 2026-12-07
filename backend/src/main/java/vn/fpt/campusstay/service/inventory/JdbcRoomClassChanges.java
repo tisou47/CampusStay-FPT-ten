@@ -85,7 +85,7 @@ class JdbcRoomClassChanges implements RoomClassChanges {
         for (Need n : check.missing()) {
             List<Object[]> items = jdbc.sql("""
                     SELECT i.id, i.asset_code FROM inv_furniture_item i
-                    WHERE i.furniture_type_id = :type AND i.store_building_id = :block AND i.status = 'IN_STORE'
+                    WHERE i.furniture_type_id = :type AND i.store_building_id = :block AND i.status = 'ACTIVE' AND i.condition = 'USABLE' AND i.room_id IS NULL
                       AND NOT EXISTS (SELECT 1 FROM inv_furniture_move m WHERE m.item_id = i.id AND m.status = 'PLANNED')
                     ORDER BY i.id LIMIT :n FOR UPDATE OF i
                     """).param("type", Long.parseLong(n.typeId())).param("block", room.buildingId())
@@ -101,7 +101,7 @@ class JdbcRoomClassChanges implements RoomClassChanges {
         for (Need n : check.extra()) {
             List<Object[]> items = jdbc.sql("""
                     SELECT i.id, i.asset_code FROM inv_furniture_item i
-                    WHERE i.furniture_type_id = :type AND i.room_id = :room AND i.status IN ('IN_USE', 'BROKEN', 'IN_REPAIR')
+                    WHERE i.furniture_type_id = :type AND i.room_id = :room AND i.status = 'ACTIVE'
                       AND NOT EXISTS (SELECT 1 FROM inv_furniture_move m WHERE m.item_id = i.id AND m.status = 'PLANNED')
                     ORDER BY i.id DESC LIMIT :n FOR UPDATE OF i
                     """).param("type", Long.parseLong(n.typeId())).param("room", room.id()).param("n", n.quantity())
@@ -183,7 +183,7 @@ class JdbcRoomClassChanges implements RoomClassChanges {
                 .forEach(e -> need.put(e.getKey(), e.getValue()));
         Map<Long, Integer> have = counts("""
                 SELECT i.furniture_type_id, count(*) FROM inv_furniture_item i
-                WHERE i.room_id = :room AND i.status IN ('IN_USE', 'BROKEN', 'IN_REPAIR')
+                WHERE i.room_id = :room AND i.status = 'ACTIVE'
                   AND NOT EXISTS (SELECT 1 FROM inv_furniture_move m WHERE m.item_id = i.id AND m.status = 'PLANNED'
                                   AND m.from_room_id = :room)
                 GROUP BY i.furniture_type_id
@@ -195,7 +195,7 @@ class JdbcRoomClassChanges implements RoomClassChanges {
                 """, room);
         Map<Long, Integer> store = counts("""
                 SELECT i.furniture_type_id, count(*) FROM inv_furniture_item i
-                WHERE i.store_building_id = :block AND i.status = 'IN_STORE'
+                WHERE i.store_building_id = :block AND i.status = 'ACTIVE' AND i.condition = 'USABLE' AND i.room_id IS NULL
                   AND NOT EXISTS (SELECT 1 FROM inv_furniture_move m WHERE m.item_id = i.id AND m.status = 'PLANNED')
                 GROUP BY i.furniture_type_id
                 """, room);

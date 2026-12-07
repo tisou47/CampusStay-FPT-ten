@@ -87,7 +87,10 @@ class HomeScreen extends StatelessWidget {
         final checkOut = data[6];
         final stay = data.length > 7 ? data[7] : null;
         final next = stay?.obj('nextTerm');
-        final leaving = stay?.obj('termination') != null || next?.str('state') == 'Not continuing' || (next?.flag('moving') ?? false);
+        final leaving =
+            stay?.obj('termination') != null ||
+            next?.str('state') == 'Not continuing' ||
+            (next?.flag('moving') ?? false);
         // Check-in and Check-out are two tiles of their own: Check-out shows for a student with a Room, at check-out,
         // and after it (the page then says the check-out is done).
         final checkedOut = checkOut?.str('checkedOutAt') != null;
@@ -319,12 +322,10 @@ class HomeScreen extends StatelessWidget {
       return NextAction(
         icon: Icons.logout_rounded,
         title: t('Check-out period', 'Kỳ trả phòng'),
-        deadline: leaveBy.isEmpty
-            ? null
-            : t('Check out by ${day(leaveBy)}', 'Trả phòng trước ${day(leaveBy)}'),
+        deadline: leaveBy.isEmpty ? null : t('Check out by ${day(leaveBy)}', 'Trả phòng trước ${day(leaveBy)}'),
         body: t(
-          'You do not continue next Term. Photograph every item and the meters, declare what is not Good, and submit: submitting checks you out.',
-          'Bạn không ở tiếp kỳ sau. Hãy chụp ảnh mọi món và công tơ, kê khai món không còn nguyên vẹn rồi nộp: nộp là hoàn tất trả phòng.',
+          'You do not continue next Term. Photograph every item and the meters, declare what needs repair or is missing, and submit: submitting checks you out.',
+          'Bạn không ở tiếp kỳ sau. Hãy chụp ảnh mọi món và công tơ, kê khai món cần sửa hoặc bị thiếu rồi nộp: nộp là hoàn tất trả phòng.',
         ),
         action: FilledButton(
           onPressed: () => open(const CheckOutScreen()),

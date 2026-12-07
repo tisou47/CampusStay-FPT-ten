@@ -90,12 +90,8 @@ public class StudentFurniture {
                 .list().stream().map(r -> {
                     Report rep = reports.get(r.id());
                     boolean reportable = !r.personal() || r.bedId() == null || r.bedId().equals(stay.bedId());
-                    String repCond = rep == null ? null : switch (rep.condition()) {
-                        case "WORN" -> "Worn";
-                        case "DAMAGED" -> "Damaged";
-                        case "MISSING" -> "Missing";
-                        default -> rep.condition();
-                    };
+                    String repCond = rep == null ? null
+                            : FurnitureService.CONDITIONS.getOrDefault(rep.condition(), rep.condition());
                     return new RoomItem("furniture-" + r.id(), r.assetCode(), r.type(), r.typeVi(), r.status(),
                             r.bedLabel(), r.personal(), reportable, repCond, rep == null ? null : rep.note(),
                             rep == null ? null : rep.at(), photos.getOrDefault(r.id(), List.of()));
@@ -103,7 +99,7 @@ public class StudentFurniture {
         return new MyFurniture(room.code(), items);
     }
 
-    /** Student declares or updates a furniture item's worn/damaged/missing state during their stay (or clears with Good). */
+    /** Student declares or updates a furniture item's Needs repair or Missing state during their stay (or clears it with Usable). */
     @Transactional
     public MyFurniture report(String itemId, String condition, String note) {
         currentUser.require(Role.STUDENT);
@@ -112,15 +108,12 @@ public class StudentFurniture {
         long allocId = stay.allocationId(); // the current stay, not a next-Term Allocation (BE-OPS-01)
         long id = ownItem(stay, itemId);
         notSubmitted(allocId);
-        String code = condition == null || condition.isBlank() ? "GOOD" : switch (condition.trim().toUpperCase(Locale.ROOT)) {
-            case "GOOD" -> "GOOD";
-            case "WORN" -> "WORN";
-            case "DAMAGED" -> "DAMAGED";
-            case "MISSING" -> "MISSING";
-            default -> throw FieldErrors.single("condition", "Choose Good, Worn, Damaged or Missing.");
-        };
-        if ("GOOD".equals(code)) {
-            // the photos stay: at check-out every item is photographed, Good ones too
+        String v = condition == null || condition.isBlank() ? "USABLE" : condition.trim();
+        String code = FurnitureService.CONDITIONS.entrySet().stream()
+                .filter(e -> e.getKey().equalsIgnoreCase(v) || e.getValue().equalsIgnoreCase(v)).map(Map.Entry::getKey)
+                .findFirst().orElseThrow(() -> FieldErrors.single("condition", "Choose Usable, Needs repair or Missing."));
+        if ("USABLE".equals(code)) {
+            // the photos stay: at check-out every item is photographed, Usable ones too
             jdbc.sql("DELETE FROM asg_furniture_report WHERE allocation_id = :a AND furniture_item_id = :i")
                     .param("a", allocId).param("i", id).update();
             return mine();

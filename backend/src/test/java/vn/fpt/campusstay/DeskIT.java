@@ -405,7 +405,7 @@ class DeskIT {
 
     /**
      * TC-ASG-045: check-out records the damage of each furniture item of the Room (spec §6.16): the damage charge
-     * is their sum, a damaged item becomes Broken with the reason in its history, an item of another Room is
+     * is their sum, a damaged item Needs repair with the reason in its history, an item of another Room is
      * refused; the list shows the Term's check-out date and whether a leaver is past it.
      */
     @Test
@@ -442,8 +442,7 @@ class DeskIT {
                 .andExpect(jsonPath("$.furniture[?(@.itemId == '%s')].amount".formatted(item)).value(hasItem(120_000)))
                 .andExpect(jsonPath("$.furniture[?(@.itemId == '%s')].note".formatted(item)).value(hasItem("Cracked casing")));
         getAs("/furniture/" + item, staff).andExpect(status().isOk())
-                .andExpect(jsonPath("$.item.status").value("Broken"))
-                .andExpect(jsonPath("$.history[0].to").value("Broken"))
+                .andExpect(jsonPath("$.history[0].kind").value("Condition changed"))
                 .andExpect(jsonPath("$.history[0].reason", startsWith("Damaged at the check-out of Room " + p.room())));
     }
 

@@ -10,20 +10,20 @@ import { Button } from '@/components/ui/Button'
 import { Checkbox, Radio } from '@/components/ui/Choice'
 import { Alert, Card, StepIndicator } from '@/components/ui/Display'
 import { EmptyBlock } from '@/components/ui/States'
-import { Field, Input, Select, StaticField, Textarea } from '@/components/ui/Field'
+import { Field, Select, StaticField, Textarea } from '@/components/ui/Field'
 import { StudentPage } from './shared'
 import { useMyAllocation } from './swap'
 import { t, tr } from '@/i18n'
 import { formatNumber } from '@/lib/format'
-import { typeName } from '@/lib/furniture'
+import { conditionName, typeName } from '@/lib/furniture'
 
-// SCR-MNT-02 New Maintenance Request (Figma 41:1719)
-// GET /maintenance-requests/options → { categories, locations, furniture: [{ id, assetCode, type, typeVi }] }
-// POST /maintenance-requests (multipart) title, description, category, location, urgency, staffMayEnter, furnitureItemId,
-//   photos[] → { id }
+// SCR-MNT-02 New Maintenance Request (Figma 41:1719; spec 2026-12-07 §3: one request names one thing of my Room)
+// GET /maintenance-requests/options → { things: [{ kind ITEM | FIXTURE, id, label, labelVi, condition, openRequest }] }
+// POST /maintenance-requests (multipart) targetKind, targetId, kind REPAIR | MISSING, description, urgency,
+//   staffMayEnter, photos[] → { id, status }
 const MAX_DESCRIPTION = 2000
 const MAX_PHOTOS = 5
-const nextSteps = ['Submitted', 'Assigned to staff', 'In progress', 'Resolved', 'You confirm the fix']
+const nextSteps = ['Created', 'In progress', 'Awaiting confirmation', 'You confirm the fix']
 
 export default function NewMaintenanceRequest() {
   const navigate = useNavigate()
@@ -32,23 +32,27 @@ export default function NewMaintenanceRequest() {
   const options = useQuery(['maintenance-options'], ({ signal }) => api.maintenance.options({ for: 'student' }, { signal }))
   const allocation = useMyAllocation()
   const a = allocation.data?.allocation
-  // Only the Room's shared items and the student's own Bed's: a personal item's code ends with the Room and its Bed
-  // (BED-A505A is Bed A of A-505), so the roommates' beds, wardrobes and desks are left out.
-  const furniture = (options.data?.furniture ?? []).filter((f) => {
-    if (!a?.room || !a?.bed) return true
-    const bed = String(f.assetCode ?? '').match(new RegExp(`-${a.room.replace('-', '')}([A-Z])$`))
-    return !bed || bed[1] === a.bed
-  })
-  const [form, setForm] = useState({ category: '', location: '', furniture: '', title: '', description: '', urgency: 'Normal', entry: true })
+  const [form, setForm] = useState({ thing: '', kind: 'REPAIR', description: '', urgency: 'Normal', entry: true })
   const [photos, setPhotos] = useState([]) // { file, url }
   const [touched, setTouched] = useState(false)
   // Anything typed or a photo added asks before leaving the page or switching the language.
-  useUnsavedChanges(Boolean(form.category || form.location || form.furniture || form.title.trim() || form.description.trim() || photos.length))
+  useUnsavedChanges(Boolean(form.thing || form.description.trim() || photos.length))
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }))
-  const titleError = touched && !form.title.trim() ? t('Enter a short title.') : undefined
+  const things = options.data?.things ?? []
+  // one select over both kinds ("ITEM-12", "FIXTURE-3"); a fixture is never Missing
+  const thing = things.find((x) => `${x.kind}-${x.id}` === form.thing)
+  const kind = thing?.kind === 'ITEM' ? form.kind : 'REPAIR'
   const descriptionError = touched && !form.description.trim() ? t('Describe the problem.') : undefined
-  // The lists could not load: say so on the field instead of leaving an empty dropdown.
-  const categoryError = options.error ? t('Could not load this data') : touched && !form.category ? t('Choose a category.') : undefined
+  // The list could not load: say so on the field instead of leaving an empty dropdown.
+  const thingError = options.error ? t('Could not load this data') : touched && !thing ? t('Choose what needs repair.') : undefined
+  const thingOptions = (k) =>
+    things
+      .filter((x) => x.kind === k)
+      .map((x) => (
+        <option key={x.id} value={`${x.kind}-${x.id}`} disabled={Boolean(x.openRequest)}>
+          {`${typeName(x)} · ${conditionName(x.condition)}${x.openRequest ? ` · ${t('{id} is open', { id: x.openRequest })}` : ''}`}
+        </option>
+      ))
 
   const shown = useRef(photos)
   shown.current = photos
@@ -66,13 +70,12 @@ export default function NewMaintenanceRequest() {
   const submit = useMutation(
     () => {
       const data = new FormData()
-      data.set('title', form.title.trim())
+      data.set('targetKind', thing.kind)
+      data.set('targetId', thing.id)
+      data.set('kind', kind)
       data.set('description', form.description.trim())
-      data.set('category', form.category)
-      data.set('location', form.location)
       data.set('urgency', form.urgency)
       data.set('staffMayEnter', String(form.entry))
-      if (form.furniture) data.set('furnitureItemId', form.furniture)
       photos.forEach((p) => data.append('photos', p.file))
       return api.maintenance.create(data)
     },
@@ -89,7 +92,7 @@ export default function NewMaintenanceRequest() {
 
   const onSubmit = () => {
     setTouched(true)
-    if (!form.title.trim() || !form.description.trim() || !form.category) return
+    if (!thing || !form.description.trim()) return
     submit.run()
   }
 
@@ -126,39 +129,26 @@ export default function NewMaintenanceRequest() {
                 {a ? [t('{room} · Bed {bed}', { room: a.room, bed: a.bed }), a.blockLabel ? tr(a.blockLabel) : t('Block {code}', { code: a.block }), a.floor != null && t('Floor {n}', { n: a.floor })].filter(Boolean).join(' · ') : '—'}
               </StaticField>
             </Field>
-            <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:gap-4">
-              <Field label="Category" required className="flex-1" error={categoryError}>
-                {(id) => (
-                  <Select
-                    id={id}
-                    size="lg"
-                    value={form.category}
-                    onChange={set('category')}
-                    invalid={Boolean(categoryError)}
-                    options={[{ value: '', label: 'Choose…', disabled: true }, ...(options.data?.categories ?? [])]}
-                  />
-                )}
-              </Field>
-              <Field label="Where in the room" className="flex-1">
-                {(id) => <Select id={id} size="lg" value={form.location} onChange={set('location')} options={[{ value: '', label: 'Choose…', disabled: true }, ...(options.data?.locations ?? [])]} />}
-              </Field>
-            </div>
-            {furniture.length > 0 && (
-              <Field label="Furniture item" helper="Optional: the bed, desk or appliance that needs the repair.">
-                {(id) => (
-                  <Select
-                    id={id}
-                    size="lg"
-                    value={form.furniture}
-                    onChange={set('furniture')}
-                    options={[{ value: '', label: 'Not about a furniture item' }, ...furniture.map((f) => ({ value: f.id, label: `${typeName(f)} · ${f.assetCode}` }))]}
-                  />
-                )}
-              </Field>
-            )}
-            <Field label="Title" required error={titleError}>
-              {(id) => <Input id={id} size="lg" value={form.title} onChange={set('title')} invalid={Boolean(titleError)} maxLength={120} placeholder="e.g. Shower drain is blocked" />}
+            <Field label="What needs repair" required error={thingError} helper="A request names one thing. Something with an open request cannot be reported again.">
+              {(id) => (
+                <Select id={id} size="lg" value={form.thing} onChange={set('thing')} invalid={Boolean(thingError)}>
+                  <option value="" disabled>
+                    {t('Choose…')}
+                  </option>
+                  <optgroup label={t('Furniture')}>{thingOptions('ITEM')}</optgroup>
+                  <optgroup label={t('Room fixtures')}>{thingOptions('FIXTURE')}</optgroup>
+                </Select>
+              )}
             </Field>
+            {thing?.kind === 'ITEM' && (
+              <fieldset className="flex flex-col gap-2">
+                <legend className="mb-2 text-base font-medium text-fg">{t('What is wrong?')}</legend>
+                <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:gap-6">
+                  <Radio name="kind" label="Needs repair" checked={form.kind === 'REPAIR'} onChange={() => setForm((f) => ({ ...f, kind: 'REPAIR' }))} />
+                  <Radio name="kind" label={conditionName('MISSING')} checked={form.kind === 'MISSING'} onChange={() => setForm((f) => ({ ...f, kind: 'MISSING' }))} />
+                </div>
+              </fieldset>
+            )}
             <Field label="Description" required error={descriptionError} helper={t('{n} / {max} characters', { n: formatNumber(form.description.length), max: formatNumber(MAX_DESCRIPTION) })}>
               {(id) => <Textarea id={id} size="lg" rows={3} value={form.description} onChange={set('description')} invalid={Boolean(descriptionError)} maxLength={MAX_DESCRIPTION} />}
             </Field>

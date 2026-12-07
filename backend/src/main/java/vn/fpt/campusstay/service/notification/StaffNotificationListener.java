@@ -8,6 +8,7 @@ import org.springframework.stereotype.Component;
 import vn.fpt.campusstay.config.TimeConfig;
 import vn.fpt.campusstay.event.EscalationAssigned;
 import vn.fpt.campusstay.event.InspectionAssigned;
+import vn.fpt.campusstay.event.MaintenanceStaffNotice;
 import vn.fpt.campusstay.event.MeterPeriodLate;
 import vn.fpt.campusstay.event.WeekScheduleReminderDue;
 import vn.fpt.campusstay.event.WeekScheduleSent;
@@ -76,5 +77,12 @@ class StaffNotificationListener {
                 Map.of("schedule", e.scheduleName(), "run", e.runCode(),
                         "dueAt", e.dueAt() == null ? "" : WHEN.format(e.dueAt())),
                 "/staff/inspections");
+    }
+
+    @AfterCommit
+    void on(MaintenanceStaffNotice e) {
+        for (long user : e.userIds()) {
+            notifier.notify(user, e.template(), Map.of("code", e.code(), "title", e.title()), "/staff/maintenance");
+        }
     }
 }

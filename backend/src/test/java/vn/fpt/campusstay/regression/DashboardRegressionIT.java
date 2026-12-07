@@ -77,7 +77,7 @@ class DashboardRegressionIT {
         r.livesIn(12, "A-202", "A", true);
         String code = r.report(12, "Normal");
         jdbc.sql("""
-                UPDATE mnt_request SET status = 'RESOLVED', assignee_id = (SELECT id FROM auth_user WHERE email = :a),
+                UPDATE mnt_request SET status = 'AWAITING_CONFIRMATION', assignee_id = (SELECT id FROM auth_user WHERE email = :a),
                        reported_at = now() - interval '10 hours', sla_due_at = now() - interval '6 hours',
                        resolved_at = now()
                 WHERE code = :c

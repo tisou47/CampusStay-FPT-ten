@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import vn.fpt.campusstay.service.inventory.InventoryService;
 import vn.fpt.campusstay.service.inventory.RoomDetailService;
+import vn.fpt.campusstay.service.inventory.RoomThingsService;
 
 /** Staff and Manager › Inventory (Block-scoped). */
 @RestController
@@ -32,9 +33,24 @@ class InventoryController {
 
     private final RoomDetailService details;
 
-    InventoryController(InventoryService inventory, RoomDetailService details) {
+    private final RoomThingsService things;
+
+    InventoryController(InventoryService inventory, RoomDetailService details, RoomThingsService things) {
+        this.things = things;
         this.inventory = inventory;
         this.details = details;
+    }
+
+    /** Rooms of the caller's Blocks with a furniture item or fixture that needs repair or is missing. */
+    @GetMapping("/needs-repair")
+    java.util.List<RoomThingsService.NeedsRepairRoom> needsRepair(@RequestParam(required = false) String block) {
+        return things.needsRepair(block);
+    }
+
+    /** A Room's furniture items and fixtures with their conditions, open requests and log. */
+    @GetMapping("/rooms/{code}/things")
+    RoomThingsService.RoomThingsPage roomThings(@PathVariable String code) {
+        return things.room(code);
     }
 
     @GetMapping("/structure")

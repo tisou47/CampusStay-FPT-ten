@@ -11,12 +11,12 @@ import { Modal } from '@/components/ui/Overlay'
 import { EmptyBlock, ErrorState, LoadingState, QueryState } from '@/components/ui/States'
 import { formatDate } from '@/lib/format'
 import { t, tr } from '@/i18n'
-import { exportRun, printBatchForms, printBlankForms } from './inspections/inspectionPrint'
+import { exportRun, foundWorse, printBatchForms, printBlankForms } from './inspections/inspectionPrint'
 import { RoomListPane } from './inspections/RoomListPane'
 import { RunHeaderAndStats, RunSwitcher } from './inspections/RunHeaderAndStats'
 import { SubmitReviewModal } from './inspections/SubmitReviewModal'
 
-// SCR-MNT-12 Inspection Checklist (Figma 98:4293).
+// SCR-MNT-12 Inspection run (Figma 98:4293): fixed content since 2026-12-07 (every furniture item and the six fixtures).
 // Overview page: runs assigned by managers, KPI queue tabs, and full-width room table linking to InspectionRoomPage.
 
 function Run({ run, switcher, onSubmitted }) {
@@ -44,7 +44,7 @@ function Run({ run, switcher, onSubmitted }) {
   const allItems = rooms.data?.items ?? []
   const items = allItems.filter((r) => {
     if (roomFilter === 'todo') return r.status === 'To do' || r.status === 'In progress'
-    if (roomFilter === 'failed') return (r.results ?? []).some((x) => x.result === 'Fail' || x.condition === 'Damaged' || x.condition === 'Missing')
+    if (roomFilter === 'failed') return foundWorse(r)
     if (roomFilter === 'done') return r.status === 'Done' || r.status === 'Not reachable'
     return true
   })

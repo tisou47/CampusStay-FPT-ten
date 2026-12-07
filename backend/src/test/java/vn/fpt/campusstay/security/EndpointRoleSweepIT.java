@@ -49,7 +49,8 @@ class EndpointRoleSweepIT {
             "GET /invoices/{id}", "GET /invoices/{id}/payment", "POST /invoices/{id}/payment/refresh",
             "GET /invoices/{id}/receipt", "POST /invoices/{id}/claim",
             "GET /maintenance-requests/options", "POST /maintenance-requests", "GET /maintenance-requests/{id}",
-            "POST /maintenance-requests/{id}/confirm", "POST /maintenance-requests/{id}/withdraw",
+            "POST /maintenance-requests/{id}/confirm",
+            "POST /maintenance-requests/{id}/cancel",
             "GET /room-changes/options", "POST /room-changes", "PUT /room-changes/{id}", "POST /room-changes/{id}/cancel",
             "POST /swaps", "POST /swaps/{id}/cancel",
             "GET /swap-invitations/{id}", "POST /swap-invitations/{id}/respond");

@@ -11,8 +11,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 /**
- * Every day at 06:00 campus time: the inspection runs of active schedules that are due start, and Resolved
- * Maintenance Requests the students never confirmed close (BE-OPS-15).
+ * Every day at 06:00 campus time: the inspection runs of active schedules that are due start (Managers close unconfirmed Maintenance Requests).
  */
 @Component
 class InspectionJob implements CatchUpJob.Source {
@@ -20,14 +19,11 @@ class InspectionJob implements CatchUpJob.Source {
     private static final Logger log = LoggerFactory.getLogger(InspectionJob.class);
 
     private final InspectionScheduleService schedules;
-    private final MaintenanceService maintenance;
-
     private final ScheduledJobs jobs;
 
-    InspectionJob(ScheduledJobs jobs, InspectionScheduleService schedules, MaintenanceService maintenance) {
+    InspectionJob(ScheduledJobs jobs, InspectionScheduleService schedules) {
         this.jobs = jobs;
         this.schedules = schedules;
-        this.maintenance = maintenance;
     }
 
     @Scheduled(cron = "${campusstay.mnt.inspection-cron:0 0 6 * * *}", zone = "Asia/Ho_Chi_Minh")
@@ -37,7 +33,7 @@ class InspectionJob implements CatchUpJob.Source {
 
     @Override
     public List<CatchUpJob> catchUpJobs() {
-        return List.of(new CatchUpJob("mnt.inspection", 100, "Mở đợt kiểm tra phòng, đóng yêu cầu đã sửa", "Inspection runs, closed repairs", this::inspect));
+        return List.of(new CatchUpJob("mnt.inspection", 100, "Mở đợt kiểm tra phòng", "Inspection runs", this::inspect));
     }
 
     private int inspect() {
@@ -45,10 +41,6 @@ class InspectionJob implements CatchUpJob.Source {
         if (started > 0) {
             log.info("{} inspection runs started", started);
         }
-        int closed = maintenance.closeResolved();
-        if (closed > 0) {
-            log.info("{} resolved Maintenance Requests closed automatically", closed);
-        }
-        return started + closed;
+        return started;
     }
 }

@@ -79,7 +79,6 @@ export const CheckOutSettlementSection = forwardRef(function CheckOutSettlementS
                     <div className="min-w-0">
                       <strong className="font-medium text-fg">{l.name}</strong>{' '}
                       <span className="font-mono text-xs text-fg-tertiary">({l.assetCode})</span> · {conditionName(l.condition)}
-                      {l.percent > 0 ? ` ${l.percent}%` : ''}
                       {l.split > 1 && (
                         <div className="text-xs text-fg-tertiary tabular">
                           {t('Shared · {full} ÷ {n} residents', { full: formatVnd(l.fullAmount), n: l.split })}

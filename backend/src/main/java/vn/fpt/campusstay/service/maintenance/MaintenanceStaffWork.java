@@ -27,7 +27,7 @@ import vn.fpt.campusstay.service.auth.StaffWorkload;
 @Component
 class MaintenanceStaffWork implements StaffWork {
 
-    private static final String OPEN_REQUEST = "status IN ('SUBMITTED', 'ASSIGNED', 'IN_PROGRESS')";
+    private static final String OPEN_REQUEST = "status IN ('SUBMITTED', 'IN_PROGRESS')";
     private static final String OPEN_RUN = "r.status IN ('SCHEDULED', 'IN_PROGRESS')";
     private static final Map<String, String> RUN_STATUSES = Map.of("SCHEDULED", "Scheduled", "IN_PROGRESS",
             "In progress");
@@ -55,7 +55,7 @@ class MaintenanceStaffWork implements StaffWork {
         List<Item> items = new ArrayList<>(jdbc.sql("SELECT * FROM mnt_request WHERE assignee_id = :u AND " + OPEN_REQUEST)
                 .param("u", userId).query((rs, i) -> request(rs, now)).list());
         items.addAll(jdbc.sql("""
-                SELECT r.*, c.name AS checklist FROM mnt_inspection_run r JOIN mnt_checklist c ON c.id = r.checklist_id
+                SELECT r.*, 'Room inspection' AS checklist FROM mnt_inspection_run r
                 WHERE r.inspector_id = :u AND\s""" + OPEN_RUN).param("u", userId).query((rs, i) -> run(rs, now)).list());
         return items;
     }
@@ -69,8 +69,8 @@ class MaintenanceStaffWork implements StaffWork {
                     .param("id", id).query((rs, i) -> request(rs, now)).optional().orElse(null);
         }
         return jdbc.sql("""
-                SELECT r.*, c.name AS checklist FROM mnt_inspection_run r JOIN mnt_checklist c ON c.id = r.checklist_id
-                WHERE r.id = :id AND\s""" + OPEN_RUN + " FOR UPDATE OF r")
+                SELECT r.*, 'Room inspection' AS checklist FROM mnt_inspection_run r
+                WHERE r.id = :id AND\s""" + OPEN_RUN + " FOR UPDATE")
                 .param("id", id).query((rs, i) -> run(rs, now)).optional().orElse(null);
     }
 

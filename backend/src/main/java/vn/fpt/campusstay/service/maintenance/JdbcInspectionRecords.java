@@ -23,35 +23,38 @@ class JdbcInspectionRecords implements InspectionRecords {
     }
 
     @Override
-    public Map<Long, Condition> latestConditions(long roomId) {
-        Map<Long, Condition> result = new HashMap<>();
-        jdbc.sql("""
-                SELECT DISTINCT ON (c.check_key) c.check_key, c.condition, ir.inspected_at
-                FROM mnt_inspection_room_check c JOIN mnt_inspection_room ir ON ir.id = c.inspection_room_id
-                WHERE ir.room_id = :room AND ir.status = 'INSPECTED' AND c.condition IS NOT NULL
-                  AND c.check_key LIKE 'FURNITURE:%'
-                ORDER BY c.check_key, ir.inspected_at DESC
-                """).param("room", roomId)
-                .query((rs, i) -> Map.entry(Long.parseLong(rs.getString("check_key").substring("FURNITURE:".length())),
-                        new Condition(rs.getString("condition"), rs.getTimestamp("inspected_at").toInstant())))
-                .list().forEach(e -> result.put(e.getKey(), e.getValue()));
-        return result;
+    public Optional<Condition> latest(String kind, long id, java.time.Instant before) {
+        String column = "FIXTURE".equals(kind) ? "room_fixture_id" : "furniture_item_id";
+        return jdbc.sql("""
+                SELECT condition, at, source FROM (
+                    SELECT f.condition, ir.inspected_at AS at, 'INSPECTION' AS source
+                    FROM mnt_inspection_finding f JOIN mnt_inspection_room ir ON ir.id = f.inspection_room_id
+                    WHERE f.%1$s = :id AND ir.status = 'INSPECTED' AND ir.inspected_at < :before
+                    UNION ALL
+                    SELECT CAST(:fine AS VARCHAR), resolved_at, 'REQUEST' FROM mnt_request
+                    WHERE %1$s = :id AND status IN ('AWAITING_CONFIRMATION', 'COMPLETED')
+                      AND resolved_at < :before AND coalesce(supply_status, '') <> 'RECEIVED'
+                ) x ORDER BY at DESC LIMIT 1
+                """.formatted(column)).param("id", id).param("before", java.sql.Timestamp.from(before))
+                .param("fine", "FIXTURE".equals(kind) ? "OK" : "USABLE")
+                .query((rs, i) -> new Condition(rs.getString("condition"), rs.getTimestamp("at").toInstant(),
+                        rs.getString("source")))
+                .optional();
     }
 
     @Override
     public Map<Long, String> latestNotes(long roomId) {
         Map<Long, String> result = new HashMap<>();
         jdbc.sql("""
-                SELECT DISTINCT ON (c.check_key) c.check_key, c.note
-                FROM mnt_inspection_room_check c JOIN mnt_inspection_room ir ON ir.id = c.inspection_room_id
-                WHERE ir.room_id = :room AND ir.status = 'INSPECTED' AND c.condition IS NOT NULL
-                  AND c.check_key LIKE 'FURNITURE:%'
-                ORDER BY c.check_key, ir.inspected_at DESC
+                SELECT DISTINCT ON (f.furniture_item_id) f.furniture_item_id, f.note
+                FROM mnt_inspection_finding f JOIN mnt_inspection_room ir ON ir.id = f.inspection_room_id
+                WHERE ir.room_id = :room AND ir.status = 'INSPECTED' AND f.furniture_item_id IS NOT NULL
+                ORDER BY f.furniture_item_id, ir.inspected_at DESC
                 """).param("room", roomId)
                 .query((rs, i) -> {
                     String note = rs.getString("note");
                     if (note != null && !note.isBlank()) {
-                        result.put(Long.parseLong(rs.getString("check_key").substring("FURNITURE:".length())), note);
+                        result.put(rs.getLong("furniture_item_id"), note);
                     }
                     return null;
                 }).list();
@@ -82,21 +85,6 @@ class JdbcInspectionRecords implements InspectionRecords {
     }
 
 
-    @Override
-    public Map<Long, String> worstSince(long roomId, java.time.Instant since) {
-        Map<Long, String> result = new HashMap<>();
-        jdbc.sql("""
-                SELECT c.check_key, bool_or(c.condition = 'MISSING') AS missing
-                FROM mnt_inspection_room_check c JOIN mnt_inspection_room ir ON ir.id = c.inspection_room_id
-                WHERE ir.room_id = :room AND ir.status = 'INSPECTED' AND ir.inspected_at >= :since
-                  AND c.condition IN ('DAMAGED', 'MISSING') AND c.check_key LIKE 'FURNITURE:%'
-                GROUP BY c.check_key
-                """).param("room", roomId).param("since", java.sql.Timestamp.from(since))
-                .query((rs, i) -> Map.entry(Long.parseLong(rs.getString("check_key").substring("FURNITURE:".length())),
-                        rs.getBoolean("missing") ? "MISSING" : "DAMAGED"))
-                .list().forEach(e -> result.put(e.getKey(), e.getValue()));
-        return result;
-    }
     @Override
     public Optional<Meters> latestMeters(long roomId) {
         return jdbc.sql("""

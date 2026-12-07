@@ -113,6 +113,7 @@ class CheckOutVerificationIT {
     @Test
     void verificationCorrectsThePendingRefund() throws Exception {
         String auth = flow.resident(3, "A-103");
+        TestRecords.inspected(jdbc, "A-103", 30);
         flow.depositPaid(3, "INV-COV-764");
         flow.submit(auth, 1000, 40).andExpect(status().isOk()); // nothing used, nothing damaged
         long allocation = flow.allocationOf(3);
@@ -121,7 +122,7 @@ class CheckOutVerificationIT {
                 .andExpect(jsonPath("$.code").value("NOT_FLAGGED"));
         flag(bearer(mvc, TestAuth.STAFF_A), allocation, "Meter photo shows more").andExpect(status().isNoContent());
 
-        verify(allocation, "{\"electricity\":1100,\"water\":40,\"items\":[{\"itemId\":\"%d\",\"condition\":\"Damaged\"}]}"
+        verify(allocation, "{\"electricity\":1100,\"water\":40,\"items\":[{\"itemId\":\"%d\",\"condition\":\"Needs repair\"}]}"
                 .formatted(sharedItem("A-103")))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.flag.verifiedAt").exists());
 
@@ -133,6 +134,25 @@ class CheckOutVerificationIT {
                 .isEqualTo(Math.max(0, 600_000 - share - damage));
         verify(allocation, "{\"electricity\":1200}").andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("ALREADY_VERIFIED"));
+    }
+
+    /** TC-ASG-310: Staff verify an item as Needs repair from Wear: nothing comes off the refund. */
+    @Test
+    void wearIsNotCharged() throws Exception {
+        String auth = flow.resident(15, "A-302");
+        flow.depositPaid(15, "INV-COV-310");
+        flow.submit(auth, 1000, 40).andExpect(status().isOk());
+        long allocation = flow.allocationOf(15);
+        long refund = flow.checkOutRefund(allocation);
+        long before = jdbc.sql("SELECT amount FROM bil_refund WHERE id = :r").param("r", refund).query(Long.class).single();
+        flag(bearer(mvc, TestAuth.STAFF_A), allocation, "Desk worn out").andExpect(status().isNoContent());
+
+        verify(allocation, "{\"items\":[{\"itemId\":\"%d\",\"condition\":\"Needs repair\",\"cause\":\"WEAR\"}]}"
+                .formatted(sharedItem("A-302"))).andExpect(status().isOk());
+
+        assertThat(column(allocation, "damage_charge")).isZero();
+        assertThat(jdbc.sql("SELECT amount FROM bil_refund WHERE id = :r").param("r", refund).query(Long.class).single())
+                .isEqualTo(before);
     }
 
     /** TC-ASG-765: past checkout.verify_limit_days after the flag the student's report stands. */
@@ -196,7 +216,7 @@ class CheckOutVerificationIT {
         String first = flow.resident(7, "A-107", "A");
         String second = flow.resident(8, "A-107", "B");
         flow.resident(9, "A-108");
-        reports(8, item, "DAMAGED");
+        reports(8, item, "NEEDS_REPAIR");
         flow.submit(first, 1000, 40).andExpect(status().isOk());
         flow.submit(second, 1000, 40).andExpect(status().isOk());
 
@@ -206,12 +226,12 @@ class CheckOutVerificationIT {
                 .andExpect(jsonPath("$.items[?(@.room == 'A-107')].reasons[*]")
                         .value(org.hamcrest.Matchers.containsInAnyOrder("Everyone left", "Reports differ")))
                 .andExpect(jsonPath("$.items[?(@.room == 'A-107')].reports[*].items['furniture-%d']".formatted(item))
-                        .value(org.hamcrest.Matchers.containsInAnyOrder("Good", "Damaged")))
+                        .value(org.hamcrest.Matchers.containsInAnyOrder("Usable", "Needs repair")))
                 .andExpect(jsonPath("$.items[?(@.room == 'A-108')]").isEmpty());
     }
 
     /**
-     * TC-ASG-767: Staff's record of the Room (the item is Good) corrects the report it contradicts (Damaged: the charge
+     * TC-ASG-767: Staff's record of the Room (the item is Usable) corrects the report it contradicts (Needs repair: the charge
      * comes back on the refund) and leaves the matching one alone.
      */
     @Test
@@ -219,8 +239,9 @@ class CheckOutVerificationIT {
         long item = sharedItem("A-109");
         String first = flow.resident(10, "A-109", "A");
         String second = flow.resident(11, "A-109", "B");
+        TestRecords.inspected(jdbc, "A-109", 30);
         flow.depositPaid(11, "INV-COV-767");
-        reports(11, item, "DAMAGED");
+        reports(11, item, "NEEDS_REPAIR");
         flow.submit(first, 1000, 40).andExpect(status().isOk());
         flow.submit(second, 1000, 40).andExpect(status().isOk());
         long good = flow.allocationOf(10);
@@ -232,7 +253,7 @@ class CheckOutVerificationIT {
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/check-outs/turnover/A-109")
                 .param("block", "A").header(HttpHeaders.AUTHORIZATION, bearer(mvc, TestAuth.STAFF_A))
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"items\":[{\"itemId\":\"%d\",\"condition\":\"Good\"}]}".formatted(item)))
+                .content("{\"items\":[{\"itemId\":\"%d\",\"condition\":\"Usable\"}]}".formatted(item)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.corrected").value(1));
 
         assertThat(damageBefore).isPositive();
@@ -266,7 +287,7 @@ class CheckOutVerificationIT {
         long item = sharedItem("A-110");
         String first = flow.resident(12, "A-110", "A");
         String second = flow.resident(13, "A-110", "B");
-        reports(13, item, "DAMAGED");
+        reports(13, item, "NEEDS_REPAIR");
         flow.submit(first, 1000, 40).andExpect(status().isOk());
         flow.submit(second, 1000, 40).andExpect(status().isOk());
         long damaged = flow.allocationOf(13);
@@ -274,7 +295,7 @@ class CheckOutVerificationIT {
         try {
             jdbc.sql("UPDATE cfg_term SET check_in_start = CURRENT_DATE - 2, check_in_end = CURRENT_DATE - 1 WHERE code = :c")
                     .param("c", RenewalFlow.NEXT_CODE).update();
-            recordRoom("A-110", "A", "{\"items\":[{\"itemId\":\"%d\",\"condition\":\"Good\"}]}".formatted(item))
+            recordRoom("A-110", "A", "{\"items\":[{\"itemId\":\"%d\",\"condition\":\"Usable\"}]}".formatted(item))
                     .andExpect(status().isOk()).andExpect(jsonPath("$.corrected").value(0));
         } finally {
             jdbc.sql("UPDATE cfg_term SET check_in_start = DATE '2031-05-07', check_in_end = DATE '2031-05-10' WHERE code = :c")

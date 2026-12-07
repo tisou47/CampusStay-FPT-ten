@@ -244,8 +244,8 @@ SELECT al.id, h.room_id,
        CASE WHEN h.scenario = 'S45' THEN al.utility_from - interval '1 day' ELSE t.now - interval '3 days' END,
        CASE h.scenario WHEN 'S42' THEN 'MAJOR' WHEN 'S44' THEN 'MINOR' WHEN 'S43' THEN 'MATCHED'
                        WHEN 'S45' THEN 'MATCHED' END,
-       CASE h.scenario WHEN 'S42' THEN 'Wardrobe: Good → Missing' || chr(10) || 'Electricity +43.5 kWh (allowed 13.5 kWh)'
-                       WHEN 'S44' THEN 'Desk: Good → Damaged' END,
+       CASE h.scenario WHEN 'S42' THEN 'Wardrobe: Usable → Missing' || chr(10) || 'Electricity +43.5 kWh (allowed 13.5 kWh)'
+                       WHEN 'S44' THEN 'Desk: Usable → Needs repair' END,
        CASE WHEN h.scenario = 'S44' THEN t.now - interval '20 hours' END,
        CASE WHEN h.scenario = 'S44' THEN (SELECT id FROM demo_staff WHERE account = 'staffa01') END,
        CASE WHEN h.scenario = 'S44' THEN (t.today + TIME '16:00') AT TIME ZONE 'Asia/Ho_Chi_Minh' END,
@@ -254,18 +254,18 @@ SELECT al.id, h.room_id,
 FROM demo_handover h CROSS JOIN demo_t t JOIN asg_allocation al ON al.student_id = h.student_id AND al.term_id = t.n_id
 WHERE h.scenario <> 'S40';
 
--- The items each student answers for: their Bed's and the Room's shared items, inspected Good before.
+-- The items each student answers for: their Bed's and the Room's shared items, inspected Usable before.
 INSERT INTO asg_handover_item (handover_id, furniture_item_id, condition, note, baseline_condition, baseline_source,
                                verified_condition, pre_existing)
 SELECT ho.id, i.id,
        CASE h.scenario
-            WHEN 'S41' THEN CASE WHEN i.bed_id IS NOT NULL AND ft.code <> 'DESK' THEN 'GOOD' END
-            WHEN 'S42' THEN CASE WHEN ft.code = 'WRD' THEN 'MISSING' WHEN i.bed_id IS NULL THEN 'WORN' ELSE 'GOOD' END
-            WHEN 'S44' THEN CASE WHEN ft.code = 'DESK' THEN 'DAMAGED' ELSE 'GOOD' END
-            ELSE 'GOOD' END,
+            WHEN 'S41' THEN CASE WHEN i.bed_id IS NOT NULL AND ft.code <> 'DESK' THEN 'USABLE' END
+            WHEN 'S42' THEN CASE WHEN ft.code = 'WRD' THEN 'MISSING' ELSE 'USABLE' END
+            WHEN 'S44' THEN CASE WHEN ft.code = 'DESK' THEN 'NEEDS_REPAIR' ELSE 'USABLE' END
+            ELSE 'USABLE' END,
        CASE WHEN h.scenario = 'S42' AND ft.code = 'WRD' THEN 'Không có tủ quần áo cạnh giường em.'
             WHEN h.scenario = 'S44' AND ft.code = 'DESK' THEN 'Ngăn kéo bàn học bị hỏng.' END,
-       'GOOD', 'INSPECTION',
+       'USABLE', 'INSPECTION',
        NULL, FALSE
 FROM asg_handover ho JOIN asg_allocation al ON al.id = ho.allocation_id
 JOIN demo_handover h ON h.student_id = al.student_id
@@ -369,25 +369,34 @@ SELECT ho.id, i.item_id, a.answer,
        CASE WHEN c.state = 'NO_RECORD' THEN NULL ELSE i.condition END,
        CASE WHEN c.state = 'NO_RECORD' THEN NULL ELSE 'INSPECTION' END,
        NULL,
-       ho.status = 'FINAL' AND coalesce(a.answer, i.condition) IN ('DAMAGED', 'MISSING')
+       ho.status = 'FINAL' AND coalesce(a.answer, i.condition) IN ('NEEDS_REPAIR', 'MISSING')
 FROM asg_handover ho JOIN asg_allocation x ON x.id = ho.allocation_id
 JOIN demo_checkin_time c ON c.student_id = x.student_id
 JOIN demo_checkin_item i ON i.room_id = c.room_id AND (i.bed_id IS NULL OR i.bed_id = c.bed_id)
 CROSS JOIN LATERAL (SELECT CASE
-        WHEN c.state = 'AUTO' THEN coalesce(i.condition, 'GOOD')
-        WHEN c.state = 'DRAFT' AND i.type_code = 'DESK' AND i.condition = 'GOOD' THEN 'WORN'
-        WHEN c.state = 'MINOR' AND i.type_code = 'DESK' THEN 'DAMAGED'
+        WHEN c.state = 'AUTO' THEN coalesce(i.condition, 'USABLE')
+        WHEN c.state = 'MINOR' AND i.type_code = 'DESK' THEN 'NEEDS_REPAIR'
         WHEN c.state = 'MAJOR' AND i.type_code = 'WRD' THEN 'MISSING'
         ELSE i.condition END AS answer) a
 JOIN demo_t t ON t.stage = 'D';
 
--- The difference notes name the condition the inspection really recorded (Good or Worn).
+-- The difference notes name the condition the inspection really recorded (Usable or Needs repair).
 UPDATE asg_handover ho
-SET comparison_note = replace(ho.comparison_note, ft.name || ': Good →', ft.name || ': ' || initcap(hi.baseline_condition) || ' →')
+SET comparison_note = replace(ho.comparison_note, ft.name || ': Usable →', ft.name || ': '
+                              || CASE hi.baseline_condition WHEN 'NEEDS_REPAIR' THEN 'Needs repair' ELSE 'Usable' END || ' →')
 FROM asg_handover_item hi JOIN inv_furniture_item f ON f.id = hi.furniture_item_id
 JOIN inv_furniture_type ft ON ft.id = f.furniture_type_id
-WHERE hi.handover_id = ho.id AND ho.comparison_note LIKE '%' || ft.name || ': Good →%'
-  AND hi.condition IN ('DAMAGED', 'MISSING') AND hi.baseline_condition IS NOT NULL;
+WHERE hi.handover_id = ho.id AND ho.comparison_note LIKE '%' || ft.name || ': Usable →%'
+  AND hi.condition IN ('NEEDS_REPAIR', 'MISSING') AND hi.baseline_condition IS NOT NULL;
+
+-- Every report also answers for the Room's six fixtures: all with No problem (a draft not answered yet), against
+-- the inspection's record when the report's items have one.
+INSERT INTO asg_handover_fixture (handover_id, room_fixture_id, condition, baseline_condition, baseline_source)
+SELECT ho.id, f.id, CASE WHEN ho.status = 'DRAFT' THEN NULL ELSE 'OK' END, b.base, CASE WHEN b.base IS NOT NULL THEN 'INSPECTION' END
+FROM asg_handover ho JOIN inv_room_fixture f ON f.room_id = ho.room_id
+CROSS JOIN LATERAL (SELECT CASE WHEN EXISTS (SELECT 1 FROM asg_handover_item hi WHERE hi.handover_id = ho.id
+                                                 AND hi.baseline_condition IS NOT NULL) THEN 'OK' END AS base) b
+ON CONFLICT DO NOTHING;
 
 -- Sync each FINAL check-in handover's Electricity/Water baseline into bil_meter_cut (reason = CHECK_IN),
 -- so Check-out subtracts the exact Report Final readings as the initial meter benchmark.

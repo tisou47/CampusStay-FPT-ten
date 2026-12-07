@@ -35,7 +35,7 @@ class MaintenanceWork implements WorkSource {
         Map<String, Object> me = Map.of("me", asker.userId());
         WorkSource.tally(jdbc, "maintenance", "/staff/maintenance", """
                 SELECT sla_due_at AS due, reported_at AS since FROM mnt_request
-                WHERE assignee_id = :me AND status IN ('SUBMITTED', 'ASSIGNED', 'IN_PROGRESS')""", me, now)
+                WHERE assignee_id = :me AND status IN ('SUBMITTED', 'IN_PROGRESS')""", me, now)
                 .ifPresent(out::add);
         WorkSource.tally(jdbc, "inspection", "/staff/inspections", """
                 SELECT due_at AS due, created_at AS since FROM mnt_inspection_run

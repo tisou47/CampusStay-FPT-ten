@@ -25,25 +25,20 @@ import vn.fpt.campusstay.service.setting.TermCatalog;
 import vn.fpt.campusstay.service.inventory.Inventory;
 import vn.fpt.campusstay.exception.ApiException;
 import vn.fpt.campusstay.service.maintenance.InspectionRunService.Meters;
-import vn.fpt.campusstay.service.maintenance.InspectionRunService.RoomCheck;
 
 /** Reads the inspection screens share. */
 @Component
 class InspectionRunStore {
 
-    record Run(long id, Long scheduleId, long buildingId, long checklistId, LocalDate date, Instant dueAt,
+    record Run(long id, Long scheduleId, long buildingId, LocalDate date, Instant dueAt,
             Long inspectorId, String status) {
     }
 
     record RoomRow(long id, long roomId, String status, Meters meters) {
     }
 
-    record Stored(long itemId, String result, String note, Long requestId) {
-    }
-
-    static final Map<String, String> RESULTS = Map.of("PASS", "Pass", "FAIL", "Fail", "NOT_CHECKED", "Not checked");
-
-    record StoredCheck(String key, String result, String note, Long requestId, String condition) {
+    /** A finding of the run: {@code key} is the thing's kind and id ({@code ITEM12}). */
+    record StoredFinding(long id, String key, String condition, String cause, String note) {
     }
 
     private final JdbcClient jdbc;
@@ -63,22 +58,19 @@ class InspectionRunStore {
         this.residences = residences;
     }
 
-    /**
-     * The Room's own checks: the residents it has now (not in a pre-arrival run: the Room is empty until its new
-     * residents arrive, so there is nobody to count), and its furniture items.
-     */
-    List<RoomCheck> checks(long roomId, boolean preArrival) {
-        List<RoomCheck> checks = new ArrayList<>();
-        if (!preArrival) {
-            int residents = terms.publishedTerms().stream().filter(TermSummary::current).findFirst()
-                    .map(t -> residences.residents(roomId, t.id())).orElse(0);
-            checks.add(new RoomCheck("people", "people", residents, null, null, null, null));
-        }
-        inventory.furnitureLines(roomId).forEach(f -> checks.add(new RoomCheck("furniture-" + f.id(), "furniture", null,
-                f.assetCode(), f.type(), f.typeVi(), f.personal() ? f.bedLabel() : null)));
-        return checks;
+    /** Students live in the Room now. */
+    boolean occupied(long roomId) {
+        return !residences.residentsOfBeds(inventory.bedsOfRoom(roomId).stream().map(Inventory.BedSlot::bedId).toList())
+                .isEmpty();
     }
 
+    /** The ids a photo may name: {@code furniture-<id>} of each item of the Room. */
+    java.util.Set<String> photoItems(long roomId) {
+        return inventory.furnitureLines(roomId).stream().map(f -> "furniture-" + f.id())
+                .collect(Collectors.toSet());
+    }
+
+    /** A photo's item id ({@code furniture-<id>}) from its stored key. */
     static String checkId(String key) {
         return key.equals("PEOPLE") ? "people" : "furniture-" + key.substring("FURNITURE:".length());
     }
@@ -144,33 +136,18 @@ class InspectionRunStore {
                 .list();
     }
 
-    Map<Long, List<Stored>> results(List<Long> roomIds) {
+    Map<Long, List<StoredFinding>> findings(List<Long> roomIds) {
         if (roomIds.isEmpty()) {
             return Map.of();
         }
         return jdbc.sql("""
-                SELECT s.inspection_room_id, s.item_id, s.result, s.note, s.created_request_id
-                FROM mnt_inspection_result s JOIN mnt_checklist_item i ON i.id = s.item_id
-                WHERE s.inspection_room_id IN (:rooms) ORDER BY i.sort_order, i.id
+                SELECT id, inspection_room_id, furniture_item_id, room_fixture_id, condition, cause, note
+                FROM mnt_inspection_finding WHERE inspection_room_id IN (:rooms) ORDER BY id
                 """).param("rooms", roomIds)
-                .query((rs, i) -> Map.entry(rs.getLong("inspection_room_id"), new Stored(rs.getLong("item_id"),
-                        rs.getString("result"), rs.getString("note"), rs.getObject("created_request_id", Long.class))))
-                .list().stream().collect(Collectors.groupingBy(Map.Entry::getKey, LinkedHashMap::new,
-                        Collectors.mapping(Map.Entry::getValue, Collectors.toList())));
-    }
-
-    Map<Long, List<StoredCheck>> checkResults(List<Long> roomIds) {
-        if (roomIds.isEmpty()) {
-            return Map.of();
-        }
-        return jdbc.sql("""
-                SELECT inspection_room_id, check_key, result, note, created_request_id, condition
-                FROM mnt_inspection_room_check
-                WHERE inspection_room_id IN (:rooms) ORDER BY (check_key = 'PEOPLE') DESC, check_key
-                """).param("rooms", roomIds)
-                .query((rs, i) -> Map.entry(rs.getLong("inspection_room_id"), new StoredCheck(rs.getString("check_key"),
-                        rs.getString("result"), rs.getString("note"), rs.getObject("created_request_id", Long.class),
-                        rs.getString("condition"))))
+                .query((rs, i) -> Map.entry(rs.getLong("inspection_room_id"), new StoredFinding(rs.getLong("id"),
+                        rs.getObject("room_fixture_id") != null ? "FIXTURE" + rs.getLong("room_fixture_id")
+                                : "ITEM" + rs.getLong("furniture_item_id"),
+                        rs.getString("condition"), rs.getString("cause"), rs.getString("note"))))
                 .list().stream().collect(Collectors.groupingBy(Map.Entry::getKey, LinkedHashMap::new,
                         Collectors.mapping(Map.Entry::getValue, Collectors.toList())));
     }
@@ -184,7 +161,7 @@ class InspectionRunStore {
 
     static Run runRow(ResultSet rs) throws SQLException {
         return new Run(rs.getLong("id"), rs.getObject("schedule_id", Long.class), rs.getLong("building_id"),
-                rs.getLong("checklist_id"), rs.getObject("run_date", LocalDate.class),
+                rs.getObject("run_date", LocalDate.class),
                 rs.getTimestamp("due_at").toInstant(), rs.getObject("inspector_id", Long.class), rs.getString("status"));
     }
 }

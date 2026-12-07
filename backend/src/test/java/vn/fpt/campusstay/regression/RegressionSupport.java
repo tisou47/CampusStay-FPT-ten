@@ -18,6 +18,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
 import vn.fpt.campusstay.TestAuth;
+import vn.fpt.campusstay.TestRecords;
 
 /**
  * Helpers for the review reproduction tests: the same steps as ApplyFlow / StayFlow (package-private in the parent
@@ -173,10 +174,11 @@ final class RegressionSupport {
     String report(int n, String urgency) throws Exception {
         return JsonPath.read(body(mvc.perform(multipart("/maintenance-requests")
                 .file(new MockMultipartFile("photos", "leak.png", "image/png", PNG))
-                .param("title", "Sink is blocked").param("description", "The sink drains very slowly.")
-                .param("location", "Bathroom").param("category", "Plumbing").param("urgency", urgency)
+                .param("targetKind", "FIXTURE")
+                .param("targetId", String.valueOf(TestRecords.freeFixture(jdbc, student(n))))
+                .param("description", "The sink drains very slowly.").param("urgency", urgency)
                 .param("staffMayEnter", "true").header(HttpHeaders.AUTHORIZATION, bearer(student(n))))
-                .andExpect(status().isOk())), "$.id");
+                .andExpect(status().isCreated())), "$.id");
     }
 
     long count(String sql, Object... params) {

@@ -34,6 +34,8 @@ import vn.fpt.campusstay.security.CurrentUser;
 import vn.fpt.campusstay.security.Permission;
 import vn.fpt.campusstay.service.auth.UserDirectory;
 import vn.fpt.campusstay.service.inventory.Inventory;
+import vn.fpt.campusstay.service.inventory.MaintenanceLocks;
+import vn.fpt.campusstay.service.inventory.RoomThings;
 import vn.fpt.campusstay.service.setting.Parameters;
 
 /**
@@ -60,11 +62,14 @@ public class HandoverDeskService {
     /**
      * @param baseline       what the Room's record said; {@code baselineSource} Inspection, Inventory or Check-out
      * @param differs        the student's answer differs from the record
+     * @param canCreateRequest the report is final, the line says Needs repair or Missing and no request is open on it:
+     *                       Staff may open one from it ({@code POST /maintenance-requests} with {@code handoverId})
+     * @param requestId      the request opened from this line, if any
      */
     public record Item(String itemId, String assetCode, String type, String typeVi, String bed, boolean personal,
             String baseline, String baselineSource, String baselineNote, List<Photo> baselinePhotos, String condition,
             String note, String verified, String verifiedNote, boolean differs, boolean preExisting,
-            List<Photo> photos) {
+            List<Photo> photos, boolean canCreateRequest, String requestId, String requestStatus) {
     }
 
     public record Meter(BigDecimal baseline, Instant baselineAt, BigDecimal student, BigDecimal verified) {
@@ -108,10 +113,15 @@ public class HandoverDeskService {
     private final Clock clock;
     private final Parameters parameters;
     private final InspectionRecords inspections;
+    private final CheckInRequests checkInRequests;
+    private final MaintenanceLocks locks;
 
     public HandoverDeskService(JdbcClient jdbc, CurrentUser currentUser, BlockScope blockScope, HandoverCore core,
             Inventory inventory, UserDirectory users, FileLinks links, ApplicationEventPublisher events, AuditLog audit,
-            Clock clock, Parameters parameters, InspectionRecords inspections) {
+            Clock clock, Parameters parameters, InspectionRecords inspections, CheckInRequests checkInRequests,
+            MaintenanceLocks locks) {
+        this.checkInRequests = checkInRequests;
+        this.locks = locks;
         this.parameters = parameters;
         this.inspections = inspections;
         this.jdbc = jdbc;
@@ -278,24 +288,22 @@ public class HandoverDeskService {
         if (!h.status().equals("VERIFYING")) {
             throw ApiException.conflict("NOT_VERIFYING", "Ask for a visit before recording what you find.");
         }
-        Set<Long> items = new java.util.HashSet<>(core.items(h.id()).stream().map(HandoverCore.ItemRow::itemId).toList());
+        Set<HandoverCore.Key> items = new java.util.HashSet<>(core.items(h.id()).stream().map(HandoverCore.ItemRow::key).toList());
         for (VerifyItem item : v == null || v.items() == null ? List.<VerifyItem>of() : v.items()) {
             if (item == null) {
                 continue;
             }
-            long itemId = StudentHandoverService.parseItem(item.itemId());
+            HandoverCore.Key itemId = StudentHandoverService.parseItem(item.itemId());
             if (!items.contains(itemId)) {
                 throw FieldErrors.single("items", "Record only the items of this inventory.");
             }
-            String condition = StudentHandoverService.condition(item.condition());
+            String condition = HandoverCore.condition(itemId.kind(), item.condition());
             String note = item.note() == null || item.note().isBlank() ? null : item.note().trim();
             if (note != null && note.length() > 300) {
                 throw FieldErrors.single("items", "Keep each note under 300 characters.");
             }
-            jdbc.sql("""
-                    UPDATE asg_handover_item SET verified_condition = coalesce(:c, verified_condition), verified_note = :n
-                    WHERE handover_id = :h AND furniture_item_id = :i
-                    """).param("c", condition).param("n", note).param("h", h.id()).param("i", itemId).update();
+            core.updateLine(h.id(), itemId, "verified_condition = coalesce(:c, verified_condition), verified_note = :n")
+                    .param("c", condition).param("n", note).update();
         }
         if (v != null && (v.electricity() != null || v.water() != null)) {
             FieldErrors errors = new FieldErrors();
@@ -361,23 +369,20 @@ public class HandoverDeskService {
         if (h.lateNote() == null) {
             throw ApiException.conflict("NO_LATE_REPORT", "The student sent no late report.");
         }
-        Set<Long> mine = new java.util.HashSet<>(core.items(h.id()).stream().map(HandoverCore.ItemRow::itemId).toList());
+        Set<HandoverCore.Key> mine = new java.util.HashSet<>(core.items(h.id()).stream().map(HandoverCore.ItemRow::key).toList());
         List<String> accepted = new ArrayList<>();
         for (VerifyItem item : items == null ? List.<VerifyItem>of() : items) {
-            long itemId = StudentHandoverService.parseItem(item.itemId());
+            HandoverCore.Key itemId = StudentHandoverService.parseItem(item.itemId());
             if (!mine.contains(itemId)) {
                 throw FieldErrors.single("items", "Choose items of this inventory.");
             }
-            String condition = StudentHandoverService.condition(item.condition());
-            if (!"DAMAGED".equals(condition) && !"MISSING".equals(condition)) {
-                throw FieldErrors.single("items", "Accept items as Damaged or Missing.");
+            String condition = HandoverCore.condition(itemId.kind(), item.condition());
+            if (RoomThings.rank(condition) == 0) {
+                throw FieldErrors.single("items", "Accept items as Needs repair or Missing.");
             }
-            jdbc.sql("""
-                    UPDATE asg_handover_item SET verified_condition = :c, pre_existing = TRUE,
-                           verified_note = 'Accepted from the late report'
-                    WHERE handover_id = :h AND furniture_item_id = :i
-                    """).param("c", condition).param("h", h.id()).param("i", itemId).update();
-            accepted.add(String.valueOf(itemId));
+            core.updateLine(h.id(), itemId, "verified_condition = :c, pre_existing = TRUE, verified_note = 'Accepted from the late report'")
+                    .param("c", condition).update();
+            accepted.add(itemId.text());
         }
         jdbc.sql("UPDATE asg_handover SET confirm_reason = :r, version = version + 1 WHERE id = :id")
                 .param("r", "Late report reviewed (" + accepted.size() + " items accepted)").param("id", h.id()).update();
@@ -432,26 +437,35 @@ public class HandoverDeskService {
         Map<Long, String> baseNotes = inspections.latestNotes(h.roomId());
         List<InspectionRecords.Photo> basePhotos = inspections.latestPhotos(h.roomId());
         List<HandoverCore.PhotoRow> photos = core.photos(h.id());
+        Map<String, CheckInRequests.Line> requests = checkInRequests.ofReport(h.id());
+        boolean done = h.status().equals("FINAL");
         List<Item> items = core.items(h.id()).stream().map(i -> {
-            Inventory.FurnitureLine line = lines.get(i.itemId());
+            boolean fixture = RoomThings.FIXTURE.equals(i.kind());
+            Inventory.FurnitureLine line = fixture ? null : lines.get(i.itemId());
+            String fixtureLabel = fixture ? core.fixtureLabel(h.roomId(), i.itemId()) : null;
+            CheckInRequests.Line request = requests.get(i.key().text());
             boolean differs = i.baseline() != null && i.condition() != null
                     && !HandoverComparison.same(i.condition(), i.baseline());
-            return new Item("furniture-" + i.itemId(), line == null ? null : line.assetCode(),
-                    line == null ? null : line.type(), line == null ? null : line.typeVi(),
+            return new Item(i.key().text(), line == null ? null : line.assetCode(),
+                    fixture ? fixtureLabel : line == null ? null : line.type(), line == null ? null : line.typeVi(),
                     line == null ? null : line.bedLabel(), line != null && line.personal(),
                     StudentHandoverService.label(i.baseline()), i.baselineSource() == null ? null
                             : switch (i.baselineSource()) {
                                 case "INSPECTION" -> "Inspection";
                                 case "HANDOVER" -> "Inventory";
+                                case "REQUEST" -> "Maintenance";
                                 default -> "Check-out";
                             },
-                    baseNotes.get(i.itemId()),
-                    basePhotos.stream().filter(p -> Objects.equals(p.itemId(), i.itemId()))
+                    fixture ? null : baseNotes.get(i.itemId()),
+                    fixture ? List.<Photo>of() : basePhotos.stream().filter(p -> Objects.equals(p.itemId(), i.itemId()))
                             .map(p -> new Photo(String.valueOf(p.id()), links.link(p.fileId()))).toList(),
                     StudentHandoverService.label(i.condition()), i.note(), StudentHandoverService.label(i.verified()),
                     i.verifiedNote(), differs, i.preExisting(),
-                    photos.stream().filter(p -> Objects.equals(p.itemId(), i.itemId()))
-                            .map(p -> new Photo(String.valueOf(p.id()), links.link(p.fileId()))).toList());
+                    fixture ? List.<Photo>of() : photos.stream().filter(p -> Objects.equals(p.itemId(), i.itemId()))
+                            .map(p -> new Photo(String.valueOf(p.id()), links.link(p.fileId()))).toList(),
+                    request == null && done && RoomThings.rank(i.finalCondition()) > 0
+                            && !locks.isLocked(i.kind(), i.itemId()),
+                    request == null ? null : request.code(), request == null ? null : request.status());
         }).toList();
         List<Photo> baselineMeterPhotos = basePhotos.stream().filter(p -> p.itemId() == null)
                 .map(p -> new Photo(String.valueOf(p.id()), links.link(p.fileId()))).toList();

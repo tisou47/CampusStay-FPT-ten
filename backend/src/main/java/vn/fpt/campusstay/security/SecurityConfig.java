@@ -41,7 +41,7 @@ public class SecurityConfig {
             "/applications/{id}/cancel", "/applications/{id}/withdraw", "/applications/{id}/round2",
             "/roommate-invitations/{id}/respond",
             "/round2-offers/{id}/respond", "/invoices/{id}/claim", "/invoices/{id}/payment/refresh",
-            "/maintenance-requests", "/maintenance-requests/{id}/confirm", "/maintenance-requests/{id}/withdraw",
+            "/maintenance-requests", "/maintenance-requests/{id}/confirm", "/maintenance-requests/{id}/cancel",
             "/room-changes", "/room-changes/{id}/cancel", "/swaps", "/swaps/{id}/cancel",
             "/swap-invitations/{id}/respond" };
 

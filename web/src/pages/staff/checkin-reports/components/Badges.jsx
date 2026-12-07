@@ -2,7 +2,7 @@ import { Tag } from '@/components/ui/Tag'
 import { conditionName, conditionTone } from '@/lib/furniture'
 import { SEVERITY } from '../checkinReports'
 
-/** A furniture item's condition (Good, Worn, Damaged, Missing) as a Tag with its word; "—" when there is none. */
+/** A thing's condition (Usable, Needs repair, Missing; a fixture's No problem) as a Tag with its word; "—" when there is none. */
 export function StatusBadge({ value, className }) {
   if (!value) return <span className="text-sm text-fg-tertiary">—</span>
   return (

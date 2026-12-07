@@ -153,7 +153,7 @@ public class MyCheckOut {
                 SELECT furniture_item_id, condition, note FROM asg_furniture_report WHERE allocation_id = :a
                 """).param("a", allocationId)
                 .query((rs, i) -> new CheckOutFurnitureService.Answer(String.valueOf(rs.getLong("furniture_item_id")),
-                        rs.getString("condition"), rs.getString("note"), null, null))
+                        rs.getString("condition"), rs.getString("note"), null, null, null))
                 .list();
         // The readings are checked by the settlement against the last closed month (spec R1), not here. Furniture
         // Staff already recorded for this check-out stands: the student's report does not replace it.

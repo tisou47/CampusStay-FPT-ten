@@ -12,7 +12,7 @@ import { Modal } from '@/components/ui/Overlay'
 import { EmptyBlock, QueryState } from '@/components/ui/States'
 import { Tag } from '@/components/ui/Tag'
 import { cx } from '@/lib/cx'
-import { CONDITIONS, conditionName, conditionOptions, conditionTone, typeName } from '@/lib/furniture'
+import { CONDITIONS, conditionName, conditionOptions, conditionTone, fineCondition, isFixture, isWorse, typeName } from '@/lib/furniture'
 import { formatCurrency, formatDateTime } from '@/lib/format'
 import { t, tr } from '@/i18n'
 import { StudentPage } from './shared'
@@ -246,7 +246,7 @@ function Form({ data }) {
               <ul className="flex flex-col divide-y divide-line px-1">
                 {g.items.map((i) => {
                   const a = answers[i.itemId]
-                  const needsNote = a.condition === 'Damaged' || a.condition === 'Missing' || a.condition === 'Worn'
+                  const needsNote = isWorse(a.condition)
                   return (
                     <li key={i.itemId} className="flex flex-col gap-1.5 px-2 py-2">
                       <div className="flex items-center gap-2">
@@ -258,13 +258,13 @@ function Form({ data }) {
                           wrapperClassName="w-40 shrink-0"
                           aria-label={t('Condition of {item}', { item: i.assetCode })}
                           value={a.condition}
-                          className={cx(!a.condition && 'text-fg-tertiary', a.condition && a.condition !== 'Good' && 'border-warning/60')}
+                          className={cx(!a.condition && 'text-fg-tertiary', isWorse(a.condition) && 'border-warning/60')}
                           onChange={(e) => pick(i.itemId, e.target.value)}
                         >
                           <option value="" disabled>
                             {t('Choose…')}
                           </option>
-                          {conditionOptions(levels).map((o) => (
+                          {conditionOptions(null, { fixture: isFixture(i.itemId) }).map((o) => (
                             <option key={o.value} value={o.value}>
                               {o.label}
                             </option>
@@ -391,7 +391,7 @@ function Summary({ data }) {
   const levels = data?.conditionLevels
   // Staff's answers are shown only after a Room visit (the API sends them once Staff recorded what they found).
   const visited = data.staffElectricity != null || data.items.some((i) => i.staffCondition)
-  const counts = CONDITIONS.map((c) => ({ c, n: data.items.filter((i) => finalCondition(i) === c).length }))
+  const counts = [...CONDITIONS, 'No problem'].map((c) => ({ c, n: data.items.filter((i) => finalCondition(i) === c).length }))
   const tag = (c) => (c ? <Tag tone={conditionTone[c] ?? 'neutral'}>{conditionName(c, levels)}</Tag> : <span className="text-fg-tertiary">—</span>)
   return (
     <>
@@ -700,7 +700,7 @@ export function FurnitureCharges() {
             <div className="grid grid-cols-[minmax(0,1.4fr)_8rem_8rem_7rem] items-center gap-2 border-b border-line bg-subtle/60 px-3 py-2 text-xs font-semibold text-fg-secondary">
               <span>{t('Item')}</span>
               <span>{t('Condition')}</span>
-              <span className="text-right">{t('Real price')} · %</span>
+              <span className="text-right">{t('Fee')}</span>
               <span className="text-right">{t('Charge')}</span>
             </div>
             <ul className="flex flex-col divide-y divide-line">
@@ -714,11 +714,11 @@ export function FurnitureCharges() {
                       </span>
                     </div>
                     <span className="text-xs text-fg-secondary">
-                      {conditionName(i.atCheckIn ?? 'Good')} →{' '}
+                      {conditionName(i.atCheckIn ?? fineCondition(i.itemId))} →{' '}
                       <Tag tone={conditionTone[i.atCheckOut] ?? 'neutral'}>{i.atCheckOut ? conditionName(i.atCheckOut) : '—'}</Tag>
                     </span>
                     <span className="text-right font-mono text-xs text-fg-secondary tabular">
-                      {formatCurrency(i.unitPrice ?? 0)} × {i.percent ?? 0}%
+                      {formatCurrency(i.fullAmount || i.amount)}{i.sharedWith > 1 ? ` ÷ ${i.sharedWith}` : ''}
                     </span>
                     <span className="text-right font-mono font-semibold text-fg tabular">
                       {formatCurrency(i.amount)}

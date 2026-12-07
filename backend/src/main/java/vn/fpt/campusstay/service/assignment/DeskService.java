@@ -35,6 +35,8 @@ import vn.fpt.campusstay.service.setting.Lookups;
 import vn.fpt.campusstay.service.setting.TermCatalog;
 import vn.fpt.campusstay.dto.setting.TermSummary;
 import vn.fpt.campusstay.service.inventory.Inventory;
+import vn.fpt.campusstay.service.inventory.MaintenanceLocks;
+import vn.fpt.campusstay.service.inventory.RoomThings;
 import vn.fpt.campusstay.common.audit.AuditLog;
 import vn.fpt.campusstay.exception.ApiException;
 import vn.fpt.campusstay.exception.FieldErrors;
@@ -185,7 +187,7 @@ public class DeskService {
      * The furniture recorded by condition for the check-out: whether any, the charge (lines a Manager reviews or
      * dropped left out), whether the student is present and agreed, and the items that got worse.
      */
-    private record WorseItem(long itemId, String condition) {
+    private record WorseItem(String kind, long itemId, String condition) {
     }
 
     private record FurnitureRecord(boolean recorded, long total, List<WorseItem> worse) {
@@ -210,12 +212,16 @@ public class DeskService {
     private final Clock clock;
     private final CheckOutFurnitureService furnitureCharges;
     private final DeskStore store;
+    private final RoomThings things;
+    private final MaintenanceLocks locks;
     private final NextTermBeds nextBeds;
 
     public DeskService(JdbcClient jdbc, CurrentUser currentUser, BlockScope blockScope, TermCatalog terms,
             Inventory inventory, Catalog catalog, Lookups lookups, UserDirectory users, Billing billing, AuditLog audit,
             ApplicationEventPublisher events, TerminationService terminations, JdbcStays stays, Clock clock,
-            CheckOutFurnitureService furnitureCharges, DeskStore store) {
+            CheckOutFurnitureService furnitureCharges, DeskStore store, RoomThings things, MaintenanceLocks locks) {
+        this.things = things;
+        this.locks = locks;
         this.jdbc = jdbc;
         this.nextBeds = new NextTermBeds(jdbc, inventory);
         this.currentUser = currentUser;
@@ -409,12 +415,7 @@ public class DeskService {
                     long itemId = rs.getLong("furniture_item_id");
                     Inventory.FurnitureLine line = byId.get(itemId);
                     String rawCond = rs.getString("cond");
-                    String cond = switch (rawCond == null ? "GOOD" : rawCond) {
-                        case "WORN" -> "Worn";
-                        case "DAMAGED" -> "Damaged";
-                        case "MISSING" -> "Missing";
-                        default -> "Good";
-                    };
+                    String cond = HandoverCore.label(rawCond == null ? "USABLE" : rawCond);
                     return new HandoverReportItem(String.valueOf(itemId),
                             line == null ? String.valueOf(itemId) : line.assetCode(),
                             line == null ? "Item" : line.type(),
@@ -485,8 +486,14 @@ public class DeskService {
         damages.forEach((itemId, d) -> events.publishEvent(new FurnitureDamaged(itemId,
                 "Damaged at the check-out of " + where + (d.note() == null ? "" : ": " + d.note()), actorId)));
         if (cmd.damages() == null) {
-            furniture.worse().forEach(w -> events.publishEvent(new FurnitureDamaged(w.itemId(), w.condition(),
-                    "Condition " + w.condition() + " at the check-out of " + where, actorId)));
+            for (WorseItem w : furniture.worse()) {
+                String why = "Condition " + HandoverCore.label(w.condition()) + " at the check-out of " + where;
+                if (RoomThings.ITEM.equals(w.kind())) {
+                    events.publishEvent(new FurnitureDamaged(w.itemId(), w.condition(), why, actorId));
+                } else if (!locks.isLocked(w.kind(), w.itemId())) {
+                    things.setCondition(w.kind(), w.itemId(), w.condition(), why, null, actorId);
+                }
+            }
             // Shared items' damage split among the residents: the roommates' shares become their Invoices.
             if (furniture.recorded()) {
                 furnitureCharges.chargeRoommates(p.alloc().id(), null);
@@ -553,22 +560,26 @@ public class DeskService {
     }
 
     private FurnitureRecord furnitureRecord(long allocationId) {
-        record Raw(long item, long amount, String condition, String baseline, String review) {
+        record Raw(String kind, long item, long amount, String condition, String baseline, String review) {
         }
         List<Raw> lines = jdbc.sql("""
-                SELECT d.furniture_item_id, d.amount, d.condition, d.baseline_condition, d.manager_review
+                SELECT 'ITEM' AS kind, d.furniture_item_id AS thing, d.amount, d.condition, d.baseline_condition,
+                       d.manager_review
                 FROM asg_check_out_damage d JOIN asg_check_out c ON c.id = d.check_out_id
                 WHERE c.allocation_id = :a AND d.condition IS NOT NULL
+                UNION ALL
+                SELECT 'FIXTURE', f.room_fixture_id, f.amount, f.condition, f.baseline_condition, NULL
+                FROM asg_check_out_fixture f JOIN asg_check_out c ON c.id = f.check_out_id
+                WHERE c.allocation_id = :a
                 """).param("a", allocationId)
-                .query((rs, i) -> new Raw(rs.getLong("furniture_item_id"), rs.getLong("amount"),
+                .query((rs, i) -> new Raw(rs.getString("kind"), rs.getLong("thing"), rs.getLong("amount"),
                         rs.getString("condition"), rs.getString("baseline_condition"), rs.getString("manager_review")))
                 .list();
         long total = lines.stream().filter(l -> l.review() == null || l.review().equals("KEPT"))
                 .mapToLong(Raw::amount).sum();
         List<WorseItem> worse = lines.stream()
-                .filter(l -> (l.condition().equals("WORN") || l.condition().equals("DAMAGED")
-                        || l.condition().equals("MISSING")) && !l.condition().equals(l.baseline()))
-                .map(l -> new WorseItem(l.item(), l.condition())).toList();
+                .filter(l -> RoomThings.rank(l.condition()) > RoomThings.rank(l.baseline()))
+                .map(l -> new WorseItem(l.kind(), l.item(), l.condition())).toList();
         return new FurnitureRecord(!lines.isEmpty(), total, worse);
     }
 

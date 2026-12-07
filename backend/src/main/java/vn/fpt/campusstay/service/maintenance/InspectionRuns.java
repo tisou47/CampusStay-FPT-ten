@@ -32,11 +32,10 @@ import vn.fpt.campusstay.service.inventory.Inventory;
 import vn.fpt.campusstay.service.billing.Billing;
 import vn.fpt.campusstay.config.TimeConfig;
 import vn.fpt.campusstay.dto.PageQuery;
-import vn.fpt.campusstay.service.maintenance.InspectionRunService.ChecklistView;
 import vn.fpt.campusstay.service.maintenance.InspectionRunService.Current;
 import vn.fpt.campusstay.service.maintenance.InspectionRunService.Photo;
 import vn.fpt.campusstay.service.maintenance.InspectionRunService.PreviousMeters;
-import vn.fpt.campusstay.service.maintenance.InspectionRunService.Result;
+import vn.fpt.campusstay.service.maintenance.InspectionRunService.Thing;
 import vn.fpt.campusstay.service.maintenance.InspectionRunService.RoomItem;
 import vn.fpt.campusstay.service.maintenance.InspectionRunService.RoomsPage;
 import vn.fpt.campusstay.service.maintenance.InspectionRunService.RunView;
@@ -45,8 +44,9 @@ import vn.fpt.campusstay.service.maintenance.InspectionRunService.Upcoming;
 import vn.fpt.campusstay.service.maintenance.InspectionRunService.UpcomingPage;
 import vn.fpt.campusstay.service.maintenance.InspectionRunStore.RoomRow;
 import vn.fpt.campusstay.service.maintenance.InspectionRunStore.Run;
-import vn.fpt.campusstay.service.maintenance.InspectionRunStore.Stored;
-import vn.fpt.campusstay.service.maintenance.InspectionRunStore.StoredCheck;
+import vn.fpt.campusstay.service.maintenance.InspectionRunStore.StoredFinding;
+import vn.fpt.campusstay.service.inventory.MaintenanceLocks;
+import vn.fpt.campusstay.service.inventory.RoomThings;
 
 /** Inspection runs as the screens show them: the current run, its Rooms, sent runs and the ones to come. */
 @Service
@@ -60,8 +60,9 @@ public class InspectionRuns {
     private final BlockScope blockScope;
     private final UserDirectory users;
     private final Inventory inventory;
+    private final RoomThings things;
+    private final MaintenanceLocks locks;
     private final Catalog catalog;
-    private final ChecklistService checklists;
     private final Billing billing;
     private final Clock clock;
     private final BlockDirectory blockCodes;
@@ -69,15 +70,16 @@ public class InspectionRuns {
     private final InspectionRunStore store;
 
     public InspectionRuns(JdbcClient jdbc, CurrentUser currentUser, BlockScope blockScope, UserDirectory users,
-            Inventory inventory, Catalog catalog, ChecklistService checklists, Billing billing, Clock clock,
+            Inventory inventory, RoomThings things, MaintenanceLocks locks, Catalog catalog, Billing billing, Clock clock,
             BlockDirectory blockCodes, FileLinks links, InspectionRunStore store) {
         this.jdbc = jdbc;
         this.currentUser = currentUser;
         this.blockScope = blockScope;
         this.users = users;
         this.inventory = inventory;
+        this.things = things;
+        this.locks = locks;
         this.catalog = catalog;
-        this.checklists = checklists;
         this.billing = billing;
         this.clock = clock;
         this.blockCodes = blockCodes;
@@ -118,51 +120,38 @@ public class InspectionRuns {
                 .sorted(Comparator.comparing((RoomRow r) -> "INSPECTED".equals(r.status()) || "UNREACHABLE".equals(r.status()))
                         .thenComparing(r -> roomInfo.containsKey(r.roomId()) ? roomInfo.get(r.roomId()).roomCode() : ""))
                 .toList();
-        Map<Long, List<Stored>> results = store.results(rows.stream().map(RoomRow::id).toList());
-        Map<Long, List<StoredCheck>> checkResults = store.checkResults(rows.stream().map(RoomRow::id).toList());
+        Map<Long, List<StoredFinding>> findings = store.findings(rows.stream().map(RoomRow::id).toList());
         Map<Long, String> types = catalog.roomTypes().stream()
                 .collect(Collectors.toMap(Catalog.RoomTypeInfo::id, Catalog.RoomTypeInfo::name));
         Map<Long, String> classes = catalog.roomClasses().stream()
                 .collect(Collectors.toMap(Catalog.RoomClassInfo::id, Catalog.RoomClassInfo::name));
         boolean preArrival = store.preArrival(run);
+        Map<Long, String> bedLabels = new HashMap<>();
+        inventory.bedsOfBuilding(run.buildingId()).forEach(b -> bedLabels.put(b.bedId(), b.bedLabel()));
         Map<Long, List<Photo>> photos = photos(rows.stream().map(RoomRow::id).toList());
         Map<Long, Instant> inspectedAt = new HashMap<>();
         jdbc.sql("SELECT id, inspected_at FROM mnt_inspection_room WHERE run_id = :run AND inspected_at IS NOT NULL")
                 .param("run", run.id())
                 .query((rs, i) -> Map.entry(rs.getLong("id"), rs.getTimestamp("inspected_at").toInstant()))
                 .list().forEach(e -> inspectedAt.put(e.getKey(), e.getValue()));
-        Set<Long> requestIds = new java.util.HashSet<>();
-        results.values().stream().flatMap(List::stream).map(Stored::requestId).filter(Objects::nonNull)
-                .forEach(requestIds::add);
-        checkResults.values().stream().flatMap(List::stream).map(StoredCheck::requestId).filter(Objects::nonNull)
-                .forEach(requestIds::add);
-        Map<Long, String> requestCodes = requestIds.isEmpty() ? Map.of()
-                : jdbc.sql("SELECT id, code FROM mnt_request WHERE id IN (:ids)")
-                        .param("ids", List.copyOf(requestIds))
-                        .query((rs, i) -> Map.entry(rs.getLong("id"), rs.getString("code")))
-                        .list().stream().collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
         List<RoomItem> items = rows.stream().skip(page.offset()).limit(page.limit()).map(r -> {
             Inventory.BedSlot info = roomInfo.get(r.roomId());
-            List<Stored> stored = results.getOrDefault(r.id(), List.of());
-            List<StoredCheck> answered = checkResults.getOrDefault(r.id(), List.of());
-            List<Result> all = new ArrayList<>(stored.stream()
-                    .map(s -> new Result(String.valueOf(s.itemId()), InspectionRunStore.RESULTS.get(s.result()), s.note())).toList());
-            answered.forEach(c -> all.add(new Result(InspectionRunStore.checkId(c.key()), InspectionRunStore.RESULTS.get(c.result()), c.note(),
-                    c.condition() == null ? null : InspectionRunService.CONDITIONS.get(c.condition()), null)));
+            Map<String, StoredFinding> found = new HashMap<>();
+            findings.getOrDefault(r.id(), List.of()).forEach(f -> found.put(f.key(), f));
+            java.util.Set<String> locked = locks.openInRoom(r.roomId()).keySet();
+            List<Thing> list = things.thingsOf(r.roomId()).stream().map(t -> {
+                StoredFinding f = found.get(t.kind() + t.id());
+                return new Thing(t.kind(), String.valueOf(t.id()), t.code(), t.label(), t.labelVi(),
+                        t.personal() && t.bedId() != null ? bedLabels.get(t.bedId()) : null, t.condition(),
+                        locked.contains(t.kind() + t.id()), f == null ? null : f.condition(),
+                        f == null ? null : f.cause(), f == null ? null : f.note());
+            }).toList();
             PreviousMeters previousMeters = billing.lastReading(r.roomId())
                     .map(m -> new PreviousMeters(m.electricity(), m.water(), m.date())).orElse(null);
-            List<String> roomRequests = new java.util.LinkedHashSet<String>() {{
-                stored.stream().map(Stored::requestId).filter(Objects::nonNull).map(requestCodes::get)
-                        .filter(Objects::nonNull).forEach(this::add);
-                answered.stream().map(StoredCheck::requestId).filter(Objects::nonNull).map(requestCodes::get)
-                        .filter(Objects::nonNull).forEach(this::add);
-            }}.stream().toList();
             return new RoomItem(info == null ? null : info.roomCode(), info == null ? null : types.get(info.roomTypeId()),
-                    info == null ? null : classes.get(info.roomClassId()),
-                    status(r, stored.stream().anyMatch(s -> !s.result().equals("NOT_CHECKED"))
-                            || answered.stream().anyMatch(c -> !c.result().equals("NOT_CHECKED"))),
-                    all, store.checks(r.roomId(), preArrival), r.meters(), preArrival, previousMeters,
-                    photos.getOrDefault(r.id(), List.of()), inspectedAt.get(r.id()), roomRequests);
+                    info == null ? null : classes.get(info.roomClassId()), status(r, !found.isEmpty()),
+                    store.occupied(r.roomId()), list, r.meters(), preArrival, previousMeters,
+                    photos.getOrDefault(r.id(), List.of()), inspectedAt.get(r.id()));
         }).toList();
         return new RoomsPage(items, rows.size());
     }
@@ -243,10 +232,8 @@ public class InspectionRuns {
     private RunView view(Run run) {
         List<RoomRow> rows = store.roomRows(run.id());
         List<Long> roomIds = rows.stream().map(RoomRow::id).toList();
-        Map<Long, List<Stored>> results = store.results(roomIds);
-        Map<Long, List<StoredCheck>> checkResults = store.checkResults(roomIds);
-        int failed = (int) results.values().stream().flatMap(List::stream).filter(s -> s.result().equals("FAIL")).count()
-                + (int) checkResults.values().stream().flatMap(List::stream).filter(c -> c.result().equals("FAIL")).count();
+        int failed = (int) store.findings(roomIds).values().stream().flatMap(List::stream)
+                .filter(f -> RoomThings.rank(f.condition()) > 0).count();
         record Head(String name, String scope, Integer floor) {
         }
         Head head = run.scheduleId() == null ? new Head(null, null, null) : jdbc.sql(
@@ -254,21 +241,16 @@ public class InspectionRuns {
                 .param("id", run.scheduleId())
                 .query((rs, i) -> new Head(rs.getString("name"), rs.getString("scope"), rs.getObject("floor", Integer.class)))
                 .optional().orElse(new Head(null, null, null));
-        ChecklistService.Version version = checklists.versionById(run.checklistId()).orElseThrow();
-        List<ChecklistService.Item> items = checklists.items(List.of(version.id())).getOrDefault(version.id(), List.of())
-                .stream().map(checklists::item).toList();
         return new RunView(InspectionScheduleService.code(run.id()), run.date(), run.dueAt(), head.name(),
                 head.scope() == null ? null : InspectionScheduleService.scopeLabel(head.scope(), head.floor()), rows.size(),
                 (int) rows.stream().filter(r -> r.status().equals("INSPECTED")).count(), failed,
                 (int) rows.stream().filter(r -> r.status().equals("UNREACHABLE")).count(),
                 run.inspectorId() == null ? null : users.displayNames(List.of(run.inspectorId())).get(run.inspectorId()),
-                new ChecklistView(version.name(), "v" + version.version(), items),
                 run.status().equals("SUBMITTED") ? "Submitted" : "Open",
                 blockCodes.codesByIds(Set.of(run.buildingId())).get(run.buildingId()),
                 run.inspectorId() != null ? run.inspectorId() == currentUser.id()
                         : currentUser.require(Permission.PROCESS_MAINTENANCE).role() == Role.STAFF,
-                !run.status().equals("SUBMITTED") && run.dueAt().isBefore(Instant.now(clock)),
-                inventory.conditionLevels());
+                !run.status().equals("SUBMITTED") && run.dueAt().isBefore(Instant.now(clock)));
     }
 
     private static String status(RoomRow r, boolean anyAnswered) {

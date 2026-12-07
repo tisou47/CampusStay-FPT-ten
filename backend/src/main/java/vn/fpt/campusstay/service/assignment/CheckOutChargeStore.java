@@ -16,6 +16,7 @@ import vn.fpt.campusstay.exception.ApiException;
 import vn.fpt.campusstay.security.BlockScope;
 import vn.fpt.campusstay.service.billing.Billing;
 import vn.fpt.campusstay.service.inventory.Inventory;
+import vn.fpt.campusstay.service.inventory.RoomThings;
 import vn.fpt.campusstay.service.assignment.CheckOutFurnitureService.Charges;
 import vn.fpt.campusstay.service.assignment.CheckOutFurnitureService.CheckInReport;
 import vn.fpt.campusstay.service.assignment.CheckOutFurnitureService.Line;
@@ -31,9 +32,13 @@ class CheckOutChargeStore {
             String bedLabel, long buildingId, Instant residentAt, String status) {
     }
 
-    record Saved(long itemId, String condition, String baseline, long amount, Long unitPrice, Integer percent,
+    record Saved(String kind, long itemId, String condition, String baseline, long amount, Long unitPrice, Integer percent,
             String source, String note, String overrideReason, String review, String reviewNote, Integer sharedWith,
-            Long fullAmount) {
+            Long fullAmount, String cause) {
+
+        HandoverCore.Key key() {
+            return new HandoverCore.Key(kind, itemId);
+        }
     }
 
     private final JdbcClient jdbc;
@@ -60,16 +65,15 @@ class CheckOutChargeStore {
     Charges charges(Target t) {
         Optional<Long> checkOutId = jdbc.sql("SELECT id FROM asg_check_out WHERE allocation_id = :a")
                 .param("a", t.allocationId()).query(Long.class).optional();
-        Map<Long, Saved> saved = checkOutId.map(this::saved).orElse(Map.of());
+        Map<HandoverCore.Key, Saved> saved = checkOutId.map(this::saved).orElse(Map.of());
         boolean recorded = saved.values().stream().anyMatch(s -> s.condition() != null);
-        Map<Long, String> answers = new HashMap<>();
-        saved.forEach((item, s) -> {
+        Map<HandoverCore.Key, CheckOutCharges.Found> answers = new HashMap<>();
+        saved.forEach((key, s) -> {
             if (s.condition() != null) {
-                answers.put(item, s.condition());
+                answers.put(key, new CheckOutCharges.Found(s.condition(), s.cause()));
             }
         });
-        List<CheckOutCharges.Line> lines = charges.lines(t.allocationId(), t.termId(), t.roomId(), t.bedId(),
-                t.residentAt(), answers);
+        List<CheckOutCharges.Line> lines = charges.lines(t.allocationId(), t.roomId(), t.bedId(), answers);
         record StudentReport(String condition, String note, Instant at) {
         }
         Map<Long, StudentReport> studentReports = new HashMap<>();
@@ -91,7 +95,8 @@ class CheckOutChargeStore {
         List<Line> items = new ArrayList<>();
         long total = 0;
         for (CheckOutCharges.Line l : lines) {
-            Saved s = saved.get(l.itemId());
+            Saved s = saved.get(l.key());
+            boolean item = RoomThings.ITEM.equals(l.kind());
             long amount = s != null && recorded ? s.amount() : l.amount();
             String review = s == null || s.review() == null ? null : switch (s.review()) {
                 case "PENDING" -> "Pending";
@@ -101,8 +106,8 @@ class CheckOutChargeStore {
             if (review == null || review.equals("Kept")) {
                 total += amount;
             }
-            StudentReport rep = studentReports.get(l.itemId());
-            items.add(new Line("furniture-" + l.itemId(), l.assetCode(), l.type(), l.typeVi(), l.bed(), l.personal(),
+            StudentReport rep = item ? studentReports.get(l.itemId()) : null;
+            items.add(new Line(l.key().text(), l.assetCode(), l.type(), l.typeVi(), l.bed(), l.personal(),
                     StudentHandoverService.label(l.start()), StudentHandoverService.label(l.now()), l.preExisting(),
                     l.unitPrice(), l.percent(), amount,
                     s != null && "OVERRIDE".equals(s.source()) ? "Override" : l.personal() ? "Personal" : "Shared",
@@ -112,7 +117,8 @@ class CheckOutChargeStore {
                     rep == null ? null : rep.note(), rep == null ? null : rep.at(),
                     s != null && recorded ? (s.sharedWith() == null ? 1 : s.sharedWith()) : l.sharedWith(),
                     s != null && recorded ? (s.fullAmount() == null ? s.amount() : s.fullAmount()) : l.fullAmount(),
-                    studentPhotos.getOrDefault(l.itemId(), List.of())));
+                    item ? studentPhotos.getOrDefault(l.itemId(), List.of()) : List.of(), l.kind(),
+                    "WEAR".equals(l.cause()) ? "Wear" : "Student damage"));
         }
         record Meta(BigDecimal electricity, BigDecimal water, String status, Long held, String period, Long share,
                 Long unpaid, Long damage, Long settled, Instant completed) {
@@ -129,12 +135,7 @@ class CheckOutChargeStore {
                         rs.getObject("unpaid_utility", Long.class), rs.getObject("damage_charge", Long.class),
                         rs.getObject("settled_amount", Long.class), HandoverCore.instant(rs, "completed"))).single())
                 .orElse(new Meta(null, null, null, null, null, null, null, null, null, null));
-        Map<String, Integer> loss = inventory.conditionLoss();
-        Map<String, Integer> conditionRates = new java.util.LinkedHashMap<>();
-        conditionRates.put("Good", loss.getOrDefault("GOOD", 0));
-        conditionRates.put("Worn", loss.getOrDefault("WORN", 25));
-        conditionRates.put("Damaged", loss.getOrDefault("DAMAGED", 50));
-        conditionRates.put("Missing", loss.getOrDefault("MISSING", 100));
+        Map<String, Integer> conditionRates = Map.of(); // no percentage rates since 2026-12-07 (repair fee and value)
         SettlementPreview settlement = "COMPLETED".equals(meta.status())
                 ? new SettlementPreview(meta.held() == null ? 0 : meta.held(), meta.period(),
                         meta.share() == null ? 0 : meta.share(), meta.unpaid() == null ? 0 : meta.unpaid(),
@@ -215,15 +216,25 @@ class CheckOutChargeStore {
         return new SettlementPreview(s.held(), s.periodLabel(), s.share(), s.unpaid(), s.damage(), s.refund());
     }
 
-    Map<Long, Saved> saved(long checkOutId) {
-        Map<Long, Saved> result = new HashMap<>();
-        jdbc.sql("SELECT * FROM asg_check_out_damage WHERE check_out_id = :c").param("c", checkOutId)
-                .query((rs, i) -> new Saved(rs.getLong("furniture_item_id"), rs.getString("condition"),
+    /** The check-out's saved lines: items, then fixtures (a fixture line has no price, override or review). */
+    Map<HandoverCore.Key, Saved> saved(long checkOutId) {
+        Map<HandoverCore.Key, Saved> result = new HashMap<>();
+        jdbc.sql("""
+                SELECT 'ITEM' AS kind, furniture_item_id AS thing, condition, baseline_condition, amount, unit_price,
+                       percent, source, note, override_reason, manager_review, review_note, shared_with, full_amount, cause
+                FROM asg_check_out_damage WHERE check_out_id = :c
+                UNION ALL
+                SELECT 'FIXTURE', room_fixture_id, condition, baseline_condition, amount, NULL, NULL,
+                       CASE WHEN amount > 0 THEN 'PERSONAL' END, note, NULL, NULL, NULL, shared_with, full_amount, cause
+                FROM asg_check_out_fixture WHERE check_out_id = :c
+                """).param("c", checkOutId)
+                .query((rs, i) -> new Saved(rs.getString("kind"), rs.getLong("thing"), rs.getString("condition"),
                         rs.getString("baseline_condition"), rs.getLong("amount"), rs.getObject("unit_price", Long.class),
                         rs.getObject("percent", Integer.class), rs.getString("source"), rs.getString("note"),
                         rs.getString("override_reason"), rs.getString("manager_review"), rs.getString("review_note"),
-                        rs.getObject("shared_with", Integer.class), rs.getObject("full_amount", Long.class)))
-                .list().forEach(s -> result.put(s.itemId(), s));
+                        rs.getObject("shared_with", Integer.class), rs.getObject("full_amount", Long.class),
+                        rs.getString("cause")))
+                .list().forEach(s -> result.put(s.key(), s));
         return result;
     }
 

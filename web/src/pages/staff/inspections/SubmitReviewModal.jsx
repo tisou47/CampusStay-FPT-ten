@@ -7,9 +7,9 @@ import { Modal } from '@/components/ui/Overlay'
 import { QueryState } from '@/components/ui/States'
 import { Tag } from '@/components/ui/Tag'
 import { formatNumber } from '@/lib/format'
-import { conditionName, conditionTone, typeName } from '@/lib/furniture'
-import { t, tr } from '@/i18n'
-import { fetchAllRunRooms } from './inspectionPrint'
+import { conditionLabel, conditionName, conditionTone } from '@/lib/furniture'
+import { t } from '@/i18n'
+import { RANK, fetchAllRunRooms, roomItems } from './inspectionPrint'
 
 export function SubmitReviewModal({ run, onClose, onSubmit, pending }) {
   const [committed, setCommitted] = useState(false)
@@ -20,19 +20,9 @@ export function SubmitReviewModal({ run, onClose, onSubmit, pending }) {
   const noMeters = rooms.filter((r) => r.metersNeeded && r.status !== 'Not reachable' && !r.meters)
   const unreachable = rooms.filter((r) => r.status === 'Not reachable')
   const found = rooms.flatMap((r) =>
-    (r.results ?? [])
-      .filter((x) => x.condition === 'Damaged' || x.condition === 'Missing' || x.result === 'Fail')
-      .map((x) => {
-        const check = (r.checks ?? []).find((c) => c.id === x.itemId)
-        const item = run.checklist?.items?.find((i) => String(i.id) === String(x.itemId))
-        return {
-          room: r.room,
-          label: check ? `${typeName(check)} · ${check.assetCode}` : tr(item?.label) ?? x.itemId,
-          condition: x.condition,
-          result: x.result,
-          note: x.note,
-        }
-      }),
+    roomItems(run, r)
+      .filter((x) => RANK[x.finding] > 0)
+      .map((x) => ({ room: r.room, label: x.label, condition: x.finding, note: x.note })),
   )
   const blocking = notDone.length > 0 || noMeters.length > 0
 
@@ -68,7 +58,7 @@ export function SubmitReviewModal({ run, onClose, onSubmit, pending }) {
               </div>
               <div className="rounded-lg bg-subtle p-3">
                 <p className="text-h3 font-semibold text-fg tabular">{formatNumber(found.length)}</p>
-                <p className="text-xs text-fg-secondary">{t('Items failed, damaged or missing')}</p>
+                <p className="text-xs text-fg-secondary">{t('Things found Needs repair or Missing')}</p>
               </div>
             </div>
             {notDone.length > 0 && (
@@ -95,9 +85,7 @@ export function SubmitReviewModal({ run, onClose, onSubmit, pending }) {
                       {f.room} · {f.label}
                       {f.note ? <span className="text-fg-secondary"> · {f.note}</span> : null}
                     </span>
-                    <Tag tone={conditionTone[f.condition] ?? 'error'}>
-                      {f.condition ? conditionName(f.condition) : f.result}
-                    </Tag>
+                    <Tag tone={conditionTone[conditionLabel(f.condition)] ?? 'error'}>{conditionName(f.condition)}</Tag>
                   </div>
                 ))}
               </div>

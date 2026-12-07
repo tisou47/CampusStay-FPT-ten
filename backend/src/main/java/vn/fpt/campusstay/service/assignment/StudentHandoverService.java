@@ -33,6 +33,7 @@ import vn.fpt.campusstay.security.Role;
 import vn.fpt.campusstay.service.auth.UserDirectory;
 import vn.fpt.campusstay.service.billing.Billing;
 import vn.fpt.campusstay.service.inventory.Inventory;
+import vn.fpt.campusstay.service.inventory.RoomThings;
 import vn.fpt.campusstay.service.setting.Parameters;
 import vn.fpt.campusstay.service.setting.TermCatalog;
 
@@ -84,8 +85,6 @@ public class StudentHandoverService {
     public record Started(String id, Instant dueAt) {
     }
 
-    private static final Map<String, String> CONDITIONS = Map.of("GOOD", "Good", "WORN", "Worn", "DAMAGED", "Damaged",
-            "MISSING", "Missing");
     private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final BigDecimal READING_MAX = new BigDecimal("99999999");
     private static final int NOTE_MAX = 300;
@@ -103,10 +102,13 @@ public class StudentHandoverService {
     private final UserDirectory users;
     private final ApplicationEventPublisher events;
     private final Clock clock;
+    private final RoomThings things;
 
     public StudentHandoverService(JdbcClient jdbc, CurrentUser currentUser, HandoverCore core, DoorCodeRelease release,
             TermCatalog terms, Billing billing, Inventory inventory, Parameters parameters, FileStore files,
-            FileLinks links, UserDirectory users, ApplicationEventPublisher events, Clock clock) {
+            FileLinks links, UserDirectory users, ApplicationEventPublisher events, Clock clock,
+            RoomThings things) {
+        this.things = things;
         this.jdbc = jdbc;
         this.currentUser = currentUser;
         this.core = core;
@@ -187,9 +189,10 @@ public class StudentHandoverService {
         HandoverCore.Row h = draft(user.userId());
         Long item = null;
         if (itemId != null && !itemId.isBlank()) {
-            item = parseItem(itemId);
+            item = parseItem(itemId).id();
             Long chosen = item;
-            if (core.items(h.id()).stream().noneMatch(i -> i.itemId() == chosen)) {
+            if (!HandoverCore.Key.parse(itemId).kind().equals(RoomThings.ITEM)
+                    || core.items(h.id()).stream().noneMatch(i -> i.key().equals(new HandoverCore.Key(RoomThings.ITEM, chosen)))) {
                 throw FieldErrors.single("itemId", "Choose an item of your inventory.");
             }
         }
@@ -252,9 +255,9 @@ public class StudentHandoverService {
             Set<Long> withPhoto = photos.stream().map(HandoverCore.PhotoRow::itemId).filter(Objects::nonNull)
                     .collect(Collectors.toSet());
             errors.check(photos.stream().anyMatch(p -> p.itemId() == null), "meterPhotos", "Add a photo of the meters.");
-            errors.check(items.stream().filter(i -> "DAMAGED".equals(i.condition()) || "MISSING".equals(i.condition()))
+            errors.check(items.stream().filter(i -> RoomThings.ITEM.equals(i.kind()) && RoomThings.rank(i.condition()) > 0)
                     .allMatch(i -> withPhoto.contains(i.itemId())), "items",
-                    "Add a photo of every Damaged or Missing item.");
+                    "Add a photo of every item that needs repair or is missing.");
         }
         errors.throwIfAny();
         // Against Report 1 (Staff's inspection before arrival) and Billing's latest reading; never reveals the Room's
@@ -417,13 +420,13 @@ public class StudentHandoverService {
         if (cmd == null) {
             return;
         }
-        Set<Long> mine = core.items(h.id()).stream().map(HandoverCore.ItemRow::itemId).collect(Collectors.toSet());
-        Map<Long, ItemAnswer> answers = new HashMap<>();
+        Set<HandoverCore.Key> mine = core.items(h.id()).stream().map(HandoverCore.ItemRow::key).collect(Collectors.toSet());
+        Map<HandoverCore.Key, ItemAnswer> answers = new HashMap<>();
         for (ItemAnswer answer : cmd.items() == null ? List.<ItemAnswer>of() : cmd.items()) {
             if (answer == null) {
                 continue;
             }
-            long item = parseItem(answer.itemId());
+            HandoverCore.Key item = parseItem(answer.itemId());
             if (!mine.contains(item)) {
                 throw FieldErrors.single("items", "Answer only the items of your inventory.");
             }
@@ -438,14 +441,12 @@ public class StudentHandoverService {
         errors.check(cmd.water() == null || cmd.water().compareTo(READING_MAX) <= 0, "water", "Enter a valid reading.");
         errors.throwIfAny();
         answers.forEach((item, answer) -> {
-            String condition = condition(answer.condition());
+            String condition = HandoverCore.condition(item.kind(), answer.condition());
             String note = answer.note() == null || answer.note().isBlank() ? null : answer.note().trim();
             if (note != null && note.length() > NOTE_MAX) {
                 throw FieldErrors.single("items", "Keep each note under " + NOTE_MAX + " characters.");
             }
-            jdbc.sql("""
-                    UPDATE asg_handover_item SET condition = :c, note = :n WHERE handover_id = :h AND furniture_item_id = :i
-                    """).param("c", condition).param("n", note).param("h", h.id()).param("i", item).update();
+            core.updateLine(h.id(), item, "condition = :c, note = :n").param("c", condition).param("n", note).update();
         });
         if (cmd.electricity() != null || cmd.water() != null) {
             jdbc.sql("""
@@ -456,22 +457,8 @@ public class StudentHandoverService {
         }
     }
 
-    static String condition(String value) {
-        if (value == null || value.isBlank()) {
-            return null;
-        }
-        String v = value.trim();
-        return CONDITIONS.entrySet().stream().filter(e -> e.getKey().equalsIgnoreCase(v) || e.getValue().equalsIgnoreCase(v))
-                .map(Map.Entry::getKey).findFirst()
-                .orElseThrow(() -> FieldErrors.single("items", "Choose Good, Worn, Damaged or Missing."));
-    }
-
-    static long parseItem(String itemId) {
-        try {
-            return Long.parseLong(itemId == null ? "" : itemId.trim().replaceFirst("^furniture-", ""));
-        } catch (NumberFormatException e) {
-            throw FieldErrors.single("itemId", "Choose an item of your inventory.");
-        }
+    static HandoverCore.Key parseItem(String itemId) {
+        return HandoverCore.Key.parse(itemId);
     }
 
     private void lockAllocation(long id) {
@@ -490,17 +477,21 @@ public class StudentHandoverService {
         Map<Long, Inventory.FurnitureLine> lines = new HashMap<>();
         inventory.furnitureLines(h.roomId()).forEach(l -> lines.put(l.id(), l));
         List<HandoverCore.PhotoRow> photos = core.photos(h.id());
-        Map<Long, String> roommates = core.roommateAnswers(h.roomId(), a.id());
+        Map<String, String> roommates = core.roommateAnswers(h.roomId(), a.id());
         boolean visited = h.verifiedAt() != null;
+        Map<Long, RoomThings.Thing> fixtures = fixtures(h.roomId());
         List<Item> items = core.items(h.id()).stream().map(i -> {
-            Inventory.FurnitureLine line = lines.get(i.itemId());
+            boolean fixture = RoomThings.FIXTURE.equals(i.kind());
+            Inventory.FurnitureLine line = fixture ? null : lines.get(i.itemId());
+            RoomThings.Thing f = fixture ? fixtures.get(i.itemId()) : null;
             boolean personal = line != null && line.personal() && line.bedId() != null;
-            return new Item("furniture-" + i.itemId(), line == null ? null : line.assetCode(),
-                    line == null ? null : line.type(), line == null ? null : line.typeVi(),
+            return new Item(i.key().text(), line == null ? null : line.assetCode(),
+                    f != null ? f.label() : line == null ? null : line.type(),
+                    f != null ? f.labelVi() : line == null ? null : line.typeVi(),
                     line == null ? null : line.bedLabel(), personal, label(i.condition()), i.note(),
-                    personal ? null : label(roommates.get(i.itemId())), visited ? label(i.verified()) : null,
+                    personal ? null : label(roommates.get(i.key().text())), visited ? label(i.verified()) : null,
                     visited ? i.verifiedNote() : null,
-                    photos.stream().filter(p -> Objects.equals(p.itemId(), i.itemId()))
+                    fixture ? List.<Photo>of() : photos.stream().filter(p -> Objects.equals(p.itemId(), i.itemId()))
                             .map(p -> new Photo(String.valueOf(p.id()), links.link(p.fileId()))).toList());
         }).toList();
         List<Photo> meterPhotos = photos.stream().filter(p -> p.itemId() == null)
@@ -521,6 +512,13 @@ public class StudentHandoverService {
     }
 
     static String label(String condition) {
-        return condition == null ? null : CONDITIONS.get(condition);
+        return HandoverCore.label(condition);
+    }
+
+    /** The Room's six fixtures by id. */
+    private Map<Long, RoomThings.Thing> fixtures(long roomId) {
+        Map<Long, RoomThings.Thing> result = new HashMap<>();
+        things.thingsOf(roomId).stream().filter(t -> RoomThings.FIXTURE.equals(t.kind())).forEach(t -> result.put(t.id(), t));
+        return result;
     }
 }

@@ -14,7 +14,7 @@ class HandoverComparisonTest {
             new BigDecimal("0.25"), new BigDecimal("0.2"), new BigDecimal("0.01"), 3);
 
     private static HandoverComparison.Item item(long id, String condition, String baseline) {
-        return new HandoverComparison.Item(id, "Item " + id, condition, baseline);
+        return new HandoverComparison.Item("furniture-" + id, "Item " + id, condition, baseline);
     }
 
     private static HandoverComparison.Result compare(List<HandoverComparison.Item> items, String e, String w, long hours,
@@ -23,38 +23,38 @@ class HandoverComparisonTest {
                 new BigDecimal("10"), hours, residents, LIMITS);
     }
 
-    /** TC-ASG-047: Good and Worn count as the same, and meters within the tolerance match. */
+    /** TC-ASG-047: equal conditions and meters within the tolerance match. */
     @Test
-    void wornMatchesGood() {
-        HandoverComparison.Result result = compare(List.of(item(1, "WORN", "GOOD"), item(2, "GOOD", "WORN")), "101.5",
+    void sameConditionsMatch() {
+        HandoverComparison.Result result = compare(List.of(item(1, "USABLE", "USABLE"), item(2, "NEEDS_REPAIR", "NEEDS_REPAIR")), "101.5",
                 "10.1", 0, 1);
 
         assertThat(result.level()).isEqualTo("MATCHED");
         assertThat(result.notes()).isEmpty();
     }
 
-    /** TC-ASG-048: one item reported Damaged where the record says Good is a minor difference. */
+    /** TC-ASG-048: one item reported Needs repair where the record says Usable is a minor difference. */
     @Test
     void oneDamagedItemIsMinor() {
-        HandoverComparison.Result result = compare(List.of(item(1, "DAMAGED", "GOOD"), item(2, "GOOD", "GOOD")), "100",
+        HandoverComparison.Result result = compare(List.of(item(1, "NEEDS_REPAIR", "USABLE"), item(2, "USABLE", "USABLE")), "100",
                 "10", 0, 1);
 
         assertThat(result.level()).isEqualTo("MINOR");
-        assertThat(result.mismatched()).containsExactly(1L);
-        assertThat(result.notes()).containsExactly("Item 1: Good → Damaged");
+        assertThat(result.mismatched()).containsExactly("furniture-1");
+        assertThat(result.notes()).containsExactly("Item 1: Usable → Needs repair");
     }
 
     /** TC-ASG-049: an item the record had in the Room reported Missing needs a visit. */
     @Test
     void missingItemIsMajor() {
-        assertThat(compare(List.of(item(1, "MISSING", "GOOD")), "100", "10", 0, 1).level()).isEqualTo("MAJOR");
+        assertThat(compare(List.of(item(1, "MISSING", "USABLE")), "100", "10", 0, 1).level()).isEqualTo("MAJOR");
     }
 
     /** TC-ASG-050: three differing items need a visit. */
     @Test
     void manyDifferencesAreMajor() {
-        HandoverComparison.Result result = compare(List.of(item(1, "DAMAGED", "GOOD"), item(2, "DAMAGED", "WORN"),
-                item(3, "GOOD", "DAMAGED")), "100", "10", 0, 1);
+        HandoverComparison.Result result = compare(List.of(item(1, "NEEDS_REPAIR", "USABLE"), item(2, "NEEDS_REPAIR", "USABLE"),
+                item(3, "USABLE", "NEEDS_REPAIR")), "100", "10", 0, 1);
 
         assertThat(result.level()).isEqualTo("MAJOR");
     }
@@ -91,7 +91,7 @@ class HandoverComparisonTest {
     /** TC-ASG-052: items the record does not know are never a difference. */
     @Test
     void itemsWithoutRecordAreNotCompared() {
-        assertThat(compare(List.of(item(1, "DAMAGED", null), item(2, "MISSING", null)), "100", "10", 0, 1).level())
+        assertThat(compare(List.of(item(1, "NEEDS_REPAIR", null), item(2, "MISSING", null)), "100", "10", 0, 1).level())
                 .isEqualTo("MATCHED");
     }
 }

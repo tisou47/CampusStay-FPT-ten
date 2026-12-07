@@ -446,7 +446,7 @@ function RoomProfile({ room, termId, prev, next, onStep, onSetOutOfService, onMa
   const d = details.data
   // Furniture: green when the room matches its class and every item is in use; the button's title says what is off.
   const c = d?.conformance
-  const furnitureOk = Boolean(d) && c?.status === 'Matches' && d.furniture.every((f) => f.status === 'In use')
+  const furnitureOk = Boolean(d) && c?.status === 'Matches' && d.furniture.every((f) => f.status === 'Active')
   const furnitureNote = c
     ? [c.missing.length ? t('Missing: {items}', { items: countLines(c.missing) }) : null, c.extra.length ? t('Remove: {items}', { items: countLines(c.extra) }) : null].filter(Boolean).join(' · ')
     : ''
