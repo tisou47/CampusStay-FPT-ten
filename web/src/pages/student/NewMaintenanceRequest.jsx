@@ -32,6 +32,13 @@ export default function NewMaintenanceRequest() {
   const options = useQuery(['maintenance-options'], ({ signal }) => api.maintenance.options({ for: 'student' }, { signal }))
   const allocation = useMyAllocation()
   const a = allocation.data?.allocation
+  // Only the Room's shared items and the student's own Bed's: a personal item's code ends with the Room and its Bed
+  // (BED-A505A is Bed A of A-505), so the roommates' beds, wardrobes and desks are left out.
+  const furniture = (options.data?.furniture ?? []).filter((f) => {
+    if (!a?.room || !a?.bed) return true
+    const bed = String(f.assetCode ?? '').match(new RegExp(`-${a.room.replace('-', '')}([A-Z])$`))
+    return !bed || bed[1] === a.bed
+  })
   const [form, setForm] = useState({ category: '', location: '', furniture: '', title: '', description: '', urgency: 'Normal', entry: true })
   const [photos, setPhotos] = useState([]) // { file, url }
   const [touched, setTouched] = useState(false)
@@ -136,7 +143,7 @@ export default function NewMaintenanceRequest() {
                 {(id) => <Select id={id} size="lg" value={form.location} onChange={set('location')} options={[{ value: '', label: 'Choose…', disabled: true }, ...(options.data?.locations ?? [])]} />}
               </Field>
             </div>
-            {options.data?.furniture?.length > 0 && (
+            {furniture.length > 0 && (
               <Field label="Furniture item" helper="Optional: the bed, desk or appliance that needs the repair.">
                 {(id) => (
                   <Select
@@ -144,7 +151,7 @@ export default function NewMaintenanceRequest() {
                     size="lg"
                     value={form.furniture}
                     onChange={set('furniture')}
-                    options={[{ value: '', label: 'Not about a furniture item' }, ...options.data.furniture.map((f) => ({ value: f.id, label: `${typeName(f)} · ${f.assetCode}` }))]}
+                    options={[{ value: '', label: 'Not about a furniture item' }, ...furniture.map((f) => ({ value: f.id, label: `${typeName(f)} · ${f.assetCode}` }))]}
                   />
                 )}
               </Field>

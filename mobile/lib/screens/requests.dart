@@ -485,12 +485,33 @@ class MaintenanceScreen extends StatelessWidget {
 class NewMaintenanceScreen extends StatelessWidget {
   const NewMaintenanceScreen({super.key});
 
+  /// The form's options with the furniture items the student may name: the Room's shared items and their own Bed's.
+  /// A personal item's code ends with the Room and its Bed (BED-A505A is Bed A of A-505), so the roommates' beds,
+  /// wardrobes and desks are left out.
+  static Future<Json> _fetch() async {
+    final results = await Future.wait<Json?>([
+      Api.get('/maintenance-requests/options?for=student'),
+      Api.get('/students/me/allocation').then<Json?>((v) => v, onError: (_) => null),
+    ]);
+    final options = results[0]!;
+    final home = results[1]?.obj('allocation');
+    final room = home?.str('room');
+    final bed = home?.str('bed');
+    if (room == null || bed == null) return options;
+    final personal = RegExp('-${RegExp.escape(room.replaceAll('-', ''))}([A-Z])\$');
+    final furniture = options.objects('furniture').where((f) {
+      final match = personal.firstMatch(f.text('assetCode'));
+      return match == null || match.group(1) == bed;
+    }).toList();
+    return {...options, 'furniture': furniture};
+  }
+
   @override
   Widget build(BuildContext context) {
     return SubPage(
       title: t('Report a problem', 'Báo hỏng'),
       body: Loader<Json>(
-        fetch: () => Api.get('/maintenance-requests/options?for=student'),
+        fetch: _fetch,
         builder: (context, options, reload) => _MaintenanceForm(options: options),
       ),
     );
