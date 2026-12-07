@@ -189,60 +189,50 @@ class OperationsRulesIT {
                         .value("A name has only letters, spaces, apostrophes and hyphens."));
     }
 
-    /** TC-OPS-704 (R12): reopening starts a new deadline; the student withdraws a request nobody started. */
+    /** TC-OPS-704: the student cancels, with a reason, a request nobody started; not a started one or another's. */
     @Test
-    void reopenAndWithdraw() throws Exception {
+    void studentCancelsWhatNobodyStarted() throws Exception {
         stay.livesIn(26, "A-305", "A", true);
         stay.livesIn(27, "A-306", "A", true);
         String student = bearer(mvc, StayFlow.student(26));
-        String code = report(student);
-        jdbc.sql("""
-                UPDATE mnt_request SET assignee_id = (SELECT min(id) FROM auth_user), status = 'RESOLVED',
-                       resolved_at = now(), sla_due_at = now() - interval '1 day' WHERE code = :c
-                """).param("c", code).update();
-        stay.postJson("/maintenance-requests/" + code + "/confirm", student, "{\"fixed\":false}")
+        String code = report(student, 26);
+        stay.postJson("/maintenance-requests/" + code + "/cancel", bearer(mvc, StayFlow.student(27)),
+                "{\"reason\":\"Not mine\"}").andExpect(status().isNotFound());
+        stay.postJson("/maintenance-requests/" + code + "/cancel", student, "{\"reason\":\"It works again\"}")
                 .andExpect(status().isNoContent());
-        assertThat(jdbc.sql("SELECT sla_due_at > now() AND status = 'ASSIGNED' FROM mnt_request WHERE code = :c")
-                .param("c", code).query(Boolean.class).single()).isTrue();
-        stay.postJson("/maintenance-requests/" + code + "/withdraw", bearer(mvc, StayFlow.student(27)), "{}")
-                .andExpect(status().isNotFound());
-        stay.postJson("/maintenance-requests/" + code + "/withdraw", student, "{}").andExpect(status().isNoContent());
-        getAs("/maintenance-requests/" + code, student).andExpect(jsonPath("$.status").value("Closed"));
-        String started = report(student);
+        assertThat(jdbc.sql("SELECT status FROM mnt_request WHERE code = :c").param("c", code).query(String.class)
+                .single()).isEqualTo("CANCELLED");
+        String started = report(student, 26);
         jdbc.sql("UPDATE mnt_request SET assignee_id = (SELECT min(id) FROM auth_user), status = 'IN_PROGRESS' WHERE code = :c")
                 .param("c", started).update();
-        stay.postJson("/maintenance-requests/" + started + "/withdraw", student, "{}").andExpect(status().isConflict())
-                .andExpect(jsonPath("$.code").value("REQUEST_STARTED"));
+        stay.postJson("/maintenance-requests/" + started + "/cancel", student, "{\"reason\":\"Changed my mind\"}")
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("CANNOT_CANCEL"));
     }
 
-    /**
-     * TC-OPS-709: a student who left the Room can no longer reopen its request (the Room is someone else's now), but
-     * may still confirm the fix.
-     */
+    /** TC-OPS-709: a student who left the Room may still confirm the fix of their request. */
     @Test
-    void leaverCannotReopen() throws Exception {
+    void leaverStillConfirms() throws Exception {
         stay.livesIn(28, "A-307", "A", true);
         String student = bearer(mvc, StayFlow.student(28));
-        String reopen = report(student);
-        String confirm = report(student);
+        String confirm = report(student, 28);
         jdbc.sql("""
-                UPDATE mnt_request SET assignee_id = (SELECT min(id) FROM auth_user), status = 'RESOLVED',
-                       resolved_at = now() WHERE code IN (:c)
-                """).param("c", List.of(reopen, confirm)).update();
+                UPDATE mnt_request SET assignee_id = (SELECT min(id) FROM auth_user), status = 'AWAITING_CONFIRMATION',
+                       resolved_at = now(), confirm_by = reporter_id WHERE code = :c
+                """).param("c", confirm).update();
         jdbc.sql("""
                 UPDATE asg_allocation SET status = 'ENDED', ended_at = now(), end_reason = 'CHECK_OUT'
                 WHERE student_id = (SELECT id FROM auth_user WHERE email = :e)
                 """).param("e", StayFlow.student(28)).update();
-        stay.postJson("/maintenance-requests/" + reopen + "/confirm", student, "{\"fixed\":false}")
-                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("NOT_RESIDENT"));
-        stay.postJson("/maintenance-requests/" + confirm + "/confirm", student, "{\"fixed\":true}")
-                .andExpect(status().isNoContent());
+        stay.postJson("/maintenance-requests/" + confirm + "/confirm", student, "{}").andExpect(status().isNoContent());
+        assertThat(jdbc.sql("SELECT status FROM mnt_request WHERE code = :c").param("c", confirm).query(String.class)
+                .single()).isEqualTo("COMPLETED");
     }
 
-    private String report(String student) throws Exception {
+    private String report(String student, int n) throws Exception {
         return read(mvc.perform(multipart("/maintenance-requests").header(HttpHeaders.AUTHORIZATION, student)
-                .param("title", "Tap").param("description", "Leaks").param("location", "Bathroom")
-                .param("urgency", "Normal").param("category", "Plumbing")).andExpect(status().isOk()), "$.id");
+                .param("targetKind", "FIXTURE")
+                .param("targetId", String.valueOf(TestRecords.freeFixture(jdbc, StayFlow.student(n))))
+                .param("description", "Leaks").param("urgency", "Normal")).andExpect(status().isCreated()), "$.id");
     }
 
     /** TC-OPS-705 (R13, FU1): a saved Room opens again before the run is sent; the Rooms left out become a follow-up. */
@@ -278,15 +268,16 @@ class OperationsRulesIT {
                 .query(Long.class).single();
     }
 
-    /** TC-OPS-706 (FU2): an item found good again is In use again, with its history. */
+    /** TC-OPS-706 (FU2): an item found Usable again is changed back, with its history. */
     @Test
     void foundGoodAgain() throws Exception {
         long item = item("WH-A302-1");
         long by = stay.userId(STAFF_A);
-        events.publishEvent(new FurnitureDamaged(item, "DAMAGED", "Broken", by));
-        events.publishEvent(new FurnitureDamaged(item, "GOOD", "Works again", by));
-        getAs("/furniture/" + item, staff).andExpect(jsonPath("$.item.status").value("In use"))
-                .andExpect(jsonPath("$.history[0].to").value("In use"));
+        events.publishEvent(new FurnitureDamaged(item, "NEEDS_REPAIR", "Broken", by));
+        events.publishEvent(new FurnitureDamaged(item, "USABLE", "Works again", by));
+        getAs("/furniture/" + item, staff).andExpect(jsonPath("$.item.status").value("Active"))
+                .andExpect(jsonPath("$.history[0].kind").value("Condition changed"))
+                .andExpect(jsonPath("$.history[0].reason").value("Works again"));
     }
 
     /** TC-OPS-707 (FU3): an item is disposed with a reason. */

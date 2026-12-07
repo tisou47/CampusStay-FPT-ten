@@ -97,12 +97,13 @@ class MoverCheckOutIT {
     @Test
     void moverChecksOutDamageOnly() throws Exception {
         String auth = flow.resident(1, "A-101");
+        TestRecords.inspected(jdbc, "A-101", 30);
         flow.depositPaid(1, "INV-MOV-771");
         long old = flow.allocationOf(1);
         long next = nextTermBed(1, "A-201", "A");
         jdbc.sql("""
                 INSERT INTO asg_furniture_report (allocation_id, furniture_item_id, condition, note, updated_at)
-                VALUES (:a, :i, 'DAMAGED', 'Broken', now())
+                VALUES (:a, :i, 'NEEDS_REPAIR', 'Broken', now())
                 """).param("a", old).param("i", sharedItem("A-101")).update();
 
         flow.submit(auth, 1050, 42).andExpect(status().isOk());
@@ -216,9 +217,10 @@ class MoverCheckOutIT {
     }
 
     private void damagedShared(long allocation, String room) {
+        TestRecords.inspected(jdbc, room, 30);
         jdbc.sql("""
                 INSERT INTO asg_furniture_report (allocation_id, furniture_item_id, condition, note, updated_at)
-                VALUES (:a, :i, 'DAMAGED', 'Broken', now())
+                VALUES (:a, :i, 'NEEDS_REPAIR', 'Broken', now())
                 """).param("a", allocation).param("i", sharedItem(room)).update();
     }
 

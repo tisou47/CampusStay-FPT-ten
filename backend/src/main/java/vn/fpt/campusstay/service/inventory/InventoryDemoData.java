@@ -45,6 +45,10 @@ class InventoryDemoData implements DemoData {
                 UPDATE inv_furniture_item SET condition = 'USABLE', updated_at = app_now(), version = version + 1
                 WHERE status = 'ACTIVE' AND condition <> 'USABLE'
                 """);
+        jdbc.execute("""
+                UPDATE inv_room_fixture SET condition = 'OK', updated_at = app_now(), version = version + 1
+                WHERE condition <> 'OK'
+                """);
     }
 
     @Override

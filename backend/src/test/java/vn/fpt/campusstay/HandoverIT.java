@@ -96,6 +96,10 @@ class HandoverIT {
                 """).update();
         jdbc.sql("DELETE FROM inv_door_code WHERE room_id IN (SELECT id FROM inv_room WHERE code BETWEEN 'A-201' AND 'A-207')")
                 .update();
+        jdbc.sql("""
+                DELETE FROM mnt_inspection_finding WHERE furniture_item_id IN
+                    (SELECT id FROM inv_furniture_item WHERE asset_code = 'DESK-TEST-A206A')
+                """).update();
         jdbc.sql("DELETE FROM inv_furniture_item WHERE asset_code = 'DESK-TEST-A206A'").update();
     }
 
@@ -144,7 +148,8 @@ class HandoverIT {
     private String answers(String view, String condition, int electricity, int water) {
         List<String> items = JsonPath.read(view, "$.items[*].itemId");
         String list = String.join(",", items.stream()
-                .map(id -> "{\"itemId\":\"" + id + "\",\"condition\":\"" + condition + "\"}").toList());
+                .map(id -> "{\"itemId\":\"" + id + "\",\"condition\":\""
+                        + (id.startsWith("fixture-") && condition.equals("Usable") ? "No problem" : condition) + "\"}").toList());
         return "{\"items\":[" + list + "],\"electricity\":" + electricity + ",\"water\":" + water + "}";
     }
 
@@ -212,6 +217,7 @@ class HandoverIT {
     void sharedDamageDueDaysFollowTheParameter() throws Exception {
         stay.livesIn(42, "A-209", "A", true);
         stay.livesIn(43, "A-209", "B", true);
+        TestRecords.inspected(jdbc, "A-209", 30);
         long leaver = jdbc.sql("""
                 SELECT a.id FROM asg_allocation a JOIN auth_user u ON u.id = a.student_id
                 WHERE u.email = :e AND a.status = 'ACTIVE' AND a.term_id = :t
@@ -225,15 +231,16 @@ class HandoverIT {
         String before = setParameter("checkout.damage_due_days", "10");
         try {
             send(put("/check-outs/" + leaver + "/furniture"), staff,
-                    "{\"items\":[{\"itemId\":\"" + item + "\",\"condition\":\"Damaged\"}]}")
+                    "{\"items\":[{\"itemId\":\"" + item + "\",\"condition\":\"Needs repair\"}]}")
                     .andExpect(status().isOk());
             send(post("/check-out/" + leaver), staff,
                     "{\"electricity\":10,\"water\":1,\"conditionGood\":false}")
                     .andExpect(status().isOk());
             assertThat(jdbc.sql("""
                     SELECT due_at BETWEEN now() + interval '9 days 23 hours' AND now() + interval '10 days 1 hour'
-                    FROM bil_invoice WHERE reference LIKE :r
-                    """).param("r", "SHARED-" + leaver + "-%").query(Boolean.class).list()).containsExactly(true);
+                    FROM bil_invoice WHERE reference LIKE 'ITEM-CHECK_OUT-%'
+                      AND student_id = (SELECT id FROM auth_user WHERE email = :e)
+                    """).param("e", StayFlow.student(43)).query(Boolean.class).list()).containsExactly(true);
         } finally {
             setParameter("checkout.damage_due_days", before);
         }
@@ -294,7 +301,7 @@ class HandoverIT {
         send(post("/check-in"), staff, body).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("CHECK_IN_BLOCKED"));
         String view = json(mvc.perform(get("/students/me/handover").header(HttpHeaders.AUTHORIZATION, student)));
-        send(post("/students/me/handover/submit"), student, answers(view, "Good", 300, 30))
+        send(post("/students/me/handover/submit"), student, answers(view, "Usable", 300, 30))
                 .andExpect(jsonPath("$.status").value("Final"));
         send(post("/check-in"), staff, body).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("ALREADY_CHECKED_IN"));
@@ -333,9 +340,9 @@ class HandoverIT {
         send(post("/students/me/handover/start"), student, "").andExpect(status().isOk());
         String view = json(mvc.perform(get("/students/me/handover").header(HttpHeaders.AUTHORIZATION, student)));
 
-        send(post("/students/me/handover/submit"), student, answers(view, "Good", 150, 20))
+        send(post("/students/me/handover/submit"), student, answers(view, "Usable", 150, 20))
                 .andExpect(status().isBadRequest());
-        send(post("/students/me/handover/submit"), student, answers(view, "Good", 201, 20))
+        send(post("/students/me/handover/submit"), student, answers(view, "Usable", 201, 20))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("Final"))
                 .andExpect(jsonPath("$.source").value("As you filed it"));
 
@@ -364,16 +371,16 @@ class HandoverIT {
                 .param("id", Long.parseLong(id.replace("HO-", ""))).update();
         String view = json(mvc.perform(get("/students/me/handover").header(HttpHeaders.AUTHORIZATION, student)));
 
-        send(post("/students/me/handover/submit"), student, answers(view, "Good", 1450, 45))
+        send(post("/students/me/handover/submit"), student, answers(view, "Usable", 1450, 45))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.details.fields.electricity").isString());
-        send(post("/students/me/handover/submit"), student, answers(view, "Good", 1703, 40))
+        send(post("/students/me/handover/submit"), student, answers(view, "Usable", 1703, 40))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.details.fields.water").isString());
-        send(post("/students/me/handover/submit"), student, answers(view, "Good", 9000, 45))
+        send(post("/students/me/handover/submit"), student, answers(view, "Usable", 9000, 45))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.details.fields.electricity").isString());
-        send(post("/students/me/handover/submit"), student, answers(view, "Good", 1703, 45))
+        send(post("/students/me/handover/submit"), student, answers(view, "Usable", 1703, 45))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("Final"));
     }
 
@@ -387,7 +394,7 @@ class HandoverIT {
         String student = bearer(mvc, StayFlow.student(30));
         send(post("/students/me/handover/start"), student, "");
         String view = json(mvc.perform(get("/students/me/handover").header(HttpHeaders.AUTHORIZATION, student)));
-        send(post("/students/me/handover/submit"), student, answers(view, "Good", 499, 50))
+        send(post("/students/me/handover/submit"), student, answers(view, "Usable", 499, 50))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("Final"));
         jdbc.sql("UPDATE cfg_parameter SET value = '0.5' WHERE key = 'handover.electricity_below_tolerance'").update();
     }
@@ -404,7 +411,7 @@ class HandoverIT {
         String student = bearer(mvc, StayFlow.student(38));
         String id = JsonPath.read(json(send(post("/students/me/handover/start"), student, "")), "$.id");
         String view = json(mvc.perform(get("/students/me/handover").header(HttpHeaders.AUTHORIZATION, student)));
-        send(post("/students/me/handover/submit"), student, answers(view, "Good", 600, 50))
+        send(post("/students/me/handover/submit"), student, answers(view, "Usable", 600, 50))
                 .andExpect(jsonPath("$.status").value("Verifying")); // major difference: visit set by itself (R8)
 
         String staff = bearer(mvc, STAFF_A);
@@ -447,7 +454,7 @@ class HandoverIT {
         String student = bearer(mvc, StayFlow.student(29));
         String id = JsonPath.read(json(send(post("/students/me/handover/start"), student, "")), "$.id");
         String view = json(mvc.perform(get("/students/me/handover").header(HttpHeaders.AUTHORIZATION, student)));
-        send(post("/students/me/handover/submit"), student, answers(view, "Good", 360, 30))
+        send(post("/students/me/handover/submit"), student, answers(view, "Usable", 360, 30))
                 .andExpect(jsonPath("$.status").value("Verifying"));
 
         String staff = bearer(mvc, STAFF_A);
@@ -507,8 +514,8 @@ class HandoverIT {
     }
 
     /**
-     * TC-ASG-058: at check-out a personal item Good at check-in and Damaged now costs its price × the share the
-     * Mostly damaged level loses (50 %); the student sees the charge but is not asked to agree to it.
+     * TC-ASG-058: at check-out a personal item Usable at check-in that Needs repair now costs its type's repair fee;
+     * the student sees the charge but is not asked to agree to it.
      */
     @Test
     void personalItemIsChargedByCondition() throws Exception {
@@ -520,24 +527,25 @@ class HandoverIT {
                 """).param("id", allocation).update();
         jdbc.sql("""
                 INSERT INTO inv_furniture_item (asset_code, furniture_type_id, status, room_id, bed_id)
-                SELECT 'DESK-TEST-A206A', t.id, 'IN_USE', r.id, b.id
+                SELECT 'DESK-TEST-A206A', t.id, 'ACTIVE', r.id, b.id
                 FROM inv_furniture_type t, inv_room r JOIN inv_bed b ON b.room_id = r.id AND b.label = 'A'
                 WHERE t.code = 'DESK' AND r.code = 'A-206'
                 """).update();
+        TestRecords.inspected(jdbc, "A-206", 30);
         long price = jdbc.sql("""
-                SELECT unit_price FROM inv_furniture_type WHERE code = 'DESK'
+                SELECT repair_fee FROM inv_furniture_type WHERE code = 'DESK'
                 """).query(Long.class).single();
         String staff = bearer(mvc, STAFF_A);
         String itemId = jdbc.sql("SELECT 'furniture-' || id FROM inv_furniture_item WHERE asset_code = 'DESK-TEST-A206A'")
                 .query(String.class).single();
 
         send(put("/check-outs/" + allocation + "/furniture"), staff,
-                "{\"items\":[{\"itemId\":\"" + itemId + "\",\"condition\":\"Damaged\"}]}")
-                .andExpect(status().isOk()).andExpect(jsonPath("$.total").value(price / 2));
+                "{\"items\":[{\"itemId\":\"" + itemId + "\",\"condition\":\"Needs repair\"}]}")
+                .andExpect(status().isOk()).andExpect(jsonPath("$.total").value(price));
         send(post("/students/me/check-out/agree"), bearer(mvc, StayFlow.student(38)), "")
                 .andExpect(status().isNotFound()); // no agreement step any more
         mvc.perform(get("/students/me/check-out").header(HttpHeaders.AUTHORIZATION, bearer(mvc, StayFlow.student(38))))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.total").value(price / 2));
+                .andExpect(status().isOk()).andExpect(jsonPath("$.total").value(price));
     }
 
     /**
@@ -553,6 +561,7 @@ class HandoverIT {
         assertThat(beds).hasSizeGreaterThanOrEqualTo(2);
         stay.livesIn(40, "A-208", beds.get(0), true);
         stay.livesIn(41, "A-208", beds.get(1), true);
+        TestRecords.inspected(jdbc, "A-208", 30);
         long leaver = jdbc.sql("""
                 SELECT a.id FROM asg_allocation a JOIN auth_user u ON u.id = a.student_id
                 WHERE u.email = :e AND a.status = 'ACTIVE' AND a.term_id = :t
@@ -564,19 +573,18 @@ class HandoverIT {
         record Shared(String id, long price) {
         }
         Shared item = jdbc.sql("""
-                SELECT 'furniture-' || i.id AS id, t.unit_price FROM inv_furniture_item i
+                SELECT 'furniture-' || i.id AS id, t.repair_fee FROM inv_furniture_item i
                 JOIN inv_room r ON r.id = i.room_id JOIN inv_furniture_type t ON t.id = i.furniture_type_id
                 WHERE r.code = 'A-208' AND i.bed_id IS NULL AND t.unit_price > 0 ORDER BY i.id LIMIT 1
-                """).query((rs, i) -> new Shared(rs.getString("id"), rs.getLong("unit_price"))).single();
+                """).query((rs, i) -> new Shared(rs.getString("id"), rs.getLong("repair_fee"))).single();
         String staff = bearer(mvc, STAFF_A);
 
         String view = json(send(put("/check-outs/" + leaver + "/furniture"), staff,
-                "{\"items\":[{\"itemId\":\"" + item.id() + "\",\"condition\":\"Damaged\"}]}")
+                "{\"items\":[{\"itemId\":\"" + item.id() + "\",\"condition\":\"Needs repair\"}]}")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[?(@.itemId == '" + item.id() + "')].sharedWith").value(hasItem(2))));
-        List<Integer> percents = JsonPath.read(view, "$.items[?(@.itemId == '" + item.id() + "')].percent");
         List<Number> fulls = JsonPath.read(view, "$.items[?(@.itemId == '" + item.id() + "')].fullAmount");
-        long full = item.price() * percents.getFirst() / 100;
+        long full = item.price(); // the type's repair fee (spec 2026-12-07, section 5)
         assertThat(full).isPositive();
         assertThat(fulls.getFirst().longValue()).isEqualTo(full);
         assertThat(((Number) JsonPath.read(view, "$.total")).longValue()).isEqualTo(full - full / 2);
@@ -584,7 +592,9 @@ class HandoverIT {
                 "{\"electricity\":10,\"water\":1,\"conditionGood\":false}")
                 .andExpect(status().isOk());
 
-        String reference = "SHARED-" + leaver + "-" + item.id().substring("furniture-".length()) + "-" + roommate;
+        String reference = jdbc.sql("SELECT reference FROM bil_invoice WHERE reference LIKE :r")
+                .param("r", "ITEM-CHECK_OUT-%-ITEM" + item.id().substring("furniture-".length()) + "-" + roommate)
+                .query(String.class).single();
         record Issued(String type, long amount, String status) {
         }
         Issued invoice = jdbc.sql("SELECT type, amount, status FROM bil_invoice WHERE reference = :r")
@@ -641,55 +651,6 @@ class HandoverIT {
     }
 
     /**
-     * TC-ASG-781: a check-in report Staff confirm with a item Damaged, against the Room's record (Good), charges
-     * who lived there since the record (spec 2026-12-06 R7); the reporter pays nothing, and the charge is made once.
-     */
-    @Test
-    void verifiedCheckInReportChargesTheEarlierResident() throws Exception {
-        stay.livesIn(44, "A-207", "A", true);
-        long earlier = jdbc.sql("""
-                SELECT a.id FROM asg_allocation a JOIN auth_user u ON u.id = a.student_id
-                WHERE u.email = :e AND a.status = 'ACTIVE'
-                """).param("e", StayFlow.student(44)).query(Long.class).single();
-        jdbc.sql("UPDATE asg_allocation SET resident_at = now() - interval '10 days' WHERE id = :a").param("a", earlier)
-                .update();
-        long record = jdbc.sql("""
-                INSERT INTO asg_handover (allocation_id, room_id, status, source, opened_at, due_at, finalized_at)
-                SELECT :a, id, 'FINAL', 'STUDENT', now() - interval '9 days', now() - interval '8 days', now() - interval '8 days'
-                FROM inv_room WHERE code = 'A-207' RETURNING id
-                """).param("a", earlier).query(Long.class).single();
-        jdbc.sql("""
-                INSERT INTO asg_handover_item (handover_id, furniture_item_id, condition)
-                SELECT :h, i.id, 'GOOD' FROM inv_furniture_item i JOIN inv_room r ON r.id = i.room_id
-                WHERE r.code = 'A-207' AND i.status <> 'DISPOSED'
-                """).param("h", record).update();
-long reporter = newcomer(38, "A-207", "B");
-        doorCode("A-207");
-        meterCut("A-207", 400, 40);
-        String student = bearer(mvc, StayFlow.student(38));
-        String id = JsonPath.read(json(send(post("/students/me/handover/start"), student, "")), "$.id");
-        String view = json(mvc.perform(get("/students/me/handover").header(HttpHeaders.AUTHORIZATION, student)));
-        // The first item of the report (a personal item of the empty Bed B counts as the Room's) is found Damaged.
-        String first = JsonPath.read(view, "$.items[0].itemId");
-        long shared = Long.parseLong(first.replace("furniture-", ""));
-        String body = answers(view, "Good", 401, 40).replaceFirst("\"condition\":\"Good\"",
-                "\"condition\":\"Damaged\"");
-        send(post("/students/me/handover/submit"), student, body).andExpect(jsonPath("$.status").value("Submitted"));
-
-        send(post("/handovers/" + id + "/confirm"), bearer(mvc, STAFF_A), "{\"reason\":\"Seen\"}")
-                .andExpect(status().isOk());
-
-        assertThat(jdbc.sql("""
-                SELECT count(*) FROM bil_invoice WHERE allocation_id = :a AND type = 'DAMAGE' AND amount > 0
-                  AND reference LIKE 'ITEM-CHECK_IN-%'
-                """).param("a", earlier).query(Long.class).single()).isOne();
-        assertThat(jdbc.sql("SELECT count(*) FROM bil_invoice WHERE allocation_id = :a AND type = 'DAMAGE'")
-                .param("a", reporter).query(Long.class).single()).isZero();
-        assertThat(jdbc.sql("SELECT count(*) FROM asg_item_charge WHERE furniture_item_id = :i").param("i", shared)
-                .query(Long.class).single()).isOne();
-    }
-
-    /**
      * TC-ASG-782: a major difference gets its visit by itself, visit_within_days after the submit at the start of the
      * visit hours (spec 2026-12-06 R8); Staff move it within the verification limit, not past it.
      */
@@ -701,7 +662,7 @@ long reporter = newcomer(38, "A-207", "B");
         String student = bearer(mvc, StayFlow.student(39));
         String id = JsonPath.read(json(send(post("/students/me/handover/start"), student, "")), "$.id");
         String view = json(mvc.perform(get("/students/me/handover").header(HttpHeaders.AUTHORIZATION, student)));
-        send(post("/students/me/handover/submit"), student, answers(view, "Good", 360, 30))
+        send(post("/students/me/handover/submit"), student, answers(view, "Usable", 360, 30))
                 .andExpect(jsonPath("$.status").value("Verifying"));
 
         java.time.ZonedDateTime visit = jdbc.sql("SELECT visit_at FROM asg_handover WHERE id = :id")

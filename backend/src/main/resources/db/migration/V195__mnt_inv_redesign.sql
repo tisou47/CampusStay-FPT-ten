@@ -62,7 +62,7 @@ CREATE TABLE inv_room_fixture (
     room_id    BIGINT      NOT NULL REFERENCES inv_room (id) ON DELETE CASCADE,
     kind       VARCHAR(16) NOT NULL REFERENCES inv_fixture_kind (code),
     condition  VARCHAR(12) NOT NULL DEFAULT 'OK' CHECK (condition IN ('OK', 'NEEDS_REPAIR')),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT app_now(),
     version    BIGINT      NOT NULL DEFAULT 0,
     CONSTRAINT ux_room_fixture UNIQUE (room_id, kind)
 );
@@ -231,8 +231,10 @@ CREATE TABLE asg_handover_fixture (
     note               VARCHAR(300),
     baseline_condition VARCHAR(12)  CHECK (baseline_condition IN ('OK', 'NEEDS_REPAIR')),
     baseline_at        TIMESTAMPTZ,
+    baseline_source    VARCHAR(12)  CHECK (baseline_source IN ('INSPECTION', 'HANDOVER', 'CHECK_OUT', 'REQUEST')),
     verified_condition VARCHAR(12)  CHECK (verified_condition IN ('OK', 'NEEDS_REPAIR')),
     verified_note      VARCHAR(300),
+    pre_existing       BOOLEAN      NOT NULL DEFAULT FALSE,
     PRIMARY KEY (handover_id, room_fixture_id)
 );
 

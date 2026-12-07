@@ -74,7 +74,7 @@ class ItemDamageCharges {
             return Optional.empty();
         }
         long full = "MISSING".equals(found) ? thing.value() : thing.repairFee();
-        if (full <= 0) {
+        if (full <= 0 || charged(thing, record.get().at(), leaver)) {
             return Optional.empty();
         }
         List<Long> beds = thing.personal() && thing.bedId() != null && room.equals(thing.roomId())
@@ -129,6 +129,19 @@ class ItemDamageCharges {
         audit.record("ITEM_DAMAGE_CHARGED", AuditLog.Tone.INFO, fixture ? "Room fixture" : "Furniture item",
                 thing.id(), thing.label(), Map.of("source", source, "amount", a.full(), "payers", n));
         return leaver > 0 ? leaverShare : a.full();
+    }
+
+    /**
+     * The damage since this record was charged already (once per thing and record), other than by the leaver's own
+     * check-out (its verification recomputes it).
+     */
+    private boolean charged(RoomThings.Thing thing, Instant since, long leaver) {
+        return jdbc.sql("""
+                SELECT count(*) FROM asg_item_charge WHERE %s = :id AND baseline_at = :since
+                  AND NOT (source = 'CHECK_OUT' AND source_id IN (SELECT id FROM asg_check_out WHERE allocation_id = :leaver))
+                """.formatted(RoomThings.FIXTURE.equals(thing.kind()) ? "room_fixture_id" : "furniture_item_id"))
+                .param("id", thing.id()).param("since", Timestamp.from(since)).param("leaver", leaver)
+                .query(Long.class).single() > 0;
     }
 
     /** Who lived on the Beds between the record and {@code until}: one Allocation per student, the latest. */

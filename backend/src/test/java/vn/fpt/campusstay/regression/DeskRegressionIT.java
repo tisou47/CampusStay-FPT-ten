@@ -1,6 +1,7 @@
 package vn.fpt.campusstay.regression;
 
 import static org.assertj.core.api.Assertions.assertThat;
+
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -34,6 +35,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import vn.fpt.campusstay.PostgresTestcontainer;
 import vn.fpt.campusstay.TestAuth;
+import vn.fpt.campusstay.TestRecords;
 import vn.fpt.campusstay.service.assignment.CheckOutFurnitureService;
 
 /** Review findings BE-2ND-01, BE-2ND-02, BE-ASG-03, BE-OPS-01 (desk, check-out, furniture). */
@@ -136,6 +138,7 @@ class DeskRegressionIT {
         long leaver = r.livesIn(3, "A-105", "A", true);
         long x = r.livesIn(4, "A-105", "B", true);
         r.livesIn(5, "A-105", "C", true);
+        TestRecords.inspected(jdbc, "A-105", 30);
         long item = jdbc.sql("""
                 SELECT i.id FROM inv_furniture_item i JOIN inv_room ro ON ro.id = i.room_id
                 WHERE ro.code = 'A-105' AND i.bed_id IS NULL AND i.status <> 'DISPOSED' ORDER BY i.id LIMIT 1
@@ -148,7 +151,7 @@ class DeskRegressionIT {
         jdbc.sql("""
                 INSERT INTO asg_check_out_damage (check_out_id, furniture_item_id, amount, condition, percent,
                                                   manager_review, shared_with, full_amount)
-                VALUES (:c, :i, 300000, 'DAMAGED', 100, 'KEPT', 3, 900000)
+                VALUES (:c, :i, 300000, 'NEEDS_REPAIR', 100, 'KEPT', 3, 900000)
                 """).param("c", checkOut).param("i", item).update();
         jdbc.sql("UPDATE asg_allocation SET status = 'ENDED', end_reason = 'CHECK_OUT', ended_at = now() WHERE id IN (:ids)")
                 .param("ids", List.of(leaver, x)).update();
@@ -185,19 +188,19 @@ class DeskRegressionIT {
         declarePhoto(student, item);
         mvc.perform(put("/students/me/furniture/report").header(HttpHeaders.AUTHORIZATION, student)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"itemId\":\"furniture-%d\",\"condition\":\"Damaged\",\"note\":\"Wardrobe door cracked\"}".formatted(item)))
+                .content("{\"itemId\":\"furniture-%d\",\"condition\":\"Needs repair\",\"note\":\"Wardrobe door cracked\"}".formatted(item)))
                 .andExpect(status().isOk());
         String mine = RegressionSupport.body(r.getAs("/students/me/furniture", student));
         assertThat((List<String>) JsonPath.read(mine, "$.items[?(@.reportedNote == 'Wardrobe door cracked')].reportedCondition"))
-                .containsExactly("Damaged");
+                .containsExactly("Needs repair");
         String desk = RegressionSupport.body(r.getAs("/check-outs/" + allocation + "/furniture", r.bearer(TestAuth.STAFF_A)));
         assertThat((List<String>) JsonPath.read(desk, "$.items[?(@.studentReportedNote == 'Wardrobe door cracked')].studentReportedCondition"))
-                .containsExactly("Damaged");
+                .containsExactly("Needs repair");
     }
 
     /**
      * TC-INV-035: a declared item and the meter readings need a photo first; the photos and readings show on My Room
-     * and at the check-out desk; a student removes only their own photos, Good keeps them; the declaration is submitted
+     * and at the check-out desk; a student removes only their own photos, Usable keeps them; the declaration is submitted
      * only once every item and the meters have a photo, and is final after that.
      */
     @Test
@@ -213,7 +216,7 @@ class DeskRegressionIT {
                 WHERE ro.code = 'A-109' AND i.bed_id IS NULL AND i.status <> 'DISPOSED' ORDER BY i.id LIMIT 1
                 """).query(Long.class).single();
         String student = r.bearer(RegressionSupport.student(12));
-        String declaration = "{\"itemId\":\"furniture-%d\",\"condition\":\"Damaged\",\"note\":\"Leg cracked\"}".formatted(item);
+        String declaration = "{\"itemId\":\"furniture-%d\",\"condition\":\"Needs repair\",\"note\":\"Leg cracked\"}".formatted(item);
         mvc.perform(put("/students/me/furniture/report").header(HttpHeaders.AUTHORIZATION, student)
                 .contentType(MediaType.APPLICATION_JSON).content(declaration))
                 .andExpect(status().isBadRequest()); // a photo first
@@ -253,15 +256,15 @@ class DeskRegressionIT {
                 .andExpect(status().isNotFound());
         mvc.perform(put("/students/me/furniture/report").header(HttpHeaders.AUTHORIZATION, student)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"itemId\":\"furniture-%d\",\"condition\":\"Good\"}".formatted(item)))
+                .content("{\"itemId\":\"furniture-%d\",\"condition\":\"Usable\"}".formatted(item)))
                 .andExpect(status().isOk());
         long kept = jdbc.sql("SELECT count(*) FROM asg_furniture_report_photo WHERE allocation_id = :a AND furniture_item_id = :i")
                 .param("a", allocation).param("i", item).query(Long.class).single();
-        assertThat(kept).as("photos kept after the item was declared Good again").isEqualTo(1);
+        assertThat(kept).as("photos kept after the item was declared Usable again").isEqualTo(1);
 
         jdbc.sql("""
                 INSERT INTO inv_furniture_item (asset_code, furniture_type_id, status, room_id)
-                SELECT 'TST-A109-2', i.furniture_type_id, 'IN_USE', i.room_id FROM inv_furniture_item i WHERE i.id = :i
+                SELECT 'TST-A109-2', i.furniture_type_id, 'ACTIVE', i.room_id FROM inv_furniture_item i WHERE i.id = :i
                 """).param("i", item).update(); // a second item, still without a photo
         mvc.perform(post("/students/me/check-out/submit").header(HttpHeaders.AUTHORIZATION, student))
                 .andExpect(status().isBadRequest()); // every item needs a photo
@@ -301,12 +304,21 @@ class DeskRegressionIT {
                 """).param("m", meter).param("room", room).query(java.math.BigDecimal.class).single();
     }
 
-    /** TC-ASG-075 (BE-ASG-10): a shared item's damage split among 3 residents invoices each roommate full/3 (rounded down). */
+    /**
+     * TC-ASG-075 (BE-ASG-10): a shared item's damage split among 3 residents invoices each roommate its repair fee / 3
+     * (rounded down).
+     */
     @Test
     void sharedDamageIsSplitEvenlyAmongTheRoommates() {
         long leaver = r.livesIn(8, "A-107", "A", true);
         r.livesIn(9, "A-107", "B", true);
         r.livesIn(10, "A-107", "C", true);
+        TestRecords.inspected(jdbc, "A-107", 30);
+        long fee = jdbc.sql("""
+                SELECT t.repair_fee FROM inv_furniture_item i JOIN inv_room ro ON ro.id = i.room_id
+                JOIN inv_furniture_type t ON t.id = i.furniture_type_id
+                WHERE ro.code = 'A-107' AND i.bed_id IS NULL AND i.status <> 'DISPOSED' ORDER BY i.id LIMIT 1
+                """).query(Long.class).single();
         long item = jdbc.sql("""
                 SELECT i.id FROM inv_furniture_item i JOIN inv_room ro ON ro.id = i.room_id
                 WHERE ro.code = 'A-107' AND i.bed_id IS NULL AND i.status <> 'DISPOSED' ORDER BY i.id LIMIT 1
@@ -319,7 +331,7 @@ class DeskRegressionIT {
         jdbc.sql("""
                 INSERT INTO asg_check_out_damage (check_out_id, furniture_item_id, amount, condition, percent,
                                                   manager_review, shared_with, full_amount)
-                VALUES (:c, :i, 333334, 'DAMAGED', 100, 'KEPT', 3, 1000000)
+                VALUES (:c, :i, 333334, 'NEEDS_REPAIR', 100, 'KEPT', 3, 1000000)
                 """).param("c", checkOut).param("i", item).update();
         jdbc.sql("UPDATE asg_allocation SET status = 'ENDED', end_reason = 'CHECK_OUT', ended_at = now() WHERE id = :id")
                 .param("id", leaver).update();
@@ -330,7 +342,7 @@ class DeskRegressionIT {
                     SELECT coalesce(sum(i.amount), 0) FROM bil_invoice i JOIN auth_user u ON u.id = i.student_id
                     WHERE u.email = :e AND i.type = 'DAMAGE'
                     """).param("e", RegressionSupport.student(n)).query(Long.class).single();
-            assertThat(amount).as("roommate %d's share of 1,000,000 ÷ 3", n).isEqualTo(333_333);
+            assertThat(amount).as("roommate %d's share of the repair fee ÷ 3", n).isEqualTo(fee / 3);
         }
     }
 
@@ -360,7 +372,7 @@ class DeskRegressionIT {
         declarePhoto(r.bearer(RegressionSupport.student(7)), item);
         mvc.perform(put("/students/me/furniture/report").header(HttpHeaders.AUTHORIZATION, r.bearer(RegressionSupport.student(7)))
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"itemId\":\"furniture-%d\",\"condition\":\"Damaged\",\"note\":\"Door hinge broken\"}".formatted(item)))
+                .content("{\"itemId\":\"furniture-%d\",\"condition\":\"Needs repair\",\"note\":\"Door hinge broken\"}".formatted(item)))
                 .andExpect(status().isOk());
         List<Long> on = jdbc.sql("SELECT allocation_id FROM asg_furniture_report WHERE furniture_item_id = :i")
                 .param("i", item).query(Long.class).list();

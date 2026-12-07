@@ -81,11 +81,12 @@ class BlockStaffIT {
         stay.livesIn(1, "A-201", "A", true);
         String code = JsonPath.read(mvc.perform(multipart("/maintenance-requests")
                 .file(new MockMultipartFile("photos", "leak.png", "image/png", PNG))
-                .param("title", "Door lock is stuck").param("description", "The key turns but the lock stays shut.")
-                .param("location", "Room").param("category", "Furniture").param("urgency", "Normal")
+                .param("targetKind", "FIXTURE")
+                .param("targetId", String.valueOf(TestRecords.freeFixture(jdbc, StayFlow.student(1))))
+                .param("description", "The key turns but the lock stays shut.").param("urgency", "Normal")
                 .param("staffMayEnter", "true").header(HttpHeaders.AUTHORIZATION, bearer(mvc, StayFlow.student(1))))
-                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(), "$.id");
-        jdbc.sql("UPDATE mnt_request SET assignee_id = :a, status = 'ASSIGNED' WHERE code = :c")
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(), "$.id");
+        jdbc.sql("UPDATE mnt_request SET assignee_id = :a, status = 'IN_PROGRESS' WHERE code = :c")
                 .param("a", stay.userId(STAFF_A2)).param("c", code).update();
 
         // Block A's Staff; Managers have no Block of their own (ADR-19).

@@ -78,18 +78,16 @@ class RoutingIT {
                 .getResponse().getContentAsString(), "$.id");
     }
 
-    private String report(String auth, String category) throws Exception {
+    private String report(String auth, String room, String fixture) throws Exception {
+        long target = jdbc.sql("""
+                SELECT f.id FROM inv_room_fixture f JOIN inv_room r ON r.id = f.room_id WHERE r.code = :r AND f.kind = :k
+                """).param("r", room).param("k", fixture).query(Long.class).single();
         return JsonPath.read(mvc.perform(multipart("/maintenance-requests")
                 .file(new MockMultipartFile("photos", "leak.png", "image/png", PNG))
-                .param("title", "Light flickers").param("description", "The ceiling light flickers all evening.")
-                .param("location", "Bathroom").param("category", category).param("urgency", "Normal")
+                .param("targetKind", "FIXTURE").param("targetId", String.valueOf(target))
+                .param("description", "It flickers all evening.").param("urgency", "Normal")
                 .param("staffMayEnter", "true").header(HttpHeaders.AUTHORIZATION, auth))
-                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(), "$.id");
-    }
-
-    private Long assigneeOf(String code) {
-        return jdbc.sql("SELECT assignee_id FROM mnt_request WHERE code = :c").param("c", code)
-                .query(Long.class).single();
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(), "$.id");
     }
 
     /** TC-REQ-013: rules, gaps and timers of the Block; validation; Manager only, in scope. */
@@ -156,29 +154,22 @@ class RoutingIT {
         putAs("/routing-rules/999999", manager, "{\"active\":true}").andExpect(status().isNotFound());
     }
 
-    /** TC-REQ-014: a new Maintenance Request goes to the category rule first, else All; off duty → fallback. */
+    /**
+     * TC-REQ-014: routing rules no longer assign a Maintenance Request (spec 2026-12-07): it waits, Submitted, for a
+     * Manager or a Staff member to take it, with the Block's SLA deadline.
+     */
     @Test
-    void maintenanceFollowsTheRules() throws Exception {
+    void maintenanceWaitsForSomeoneToTakeIt() throws Exception {
         String manager = bearer(mvc, MANAGER_A);
-        long a2 = stay.userId(STAFF_A2);
-        long ab = stay.userId(STAFF_AB);
-        long a1 = stay.userId(STAFF_A);
         rule(manager, """
-                {"block":"A","type":"Maintenance","scope":"All","assigneeId":"%d","fallbackId":"%d"}""".formatted(a2, ab));
-        rule(manager, """
-                {"block":"A","type":"Maintenance","scope":"Electrical","assigneeId":"%d"}""".formatted(a1));
+                {"block":"A","type":"Maintenance","scope":"All","assigneeId":"%d"}""".formatted(stay.userId(STAFF_A2)));
         stay.livesIn(11, "A-201", "A", true);
         String student = bearer(mvc, StayFlow.student(11));
 
-        String electrical = report(student, "Electrical");
-        assertThat(assigneeOf(electrical)).isEqualTo(a1);
-        getAs("/maintenance-requests/" + electrical, manager)
-                .andExpect(jsonPath("$.status").value("Assigned"))
-                .andExpect(jsonPath("$.assignee.name").value("Nguyen Van Binh"));
-
-        assertThat(assigneeOf(report(student, "Plumbing"))).isEqualTo(a2);
-        jdbc.sql("UPDATE auth_staff_profile SET on_duty = FALSE WHERE user_id = :u").param("u", a2).update();
-        assertThat(assigneeOf(report(student, "Furniture"))).isEqualTo(ab);
+        String code = report(student, "A-201", "SOCKETS");
+        assertThat(jdbc.sql("SELECT assignee_id IS NULL AND sla_due_at IS NOT NULL FROM mnt_request WHERE code = :c").param("c", code)
+                .query(Boolean.class).single()).isTrue();
+        getAs("/maintenance-requests/" + code, manager).andExpect(jsonPath("$.status").value("Created"));
     }
 
     /**

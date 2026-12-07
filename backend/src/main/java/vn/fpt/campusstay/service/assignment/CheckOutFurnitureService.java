@@ -39,13 +39,14 @@ public class CheckOutFurnitureService {
     /**
      * A line as screens show it; {@code review}: Pending, Kept or Dropped when a Manager was asked. A shared item's
      * damage split among the Room's residents: {@code sharedWith} residents (1: not split), {@code fullAmount} the
-     * whole charge, {@code amount} the leaver's share.
+     * whole charge, {@code amount} the leaver's share. {@code kind} ITEM or FIXTURE ({@code itemId} {@code fixture-<id>});
+     * {@code cause} Student damage or Wear (Staff mark Wear: never charged).
      */
     public record Line(String itemId, String assetCode, String type, String typeVi, String bed, boolean personal,
             String atCheckIn, String atCheckOut, boolean preExisting, long unitPrice, int percent, long amount,
             String source, String note, String review, String reviewNote, String studentReportedCondition,
             String studentReportedNote, Instant studentReportedAt, int sharedWith, long fullAmount,
-            List<String> studentReportedPhotos) {
+            List<String> studentReportedPhotos, String kind, String cause) {
     }
 
     /** Settlement preview shown to the student when checking and confirming the check-out package. */
@@ -85,8 +86,11 @@ public class CheckOutFurnitureService {
     public record CheckInReport(String id, Instant finalizedAt, String source) {
     }
 
-    /** Staff's answer for an item; {@code amount} overrides the computed charge (with a reason). */
-    public record Answer(String itemId, String condition, String note, Long amount, String overrideReason) {
+    /**
+     * Staff's answer for a line ({@code furniture-<id>} or {@code fixture-<id>}); {@code amount} overrides an item's
+     * computed charge (with a reason); {@code cause} {@code STUDENT_DAMAGE} (default) or {@code WEAR}.
+     */
+    public record Answer(String itemId, String condition, String note, Long amount, String overrideReason, String cause) {
     }
 
     private final JdbcClient jdbc;
@@ -154,35 +158,41 @@ public class CheckOutFurnitureService {
      * Staff's verification replaces the student's report (spec 2026-12-06 R6). @return the damage charged now
      */
     long writeLines(Target t, List<Answer> answers, BigDecimal electricity, BigDecimal water, long actorId) {
-        Map<Long, Answer> byItem = new HashMap<>();
+        Map<HandoverCore.Key, Answer> byItem = new HashMap<>();
         for (Answer a : answers == null ? List.<Answer>of() : answers) {
             if (a != null) {
                 byItem.put(StudentHandoverService.parseItem(a.itemId()), a);
             }
         }
-        Map<Long, String> conditions = new HashMap<>();
-        byItem.forEach((item, a) -> {
-            String c = StudentHandoverService.condition(a.condition());
-            if (c != null) {
-                conditions.put(item, c);
+        Map<HandoverCore.Key, CheckOutCharges.Found> conditions = new HashMap<>();
+        byItem.forEach((key, a) -> {
+            String cause = a.cause() == null || a.cause().isBlank() ? null : a.cause().trim().toUpperCase(java.util.Locale.ROOT);
+            if (cause != null && !cause.equals("WEAR") && !cause.equals("STUDENT_DAMAGE")) {
+                throw FieldErrors.single("items", "Choose Student damage or Wear.");
+            }
+            String c = HandoverCore.condition(key.kind(), a.condition());
+            if (c != null || cause != null) {
+                conditions.put(key, new CheckOutCharges.Found(c, cause));
             }
         });
         List<CheckOutCharges.Line> lines = charges.lines(t.allocationId(), t.roomId(), t.bedId(), conditions);
-        for (Long item : byItem.keySet()) {
-            if (lines.stream().noneMatch(l -> l.itemId() == item)) {
+        for (HandoverCore.Key item : byItem.keySet()) {
+            if (lines.stream().noneMatch(l -> l.key().equals(item))) {
                 throw FieldErrors.single("items", "Record only the items this student answers for.");
             }
         }
         long checkOutId = checkOutRow(t, actorId);
-        Map<Long, Saved> before = store.saved(checkOutId);
+        Map<HandoverCore.Key, Saved> before = store.saved(checkOutId);
         jdbc.sql("DELETE FROM asg_check_out_damage WHERE check_out_id = :c").param("c", checkOutId).update();
+        jdbc.sql("DELETE FROM asg_check_out_fixture WHERE check_out_id = :c").param("c", checkOutId).update();
         long total = 0;
         for (CheckOutCharges.Line l : lines) {
-            Answer a = byItem.get(l.itemId());
+            Answer a = byItem.get(l.key());
+            boolean fixture = RoomThings.FIXTURE.equals(l.kind());
             long amount = l.amount();
             String source = l.source().equals("NONE") ? null : l.source();
             String reason = null;
-            if (a != null && a.amount() != null) {
+            if (a != null && a.amount() != null && !fixture) {
                 reason = a.overrideReason() == null ? "" : a.overrideReason().trim();
                 if (reason.isEmpty() || reason.length() > 300) {
                     throw FieldErrors.single("items", "Write why the charge of " + l.assetCode()
@@ -198,27 +208,39 @@ public class CheckOutFurnitureService {
             if (note != null && note.length() > 300) {
                 throw FieldErrors.single("items", "Keep each note under 300 characters.");
             }
-            Saved previous = before.get(l.itemId());
+            String cause = RoomThings.rank(l.now()) > RoomThings.rank(l.start()) ? l.cause() : null;
+            if (fixture) {
+                jdbc.sql("""
+                        INSERT INTO asg_check_out_fixture (check_out_id, room_fixture_id, condition, baseline_condition,
+                                                           cause, amount, full_amount, shared_with, note)
+                        VALUES (:c, :f, :condition, :baseline, :cause, :amount, :full, :shared, :note)
+                        """).param("c", checkOutId).param("f", l.itemId()).param("condition", l.now())
+                        .param("baseline", l.start()).param("cause", cause).param("amount", amount)
+                        .param("full", l.fullAmount()).param("shared", l.sharedWith()).param("note", note).update();
+                total += amount;
+                continue;
+            }
+            Saved previous = before.get(l.key());
             // Lines are charged as recorded: no Manager review (a decision made before this flow is kept).
             String review = previous != null && previous.review() != null && !"PENDING".equals(previous.review())
                     && previous.amount() == amount ? previous.review() : null;
             jdbc.sql("""
                     INSERT INTO asg_check_out_damage (check_out_id, furniture_item_id, amount, note, condition,
                                                       baseline_condition, unit_price, percent, source, override_reason,
-                                                      manager_review, review_note, shared_with, full_amount)
+                                                      manager_review, review_note, shared_with, full_amount, cause)
                     VALUES (:c, :item, :amount, :note, :condition, :baseline, :price, :percent, :source, :reason,
-                            :review, :reviewNote, :shared, :full)
+                            :review, :reviewNote, :shared, :full, :cause)
                     """).param("c", checkOutId).param("item", l.itemId()).param("amount", amount).param("note", note)
                     .param("condition", l.now()).param("baseline", l.start()).param("price", l.unitPrice())
                     .param("percent", l.percent()).param("source", source).param("reason", reason)
                     .param("review", review).param("reviewNote", previous == null ? null : previous.reviewNote())
-                    .param("shared", l.sharedWith()).param("full", l.fullAmount())
+                    .param("shared", l.sharedWith()).param("full", l.fullAmount()).param("cause", cause)
                     .update();
             if (review == null || review.equals("KEPT")) {
                 total += amount;
             }
         }
-        boolean allGood = lines.stream().allMatch(l -> "USABLE".equals(l.now()));
+        boolean allGood = lines.stream().allMatch(l -> RoomThings.rank(l.now()) == 0);
         jdbc.sql("""
                 UPDATE asg_check_out SET damage_charge = :total,
                        electricity = coalesce(:electricity, electricity), water = coalesce(:water, water),
@@ -242,24 +264,33 @@ public class CheckOutFurnitureService {
     @Transactional
     public int chargeRoommates(long allocationId, Long onlyItem) {
         Target t = store.targetOf(allocationId);
-        record Kept(long checkOutId, long itemId, String condition, Instant at) {
+        record Kept(long checkOutId, String kind, long itemId, String condition, Instant at) {
         }
         List<Kept> kept = jdbc.sql("""
-                SELECT c.id, d.furniture_item_id, d.condition, coalesce(c.completed_at, CAST(:now AS timestamptz)) AS at
+                SELECT c.id, 'ITEM' AS kind, d.furniture_item_id, d.condition,
+                       coalesce(c.completed_at, CAST(:now AS timestamptz)) AS at
                 FROM asg_check_out_damage d JOIN asg_check_out c ON c.id = d.check_out_id
                 WHERE c.allocation_id = :a AND d.full_amount > 0 AND coalesce(d.source, '') <> 'OVERRIDE'
-                  AND (d.manager_review IS NULL OR d.manager_review = 'KEPT')
+                  AND (d.manager_review IS NULL OR d.manager_review = 'KEPT') AND coalesce(d.cause, '') <> 'WEAR'
                   AND (CAST(:item AS BIGINT) IS NULL OR d.furniture_item_id = :item)
-                ORDER BY d.furniture_item_id
+                UNION ALL
+                SELECT c.id, 'FIXTURE', f.room_fixture_id, f.condition,
+                       coalesce(c.completed_at, CAST(:now AS timestamptz))
+                FROM asg_check_out_fixture f JOIN asg_check_out c ON c.id = f.check_out_id
+                WHERE c.allocation_id = :a AND f.full_amount > 0 AND coalesce(f.cause, '') <> 'WEAR'
+                  AND CAST(:item AS BIGINT) IS NULL
+                ORDER BY 2 DESC, 3
                 """).param("a", allocationId).param("item", onlyItem).param("now", Timestamp.from(Instant.now(clock)))
-                .query((rs, i) -> new Kept(rs.getLong(1), rs.getLong(2), rs.getString(3), rs.getTimestamp(4).toInstant()))
+                .query((rs, i) -> new Kept(rs.getLong(1), rs.getString(2), rs.getLong(3), rs.getString(4),
+                        rs.getTimestamp(5).toInstant()))
                 .list();
         int issued = 0;
         for (Kept k : kept) {
-            var assessment = engine.assess(things.thing(RoomThings.ITEM, k.itemId()), t.roomId(), k.condition(), k.at(),
+            var assessment = engine.assess(things.thing(k.kind(), k.itemId()), t.roomId(), k.condition(), k.at(),
                     0, 0, allocationId);
             if (assessment.isPresent()) {
-                engine.charge(assessment.get(), "CHECK_OUT", k.checkOutId(), "Furniture damage", allocationId);
+                engine.charge(assessment.get(), "CHECK_OUT", k.checkOutId(),
+                        RoomThings.FIXTURE.equals(k.kind()) ? "Fixture damage" : "Furniture damage", allocationId);
                 issued += (int) assessment.get().payers().stream().filter(p -> p.allocationId() != allocationId).count();
             }
         }

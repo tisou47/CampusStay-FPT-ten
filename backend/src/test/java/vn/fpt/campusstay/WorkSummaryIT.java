@@ -76,7 +76,7 @@ class WorkSummaryIT {
         jdbc.sql("""
                 INSERT INTO mnt_request (code, building_id, room_code, room_id, reporter_id, title, description, category, location, urgency,
                                          priority, status, assignee_id, sla_due_at)
-                VALUES ('MR-WORK-1', (SELECT building_id FROM inv_room WHERE id = :room), (SELECT code FROM inv_room WHERE id = :room), :room, :staff, 'Leak', 'Leak', 'PLUMBING', 'ROOM', 'URGENT', 'HIGH', 'ASSIGNED',
+                VALUES ('MR-WORK-1', (SELECT building_id FROM inv_room WHERE id = :room), (SELECT code FROM inv_room WHERE id = :room), :room, :staff, 'Leak', 'Leak', 'PLUMBING', 'ROOM', 'URGENT', 'HIGH', 'IN_PROGRESS',
                         :staff, now() - interval '1 hour')
                 """).param("room", room).param("staff", staff).update();
         jdbc.sql("""

@@ -25,6 +25,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import vn.fpt.campusstay.PostgresTestcontainer;
 import vn.fpt.campusstay.TestAuth;
+import vn.fpt.campusstay.TestRecords;
 import vn.fpt.campusstay.service.assignment.Moves;
 
 /**
@@ -80,12 +81,12 @@ class Wave3AssignmentRegressionIT {
     private String furniture(long allocation, String item, String staff) throws Exception {
         return RegressionSupport.body(mvc.perform(put("/check-outs/" + allocation + "/furniture")
                 .header(HttpHeaders.AUTHORIZATION, staff).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"items\":[{\"itemId\":\"" + item + "\",\"condition\":\"Damaged\"}]}"))
+                .content("{\"items\":[{\"itemId\":\"" + item + "\",\"condition\":\"Needs repair\"}]}"))
                 .andExpect(status().isOk()));
     }
 
     /**
-     * TC-ASG-401 (BE-ASG-12): three roommates; the first leaver's check-out records a shared desk Damaged and the two
+     * TC-ASG-401 (BE-ASG-12): three roommates; the first leaver's check-out records a shared desk Needs repair and the two
      * others pay their share. When Staff record the same damage at the second check-out, nobody is charged again.
      */
     @Test
@@ -93,6 +94,7 @@ class Wave3AssignmentRegressionIT {
         long a = r.livesIn(1, "A-305", "A", true);
         long b = r.livesIn(2, "A-305", "B", true);
         r.livesIn(3, "A-305", "C", true);
+        TestRecords.inspected(jdbc, "A-305", 30);
         String item = jdbc.sql("""
                 SELECT 'furniture-' || i.id FROM inv_furniture_item i JOIN inv_room ro ON ro.id = i.room_id
                 JOIN inv_furniture_type t ON t.id = i.furniture_type_id

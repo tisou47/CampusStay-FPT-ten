@@ -439,11 +439,10 @@ WHERE c.room_id IN (
 UPDATE demo_checkin SET state = 'WAITING' WHERE scenario = 'S17';
 
 -- What the pre-arrival inspection found in those Rooms (read by asg.sql as the record and written by mnt.sql): most
--- items Good, a few Worn or Damaged (already reported for repair), never charged to the new residents.
+-- items Usable, a few Needs repair (already reported for repair), never charged to the new residents.
 CREATE TEMP TABLE demo_checkin_item ON COMMIT DROP AS
 SELECT i.id AS item_id, i.room_id, i.bed_id, ft.code AS type_code,
-       CASE abs(hashtext('inspected' || i.id)) % 30 WHEN 0 THEN 'DAMAGED' WHEN 1 THEN 'WORN' WHEN 2 THEN 'WORN'
-                                                    ELSE 'GOOD' END AS condition
+       CASE abs(hashtext('inspected' || i.id)) % 30 WHEN 0 THEN 'NEEDS_REPAIR' ELSE 'USABLE' END AS condition
 FROM inv_furniture_item i JOIN inv_furniture_type ft ON ft.id = i.furniture_type_id
 WHERE i.status <> 'DISPOSED' AND i.room_id IN (SELECT room_id FROM demo_checkin);
 

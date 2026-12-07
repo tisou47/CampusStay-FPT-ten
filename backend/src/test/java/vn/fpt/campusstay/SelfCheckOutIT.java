@@ -254,10 +254,11 @@ class SelfCheckOutIT {
     @Test
     void conditionsComeFromTheStudentsReport() throws Exception {
         String auth = resident(6, "A-106");
+        TestRecords.inspected(jdbc, "A-106", 30);
         long allocation = allocationOf(6);
         int reported = jdbc.sql("""
                 INSERT INTO asg_furniture_report (allocation_id, furniture_item_id, condition, note, updated_at)
-                SELECT :a, i.id, 'DAMAGED', 'Broken leg', now()
+                SELECT :a, i.id, 'NEEDS_REPAIR', 'Broken leg', now()
                 FROM inv_furniture_item i JOIN inv_room r ON r.id = i.room_id
                 WHERE r.code = 'A-106' AND i.bed_id IS NULL AND i.status <> 'DISPOSED'
                 ORDER BY i.id LIMIT 1
@@ -355,6 +356,7 @@ class SelfCheckOutIT {
     @Test
     void staffRecordIsKept() throws Exception {
         String auth = resident(11, "A-201");
+        TestRecords.inspected(jdbc, "A-201", 30);
         long allocation = allocationOf(11);
         long item = jdbc.sql("""
                 SELECT i.id FROM inv_furniture_item i JOIN inv_room r ON r.id = i.room_id
@@ -363,7 +365,7 @@ class SelfCheckOutIT {
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
                 .put("/check-outs/" + allocation + "/furniture").header(HttpHeaders.AUTHORIZATION, bearer(mvc, TestAuth.STAFF_A))
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"items\":[{\"itemId\":\"%d\",\"condition\":\"Damaged\",\"note\":\"Cracked\"}]}".formatted(item)))
+                .content("{\"items\":[{\"itemId\":\"%d\",\"condition\":\"Needs repair\",\"note\":\"Cracked\"}]}".formatted(item)))
                 .andExpect(status().isOk());
         submit(auth, 1100, 45).andExpect(status().isOk());
 

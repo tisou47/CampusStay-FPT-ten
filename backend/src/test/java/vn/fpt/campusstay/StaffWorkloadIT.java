@@ -87,7 +87,7 @@ class StaffWorkloadIT {
                 INSERT INTO mnt_request (code, room_id, building_id, room_code, reporter_id, title, description, category,
                                          location, urgency, priority, status, assignee_id, sla_due_at, reported_at)
                 SELECT :code, r.id, r.building_id, r.code, u.id, 'Tap is leaking', 'Water drips all night.', 'PLUMBING',
-                       'BATHROOM', 'NORMAL', 'MEDIUM', 'ASSIGNED', :a,
+                       'BATHROOM', 'NORMAL', 'MEDIUM', 'IN_PROGRESS', :a,
                        now() + CASE WHEN :late THEN interval '-2 hours' ELSE interval '2 days' END, now() - interval '1 day'
                 FROM inv_room r, auth_user u WHERE r.code = 'A-201' AND u.email = :student
                 RETURNING id
@@ -321,7 +321,7 @@ class StaffWorkloadIT {
         long to = staff("Waiting Person", "MAINTENANCE");
         long open = maintenance(from, false);
         long closed = maintenance(from, false);
-        jdbc.sql("UPDATE mnt_request SET status = 'RESOLVED', resolved_at = now() WHERE id = :id").param("id", closed)
+        jdbc.sql("UPDATE mnt_request SET status = 'AWAITING_CONFIRMATION', resolved_at = now() WHERE id = :id").param("id", closed)
                 .update();
         reassign(from, """
                 {"items":[{"type":"Maintenance","id":"%d"},{"type":"Maintenance","id":"%d"}],"toStaffId":"%d",
