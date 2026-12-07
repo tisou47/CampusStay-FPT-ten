@@ -34,7 +34,7 @@ class JdbcThingCharges implements ThingCharges {
                     t.code(), t.label(), t.labelVi(), t.condition(), t.repairFee(), t.value());
         }
         return charges.assess(t, roomId, found, until, exceptStudent, exceptHandover, 0)
-                .map(a -> charges.charge(a, "MAINTENANCE", requestId, "Repair " + code, 0)).orElse(0L);
+                .map(a -> charges.charge(a, "MAINTENANCE", requestId, ("MISSING".equals(found) ? "Missing item " : "Repair ") + code, 0)).orElse(0L);
     }
 
     @Override

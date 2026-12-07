@@ -13,7 +13,7 @@ public interface FurnitureSupply {
      * An item that could replace another.
      *
      * @param place       {@code Store A} or {@code Room A-409}
-     * @param emptiesRoom taking it leaves its Room short of what the Room Class requires
+     * @param emptiesRoom it is taken from an (empty) Room, which is then without it
      */
     record Candidate(long itemId, String assetCode, String place, boolean emptiesRoom) {
     }

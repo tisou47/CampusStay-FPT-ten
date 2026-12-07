@@ -67,6 +67,8 @@ function HomeContent({ home }) {
   const [seen, setSeen] = useState(() => new Set())
   const showDropped = dropped && !seen.has(droppedKey) && localStorage.getItem(droppedKey) !== '1'
   const payLink = dueInvoice ? `/student/invoices/${dueInvoice.id}/pay` : '/student/invoices'
+  // Only the room fee holds the room; a damage or utility invoice does not.
+  const roomFee = ['BALANCE', 'TERM_FEE'].includes(dueInvoice?.type)
 
   // A new student whose Term's registration has closed has nothing to apply for: say so, never a live button.
   const closed = stage === 'new' && !term?.registrationOpen
@@ -83,7 +85,7 @@ function HomeContent({ home }) {
     applied: t('Your application is with the dormitory office.'),
     allocated: home.checkedOutAt
       ? t('You checked out of {room} on {date}.', { room: allocation?.room, date: formatDate(home.checkedOutAt) })
-      : dueInvoice
+      : roomFee
       ? t('Your room for {term} is ready. Pay the balance to keep it.', { term: term?.name ?? t('this term') })
       : leave && !checkedOut && leaveBy
         ? t('Check out by {date}.', { date: formatDate(leaveBy) })
@@ -142,7 +144,7 @@ function HomeContent({ home }) {
         }
       >
         {dueInvoice.dueAt && t('Pay by {date}.', { date: formatDateTime(dueInvoice.dueAt) })}{' '}
-        {stage === 'awaiting-deposit' ? t('Unpaid applications expire at the deadline.') : t('An unpaid balance blocks check-in.')}
+        {stage === 'awaiting-deposit' ? t('Unpaid applications expire at the deadline.') : roomFee ? t('An unpaid balance blocks check-in.') : ''}
       </NextAction>
     )
   } else if (stage === 'awaiting-deposit') {

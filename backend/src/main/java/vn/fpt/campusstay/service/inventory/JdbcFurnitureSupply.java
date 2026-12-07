@@ -45,15 +45,10 @@ class JdbcFurnitureSupply implements FurnitureSupply {
     @Override
     @Transactional(readOnly = true)
     public List<Candidate> candidates(long forItemId) {
-        record Row(long id, String asset, Long roomId, String room, String block, long have, long need) {
+        record Row(long id, String asset, Long roomId, String room, String block) {
         }
         List<Row> rows = jdbc.sql("""
-                SELECT i.id, i.asset_code, i.room_id, r.code AS room, b.code AS block,
-                       (SELECT count(*) FROM inv_furniture_item x WHERE x.room_id = i.room_id AND x.status = 'ACTIVE'
-                          AND x.furniture_type_id = i.furniture_type_id) AS have,
-                       COALESCE((SELECT q.quantity FROM inv_room_class_requirement q
-                                 WHERE q.room_class_id = r.room_class_id AND q.furniture_type_id = i.furniture_type_id), 0)
-                           AS need
+                SELECT i.id, i.asset_code, i.room_id, r.code AS room, b.code AS block
                 FROM inv_furniture_item o
                 JOIN inv_furniture_item i ON i.furniture_type_id = o.furniture_type_id AND i.id <> o.id
                 LEFT JOIN inv_room orr ON orr.id = o.room_id
@@ -66,7 +61,7 @@ class JdbcFurnitureSupply implements FurnitureSupply {
                 ORDER BY i.room_id NULLS FIRST, r.code, i.asset_code
                 """).param("item", forItemId)
                 .query((rs, n) -> new Row(rs.getLong("id"), rs.getString("asset_code"), rs.getObject("room_id", Long.class),
-                        rs.getString("room"), rs.getString("block"), rs.getLong("have"), rs.getLong("need")))
+                        rs.getString("room"), rs.getString("block")))
                 .list();
         List<Long> roomIds = rows.stream().map(Row::roomId).filter(java.util.Objects::nonNull).distinct().toList();
         Set<Long> occupied = occupiedRooms(roomIds);
@@ -74,7 +69,8 @@ class JdbcFurnitureSupply implements FurnitureSupply {
                 .filter(r -> r.roomId() == null || !occupied.contains(r.roomId()))
                 .filter(r -> !locks.isLocked(RoomThings.ITEM, r.id()))
                 .map(r -> new Candidate(r.id(), r.asset(), r.roomId() == null ? "Store " + r.block() : "Room " + r.room(),
-                        r.roomId() != null && r.have() - 1 < r.need()))
+                        // spec §3: an item taken from an empty Room always leaves that Room without it
+                        r.roomId() != null))
                 .toList();
     }
 
