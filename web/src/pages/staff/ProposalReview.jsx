@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate, useParams } from 'react-router'
+import { useParams } from 'react-router'
 import { Check, Clock, Download, Layers } from 'lucide-react'
 import { api } from '@/api/endpoints'
 import { useMutation, useQuery } from '@/api/hooks'
@@ -139,7 +139,7 @@ function BlockButton({ active, onClick, title, note, children }) {
   )
 }
 
-function ConflictPanel({ runId, applicationId, block, submitted, onResolved, onCommit, readyToCommit }) {
+function ConflictPanel({ runId, applicationId, block, submitted, onResolved, readyToCommit }) {
   const { notify, notifyError } = useToast()
   const conflict = useQuery(['proposal', 'conflict', runId, applicationId], ({ signal }) => api.assignment.conflict(runId, applicationId, { signal }), { enabled: Boolean(applicationId), keepPrevious: false })
   const [choice, setChoice] = useState(null)
@@ -162,13 +162,8 @@ function ConflictPanel({ runId, applicationId, block, submitted, onResolved, onC
         <p className="text-sm font-medium text-fg-tertiary">{t('Resolve conflict')}</p>
         <p className="text-h3 font-semibold text-fg">{submitted ? t('Block {code} is committed', { code: block }) : t('No conflicts selected in Block {code}', { code: block })}</p>
         <p className="text-base text-fg-secondary">
-          {submitted ? t('Its allocations and balance invoices are created.') : readyToCommit ? t('Every conflict is resolved. Commit the block to create its allocations.') : t('Pick a conflict in the list to resolve it.')}
+          {submitted ? t('Its allocations and balance invoices are created.') : readyToCommit ? t('Every conflict is resolved. Commit the block with the button at the top of the page.') : t('Pick a conflict in the list to resolve it.')}
         </p>
-        {!submitted && readyToCommit && (
-          <Button variant="primary" icon={Check} onClick={onCommit}>
-            {t('Commit Block {code}', { code: block })}
-          </Button>
-        )}
         {!submitted && (
           <div className="flex flex-col gap-2 border-t border-line pt-3 text-sm text-fg-secondary">
             <p className="font-medium text-fg">{t('What the issues mean')}</p>
@@ -234,7 +229,6 @@ function ConflictPanel({ runId, applicationId, block, submitted, onResolved, onC
 export default function ProposalReview() {
   const base = useRoleBase()
   const { runId } = useParams()
-  const navigate = useNavigate()
   const { notify, notifyError } = useToast()
   const [tab, setTab] = useState(null) // block letter or 'waitlisted'
   const [view, setView] = useState('conflicts')
@@ -268,9 +262,12 @@ export default function ProposalReview() {
     if (data) viewChosen.current = true
   }, [readOnly, data, view])
 
-  // Open the first Block once the proposal loads.
+  // Open the first Block still in review once the proposal loads (else the first one), on its conflicts if it has any.
   useEffect(() => {
-    if (!tab && blocks.length) setTab(blocks[0].block)
+    if (tab || !blocks.length) return
+    const first = blocks.find((b) => b.status === 'review') ?? blocks[0]
+    setTab(first.block)
+    if (!first.conflicts) setView('all')
   }, [tab, blocks])
 
   // Keep a conflict selected while the conflicts list is shown.
@@ -456,7 +453,6 @@ export default function ProposalReview() {
                 block={tab}
                 submitted={submitted}
                 readyToCommit={ready}
-                onCommit={() => setCommitting(true)}
                 onResolved={() => setSelectedId(null)}
               />
             )}
@@ -473,7 +469,10 @@ export default function ProposalReview() {
         onDone={() => {
           setCommitting(false)
           notify({ title: t('Block {code} committed', { code: tab }), message: t('Allocations, balance invoices and notifications were created.') })
-          navigate(`${base}/assignment`)
+          // Stay on this run: go on with the next Block still in review, if any.
+          const next = blocks.find((b) => b.block !== tab && b.status === 'review')
+          if (next) choose(next.block)
+          else setView('all')
         }}
       />
     </>

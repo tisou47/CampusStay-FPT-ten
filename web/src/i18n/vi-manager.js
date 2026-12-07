@@ -75,7 +75,7 @@ export default {
   "Block {code} is committed": "Tòa {code} đã được chốt",
   "No conflicts selected in Block {code}": "Chưa chọn xung đột nào ở Tòa {code}",
   "Its allocations and balance invoices are created.": "Chỗ ở và hóa đơn tiền phòng còn lại đã được tạo.",
-  "Every conflict is resolved. Commit the block to create its allocations.": "Đã xử lý mọi xung đột. Hãy chốt tòa để tạo chỗ ở.",
+  "Every conflict is resolved. Commit the block with the button at the top of the page.": "Đã xử lý mọi xung đột. Hãy bấm nút Chốt tòa ở đầu trang để tạo chỗ ở.",
   "Pick a conflict in the list to resolve it.": "Chọn một xung đột trong danh sách để xử lý.",
   "Commit Block {code}": "Chốt Tòa {code}",
   "proposed {bed}": "đề xuất {bed}",
