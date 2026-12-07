@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Building2, Check, DoorOpen, Layers, Package, Pencil, Plus, Trash2, TriangleAlert } from 'lucide-react'
+import { Building2, Check, DoorOpen, Layers, Package, Pencil, Plug, Plus, Trash2, TriangleAlert } from 'lucide-react'
 import { api } from '@/api/endpoints'
 import { useMutation, useQuery } from '@/api/hooks'
 import { useToast } from '@/app/toast'
@@ -78,6 +78,56 @@ function EditDrawer({ item, onClose }) {
       </Field>
       <p className="text-sm text-fg-tertiary">{t('Students see the furniture the class requires (Furniture in the list).')}</p>
       {isNew && statusField}
+    </Drawer>
+  )
+}
+
+// Spec 2026-12-07 §5: each Room Class sets the repair fee of the six room fixtures, charged to a student at fault.
+// GET /admin/room-classes/:id/fixture-fees → [{ kind, name, nameVi, fee }] · PUT same { items } → the saved list
+const toFee = (s) => {
+  const digits = String(s ?? '').replace(/\D/g, '')
+  return digits ? Number(digits) : null
+}
+
+function FixtureFeesDrawer({ roomClass, onClose }) {
+  const { notify } = useToast()
+  const query = useQuery(['admin-fixture-fees', roomClass.id], ({ signal }) => api.admin.fixtureFees.get(roomClass.id, { signal }))
+  const [fees, setFees] = useState({})
+  const rows = query.data ?? []
+  const value = (r) => fees[r.kind] ?? (r.fee != null ? formatNumber(r.fee) : '')
+  const save = useMutation(() => api.admin.fixtureFees.save(roomClass.id, { items: rows.map((r) => ({ kind: r.kind, name: r.name, nameVi: r.nameVi, fee: toFee(value(r)) })) }), {
+    invalidates: ['admin-fixture-fees'],
+    onSuccess: () => {
+      notify({ title: t('{name} saved', { name: tr(roomClass.name) }), message: 'Changes are written to the audit log.' })
+      onClose()
+    },
+    onError: () => {},
+  })
+  return (
+    <Drawer
+      open
+      onClose={onClose}
+      title={t('Fixture fees · {name}', { name: tr(roomClass.name) })}
+      description="What a student at fault pays when a fixture of a Room of this class needs repair. Empty: not set yet."
+      footer={
+        <>
+          <Button onClick={onClose}>Cancel</Button>
+          <Button variant="primary" icon={Check} onClick={() => save.run()} disabled={save.pending || !rows.length}>
+            Save
+          </Button>
+        </>
+      }
+    >
+      {save.error && <Alert type="error" title="Could not save">{save.error.message}</Alert>}
+      <QueryState query={query}>
+        {() =>
+          rows.map((r) => (
+            <Field key={r.kind} label={t('{name} (₫)', { name: typeName(r) })}>
+              {(id) => <Input id={id} value={value(r)} inputMode="numeric" placeholder="e.g. 300.000" onChange={(e) => setFees((f) => ({ ...f, [r.kind]: e.target.value.replace(/[^\d.]/g, '') }))} />}
+            </Field>
+          ))
+        }
+      </QueryState>
     </Drawer>
   )
 }
@@ -265,6 +315,7 @@ export default function RoomClasses() {
   const required = Object.fromEntries((requirements.data?.items ?? []).map((r) => [r.roomClassId, r.requirements]))
   const [editing, setEditing] = useState(null)
   const [furnishing, setFurnishing] = useState(null)
+  const [fixtures, setFixtures] = useState(null)
   const [viewing, setViewing] = useState(null)
   const items = query.data?.items ?? []
   const active = items.filter((c) => c.status === 'Active')
@@ -320,6 +371,9 @@ export default function RoomClasses() {
                 <div className="flex gap-1">
                   <Button variant="text" icon={Package} onClick={() => setFurnishing(c)} disabled={!requirements.data}>
                     Furniture
+                  </Button>
+                  <Button variant="text" icon={Plug} onClick={() => setFixtures(c)}>
+                    Fixture fees
                   </Button>
                   <Button variant="text" icon={Pencil} onClick={() => setEditing(c)}>
                     Edit
@@ -378,6 +432,7 @@ export default function RoomClasses() {
       </Card>
       {viewing && <TierRoomsDrawer key={viewing.id} tier={viewing} onClose={() => setViewing(null)} />}
       {editing && <EditDrawer key={editing.id ?? 'new'} item={editing} onClose={() => setEditing(null)} />}
+      {fixtures && <FixtureFeesDrawer key={fixtures.id} roomClass={fixtures} onClose={() => setFixtures(null)} />}
       {furnishing && (
         <RequirementsDrawer key={furnishing.id} roomClass={furnishing} current={required[furnishing.id] ?? []} types={requirements.data?.types ?? []} onClose={() => setFurnishing(null)} />
       )}

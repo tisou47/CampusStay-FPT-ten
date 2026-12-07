@@ -10,7 +10,7 @@ import { Modal } from '@/components/ui/Overlay'
 import { LoadingState } from '@/components/ui/States'
 import { StatusTag, Tag } from '@/components/ui/Tag'
 import { InfoTip, Tooltip } from '@/components/ui/Tooltip'
-import { conditionName, conditionOptions, conditionTone, countLines, typeName } from '@/lib/furniture'
+import { conditionName, conditionOptions, conditionTone, countLines, isFixture, typeName } from '@/lib/furniture'
 import { cx } from '@/lib/cx'
 import { formatDate } from '@/lib/format'
 import { t, tr, tx } from '@/i18n'
@@ -229,7 +229,7 @@ export function FurnitureCard({ furnitureQuery, myBed }) {
   const { notify, notifyError } = useToast()
   const [declareOpen, setDeclareOpen] = useState(false)
   const [selectedItemId, setSelectedItemId] = useState('')
-  const [condition, setCondition] = useState('Damaged')
+  const [condition, setCondition] = useState('Needs repair')
   const [note, setNote] = useState('')
 
   const items = furnitureQuery.data?.items
@@ -259,7 +259,7 @@ export function FurnitureCard({ furnitureQuery, myBed }) {
     const target = item ?? reportableItems[0]
     if (!target) return
     setSelectedItemId(target.itemId)
-    setCondition(target.reportedCondition ?? 'Damaged')
+    setCondition(target.reportedCondition ?? 'Needs repair')
     setNote(target.reportedNote ?? '')
     setDeclareOpen(true)
   }
@@ -399,7 +399,7 @@ export function FurnitureCard({ furnitureQuery, myBed }) {
                   const nextId = e.target.value
                   setSelectedItemId(nextId)
                   const found = reportableItems.find((x) => x.itemId === nextId)
-                  setCondition(found?.reportedCondition ?? 'Damaged')
+                  setCondition(found?.reportedCondition ?? 'Needs repair')
                   setNote(found?.reportedNote ?? '')
                 }}
                 options={itemOptions(reportableItems)}
@@ -407,9 +407,9 @@ export function FurnitureCard({ furnitureQuery, myBed }) {
             )}
           </Field>
           <Field label="Condition" required>
-            {(id) => <Select id={id} value={condition} onChange={(e) => setCondition(e.target.value)} options={conditionOptions()} />}
+            {(id) => <Select id={id} value={condition} onChange={(e) => setCondition(e.target.value)} options={conditionOptions(null, { fixture: isFixture(selectedItemId) })} />}
           </Field>
-          <Field label="Note" helper={t('Describe what happened (optional). Choose Good to clear an existing declaration.')}>
+          <Field label="Note" helper={t('Describe what happened (optional). Choose Usable to clear an existing declaration.')}>
             {(id) => <Input id={id} value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} placeholder={t('e.g. Broken chair leg, missing locker key…')} />}
           </Field>
         </div>

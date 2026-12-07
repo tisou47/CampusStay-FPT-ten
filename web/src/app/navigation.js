@@ -16,6 +16,7 @@ import {
   FileSearch,
   FileText,
   Gauge,
+  Hammer,
   GraduationCap,
   HandCoins,
   HeartHandshake,
@@ -27,6 +28,7 @@ import {
   LogOut,
   Megaphone,
   Package,
+  PackageCheck,
   Repeat,
   RotateCcw,
   Scale,
@@ -137,6 +139,7 @@ export const backOffice = {
         title: 'Operations',
         items: [
           { label: 'Maintenance', icon: Wrench, to: '/staff/maintenance' },
+          { label: 'Needs repair', icon: Hammer, to: '/staff/needs-repair' },
           { label: 'Inspections', icon: ClipboardCheck, to: '/staff/inspections' },
           { label: 'Meter readings', icon: Gauge, to: '/staff/meter-readings' },
           {
@@ -217,6 +220,9 @@ export const backOffice = {
         title: 'Operations',
         items: [
           { label: 'Maintenance', icon: Wrench, to: '/manager/maintenance' },
+          { label: 'Maintenance supply', icon: PackageCheck, to: '/manager/maintenance/supply' },
+          { label: 'Awaiting confirmation', icon: CircleCheck, to: '/manager/maintenance/awaiting' },
+          { label: 'Needs repair', icon: Hammer, to: '/manager/needs-repair' },
           { label: 'Inspection schedules', icon: ClipboardCheck, to: '/manager/inspections' },
           { label: 'Check-in inventories', icon: ClipboardList, to: '/manager/check-in/inventories' },
           {
@@ -314,7 +320,7 @@ export const backOffice = {
           { label: 'Who may apply', icon: CircleCheck, to: '/admin/eligibility' },
           { label: 'Roommate matching', icon: Users, to: '/admin/matching' },
           { label: 'Refunds, penalties and terminations', icon: Scale, to: '/admin/refunds' },
-          { label: 'Inspection checklists', icon: ClipboardCheck, to: '/admin/inspection-checklists' },
+
         ],
       },
       {

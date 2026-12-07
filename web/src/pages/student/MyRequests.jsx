@@ -21,76 +21,72 @@ import { t, tr } from '@/i18n'
 // SCR-MNT-01 My Maintenance Requests (Figma 41:1522) — Maintenance and Room changes tabs.
 // GET /students/me/requests?kind=maintenance|room-changes&termId&page&pageSize →
 //   { items, total, counts: { maintenance, roomChanges }, room }
-//   maintenance item: { id, title, location, category, reportedAt, status, assignee, visitWindow }
+//   maintenance item: { id, title, location, category, reportedAt, status, assignee, visitWindow, reportedByYou, toConfirm }
 //   room-change item (next-Term requests: room change, swap):
 //     { id, typeLabel, summary, submittedAt, status, decision: { note, at } | null, invoiceId, invitationId }
-// GET /maintenance-requests/:id → { …item, room, description, events: [{ who, at, message }] }
-// POST /maintenance-requests/:id/confirm { fixed, comment? } (comment: what is still wrong, read by Staff)
+// GET /maintenance-requests/:id → { …item, room, description, events: [{ who, at, message }], toConfirm, cancelReason }
+// POST /maintenance-requests/:id/confirm (the student confirms the fix; there is no reopen)
+// POST /maintenance-requests/:id/cancel { reason } (their own request, while it is Created)
 
-// reportedByYou false: the dormitory office opened it in the student's room (a room inspection finding). The student
-// follows it (Staff come into the room) and, like the reporter, confirms the fix or reopens it.
+// reportedByYou false: the dormitory office opened it in the student's room (from their check-in report). The student
+// follows it (Staff come into the room) and confirms the fix when it waits for them (toConfirm).
 const mine = (r) => r?.reportedByYou !== false
-const canConfirm = (r) => r?.status === 'Resolved'
+const canConfirm = (r) => Boolean(r?.toConfirm)
+const canCancel = (r) => Boolean(r) && mine(r) && r.status === 'Created'
 
 function MaintenanceStatus({ request }) {
-  if (canConfirm(request)) return <Tag tone="success">Resolved · confirm the fix</Tag>
+  if (canConfirm(request)) return <Tag tone="success">Awaiting confirmation · confirm the fix</Tag>
   return <StatusTag status={request.status} />
 }
 
+const STEPS = ['Created', 'In progress', 'Awaiting confirmation', 'Completed']
+
 function progressOf(r) {
-  const fixed = ['Resolved', 'Closed'].includes(r.status)
-  if (!mine(r)) {
+  if (r.status === 'Cancelled') {
     return [
-      { title: 'Found in a room inspection', time: formatDateTime(r.reportedAt), state: 'done' },
-      {
-        title: r.assignee ? t('Assigned to {name}', { name: r.assignee }) : 'Assigned to maintenance staff',
-        time: r.status === 'Submitted' ? '—' : r.visitWindow ? t('Visit {window}', { window: r.visitWindow }) : 'Done',
-        state: r.status === 'Submitted' ? 'current' : 'done',
-      },
-      { title: 'Fixed by maintenance staff', time: r.status === 'In progress' ? 'Work in progress' : fixed ? 'Done' : '—', state: fixed ? 'done' : ['Assigned', 'In progress'].includes(r.status) ? 'current' : 'upcoming' },
-      { title: 'Confirmed by you', time: r.status === 'Closed' ? 'Closed' : '—', state: r.status === 'Closed' ? 'done' : r.status === 'Resolved' ? 'current' : 'upcoming' },
+      { title: mine(r) ? 'Created' : 'Opened by the dormitory office', time: formatDateTime(r.reportedAt), state: 'done' },
+      { title: 'Cancelled', time: r.cancelReason ? tr(r.cancelReason) : '—', state: 'done' },
     ]
   }
+  const at = Math.max(0, STEPS.indexOf(r.status))
+  const state = (i) => (i < at || r.status === 'Completed' ? 'done' : i === at ? 'current' : 'upcoming')
   return [
-    { title: 'Submitted', time: formatDateTime(r.reportedAt), state: 'done' },
+    { title: mine(r) ? 'Created' : 'Opened by the dormitory office', time: formatDateTime(r.reportedAt), state: 'done' },
     {
-      title: r.assignee ? t('Assigned to {name}', { name: r.assignee }) : 'Assigned to maintenance staff',
-      time: r.status === 'Submitted' ? 'Usually within 24 hours' : r.visitWindow ? t('Visit {window}', { window: r.visitWindow }) : 'Done',
-      state: r.status === 'Submitted' ? 'current' : 'done',
+      title: r.assignee ? t('Being fixed by {name}', { name: r.assignee }) : 'Fixed by maintenance staff',
+      time: r.visitWindow ? t('Visit {window}', { window: r.visitWindow }) : at === 0 ? 'Usually within 24 hours' : '—',
+      state: state(1),
     },
-    { title: 'Fixed by maintenance staff', time: r.status === 'In progress' ? 'Work in progress' : '—', state: fixed ? 'done' : ['Assigned', 'In progress'].includes(r.status) ? 'current' : 'upcoming' },
-    { title: 'Confirmed by you', time: r.status === 'Closed' ? 'Closed' : '—', state: r.status === 'Closed' ? 'done' : r.status === 'Resolved' ? 'current' : 'upcoming' },
+    { title: 'Confirmed by you', time: r.status === 'Completed' ? 'Completed' : '—', state: state(2) },
   ]
 }
 
-/** Reopening asks what is still wrong, so Staff know what to fix (WEB-STU-10). */
-function ReopenModal({ request, pending, onClose, onReopen }) {
-  const [comment, setComment] = useState('')
+/** Cancelling asks why, so the dormitory office knows (spec 2026-12-07 §3: a reason is required). */
+function CancelModal({ request, pending, onClose, onCancel }) {
+  const [reason, setReason] = useState('')
   return (
     <Modal
       open={Boolean(request)}
       onClose={onClose}
-      title={t('Reopen {id}?', { id: request?.id })}
-      description="The request goes back to the maintenance staff."
+      title={t('Cancel {id}?', { id: request?.id })}
+      description="Nobody has started on it. The request is cancelled and nobody comes."
       footer={
         <>
-          <Button onClick={onClose}>Cancel</Button>
-          <Button variant="primary" disabled={pending} onClick={() => onReopen(request, comment.trim())}>
-            {pending ? t('Saving…') : t('Reopen')}
+          <Button onClick={onClose}>Keep it</Button>
+          <Button variant="danger" disabled={pending || !reason.trim()} onClick={() => onCancel(request, reason.trim())}>
+            {pending ? t('Saving…') : t('Cancel request')}
           </Button>
         </>
       }
     >
-      <Field label="What is still wrong?" helper="Optional. The maintenance staff read it.">
-        {(id) => <Textarea id={id} rows={3} maxLength={500} value={comment} onChange={(e) => setComment(e.target.value)} />}
+      <Field label="Why do you cancel it?" required>
+        {(id) => <Textarea id={id} rows={3} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} />}
       </Field>
     </Modal>
   )
 }
 
-const canWithdraw = (r) => Boolean(r) && mine(r) && ['Submitted', 'Assigned'].includes(r.status)
-
-function RequestDrawer({ id, onClose, onConfirm, confirming, onWithdraw }) {
+function RequestDrawer({ id, onClose, onConfirm, confirming, onCancel }) {
   const query = useQuery(['maintenance', id], ({ signal }) => api.maintenance.get(id, { signal }), { enabled: Boolean(id) })
   const r = query.data
   const updates = (r?.events ?? []).filter((e) => e.message)
@@ -102,17 +98,12 @@ function RequestDrawer({ id, onClose, onConfirm, confirming, onWithdraw }) {
       description={r ? [r.id, tr(r.category), tr(r.location)].filter(Boolean).join(' · ') : id}
       footer={
         canConfirm(r) ? (
-          <>
-            <Button onClick={() => onConfirm(r, false)} disabled={confirming}>
-              Not fixed yet
-            </Button>
-            <Button variant="primary" onClick={() => onConfirm(r, true)} disabled={confirming}>
-              Confirm the fix
-            </Button>
-          </>
+          <Button variant="primary" onClick={() => onConfirm(r)} disabled={confirming}>
+            Confirm the fix
+          </Button>
         ) : (
           <>
-            {canWithdraw(r) && <Button onClick={() => onWithdraw(r)}>Withdraw request</Button>}
+            {canCancel(r) && <Button onClick={() => onCancel(r)}>Cancel request</Button>}
             <Button onClick={onClose}>Close</Button>
           </>
         )
@@ -127,7 +118,7 @@ function RequestDrawer({ id, onClose, onConfirm, confirming, onWithdraw }) {
             </div>
             {!mine(req) && (
               <p className="rounded-lg bg-info-bg px-3 py-2.5 text-sm text-fg-secondary">
-                {t('The dormitory office found this during a room inspection. Maintenance staff will come into your room to fix it.')}
+                {t('The dormitory office opened this request from your check-in report. Maintenance staff will come into your room to fix it.')}
               </p>
             )}
             <DetailRows
@@ -137,6 +128,7 @@ function RequestDrawer({ id, onClose, onConfirm, confirming, onWithdraw }) {
                 ['Category', req.category ?? '—'],
                 ...(req.assignee ? [['Assigned to', req.assignee]] : []),
                 ...(req.visitWindow ? [['Visit window', req.visitWindow]] : []),
+                ...(req.cancelReason ? [['Why it was cancelled', tr(req.cancelReason)]] : []),
                 ['Description', req.description ? tr(req.description) : '—'],
               ]}
             />
@@ -176,13 +168,11 @@ export default function MyRequests() {
   const items = query.data?.items ?? []
   const counts = query.data?.counts
 
-  const [reopening, setReopening] = useState(null)
-  const confirm = useMutation((r, fixed, comment) => api.maintenance.confirm(r.id, comment ? { fixed, comment } : { fixed }), {
+  const confirm = useMutation((r) => api.maintenance.confirm(r.id), {
     invalidates: ['requests', 'maintenance', 'home'],
-    onSuccess: (_, r, fixed) => {
-      notify(fixed ? { title: 'Thanks for confirming', message: t('{id} is now closed.', { id: r.id }) } : { type: 'info', title: 'Request reopened', message: t('{id} goes back to the maintenance staff.', { id: r.id }) })
+    onSuccess: (_, r) => {
+      notify({ title: 'Thanks for confirming', message: t('{id} is now completed.', { id: r.id }) })
       setOpenId(null)
-      setReopening(null)
     },
     onError: (e) => notifyError(e, 'Could not update the request'),
   })
@@ -199,13 +189,13 @@ export default function MyRequests() {
     onError: (e) => notifyError(e, 'Could not cancel the request'),
   })
 
-  const [withdrawing, setWithdrawing] = useState(null)
-  const withdraw = useMutation((r) => api.maintenance.withdraw(r.id), {
+  const [dropping, setDropping] = useState(null)
+  const drop = useMutation((r, reason) => api.maintenance.cancel(r.id, { reason }), {
     invalidates: ['requests', 'maintenance', 'home'],
     onSuccess: (_, r) => {
-      notify({ title: 'Request withdrawn', message: t('{id} is now closed.', { id: r.id }) })
+      notify({ title: 'Request cancelled', message: t('{id} is cancelled.', { id: r.id }) })
       setOpenId(null)
-      setWithdrawing(null)
+      setDropping(null)
     },
     onError: (e) => notifyError(e, 'Could not update the request'),
   })
@@ -319,12 +309,9 @@ export default function MyRequests() {
               {resolved && (
                 <section className="flex flex-col gap-2 rounded-xl border border-green-100 bg-success-bg p-4">
                   <h2 className="text-base font-medium text-fg">{t('Is “{title}” fixed?', { title: tr(resolved.title) })}</h2>
-                  <p className="text-sm text-fg-secondary">{t('Confirm to close {id}, or reopen it.', { id: resolved.id })}</p>
+                  <p className="text-sm text-fg-secondary">{t('Confirm to complete {id}.', { id: resolved.id })}</p>
                   <div className="flex gap-2 pt-1 *:flex-1">
-                    <Button size="lg" onClick={() => setReopening(resolved)} disabled={confirm.pending}>
-                      Reopen
-                    </Button>
-                    <Button variant="primary" size="lg" onClick={() => confirm.run(resolved, true)} disabled={confirm.pending}>
+                    <Button variant="primary" size="lg" onClick={() => confirm.run(resolved)} disabled={confirm.pending}>
                       Confirm fixed
                     </Button>
                   </div>
@@ -453,21 +440,8 @@ export default function MyRequests() {
         />
       </div>
 
-      <RequestDrawer id={openId} onClose={() => setOpenId(null)} onConfirm={(r, fixed) => (fixed ? confirm.run(r, true) : setReopening(r))} confirming={confirm.pending} onWithdraw={setWithdrawing} />
-      <Modal
-        open={Boolean(withdrawing)}
-        onClose={() => setWithdrawing(null)}
-        title={t('Withdraw {id}?', { id: withdrawing?.id })}
-        description="Nobody has started on it. The request is closed and nobody comes."
-        footer={
-          <>
-            <Button onClick={() => setWithdrawing(null)}>Cancel</Button>
-            <Button variant="primary" disabled={withdraw.pending} onClick={() => withdraw.run(withdrawing)}>
-              Withdraw request
-            </Button>
-          </>
-        }
-      />
+      <RequestDrawer id={openId} onClose={() => setOpenId(null)} onConfirm={(r) => confirm.run(r)} confirming={confirm.pending} onCancel={setDropping} />
+      {dropping && <CancelModal request={dropping} pending={drop.pending} onClose={() => setDropping(null)} onCancel={(r, reason) => drop.run(r, reason)} />}
       <Modal
         open={Boolean(cancelling)}
         onClose={() => setCancelling(null)}
@@ -482,7 +456,7 @@ export default function MyRequests() {
           </>
         }
       />
-      {reopening && <ReopenModal request={reopening} pending={confirm.pending} onClose={() => setReopening(null)} onReopen={(r, comment) => confirm.run(r, false, comment)} />}
+
     </StudentPage>
   )
 }

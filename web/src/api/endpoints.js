@@ -144,18 +144,42 @@ export const api = {
     respond: (id, body) => http.post(`/round2-offers/${id}/respond`, body),
   },
   maintenance: {
-    /** Form options (categories, locations, priorities, staff). */
+    /** Form options (categories, priorities, staff; a student's `things`: what of their Room they may report). */
     options: g('/maintenance-requests/options'),
-    /** Student or Staff creates a request (multipart: fields + photos[]). */
+    /**
+     * Creates a request (multipart): targetKind ITEM | FIXTURE, targetId, kind, description, urgency, staffMayEnter,
+     * draft (Staff), handoverId (from a check-in report line), photos[] → { id, status }.
+     */
     create: (formData) => http.post('/maintenance-requests', formData),
     get: (id, opts) => http.get(`/maintenance-requests/${id}`, undefined, opts),
-    /** Student confirms the fix or reopens: { fixed, comment }. */
-    confirm: (id, body) => http.post(`/maintenance-requests/${id}/confirm`, body),
-    withdraw: (id) => http.post(`/maintenance-requests/${id}/withdraw`),
+    /** The student who reported it confirms the fix (no reopen). */
+    confirm: (id) => http.post(`/maintenance-requests/${id}/confirm`, {}),
+    /** { reason } — the creator while Draft or Created; the Staff member in charge or a Manager while in progress. */
+    cancel: (id, body) => http.post(`/maintenance-requests/${id}/cancel`, body),
     // Back office
     list: g('/maintenance-requests'),
+    /** { priority, visitWindow } (status and assignee move through the actions below). */
     update: (id, body) => http.patch(`/maintenance-requests/${id}`, body),
     addUpdate: (id, body) => http.post(`/maintenance-requests/${id}/updates`, body),
+    submit: (id) => http.post(`/maintenance-requests/${id}/submit`, {}),
+    take: (id) => http.post(`/maintenance-requests/${id}/take`, {}),
+    /** Managers: { staffId }. */
+    assign: (id, body) => http.post(`/maintenance-requests/${id}/assign`, body),
+    /** { cause: STUDENT_DAMAGE | WEAR, note }. */
+    done: (id, body) => http.post(`/maintenance-requests/${id}/done`, body),
+    /** Managers close a request its student did not confirm. */
+    close: (id) => http.post(`/maintenance-requests/${id}/close`, {}),
+    /** Managers: [{ id, room, title, resolvedAt, confirmBy, confirmerLeft }]. */
+    awaiting: g('/maintenance-requests/awaiting-confirmation'),
+    /** Managers: [{ id, room, item, supplyStatus, assignee }]. */
+    supply: g('/maintenance-requests/supply'),
+    /** [{ itemId, assetCode, place, emptiesRoom }]. */
+    candidates: (id, opts) => http.get(`/maintenance-requests/${id}/supply/candidates`, undefined, opts),
+    /** The Staff member in charge: { reason }. */
+    requestSupply: (id, body) => http.post(`/maintenance-requests/${id}/supply/request`, body),
+    /** Managers: { itemId }. */
+    deliver: (id, body) => http.post(`/maintenance-requests/${id}/supply/deliver`, body),
+    receive: (id) => http.post(`/maintenance-requests/${id}/supply/receive`, {}),
   },
   /* ---------------------------------------------------------------- Term transition (Change Spec v2 phase 6) */
   /** Every open next-Term request of a window, decided in bulk: { items: [{ kind, id }], decision, reason }. */
@@ -255,6 +279,10 @@ export const api = {
     details: (code, query, opts) => http.get(`/inventory/rooms/${code}/details`, query, opts),
     /** The Room hub: { details, sections: { residents, meterReadings, maintenance, inspections } } (spec §11.3). */
     hub: (code, query, opts) => http.get(`/inventory/rooms/${code}/hub`, query, opts),
+    /** [{ room, block, occupied, things: [{ kind, id, label, labelVi, condition, bed, openRequest }] }]. */
+    needsRepair: g('/inventory/needs-repair'),
+    /** { room, occupied, things, log: [{ at, kind, thing, from, to, reason, request }] }. */
+    things: (code, opts) => http.get(`/inventory/rooms/${code}/things`, undefined, opts),
     /** Room Classes per Term (ADR-24): { termId, block, floor, roomClassId, match, q, page, pageSize }. */
     roomClasses: g('/inventory/room-classes'),
     /** { termId, rooms: [code], roomClassId } → { changed, unchanged }; Managers, Terms not started only. */
@@ -339,14 +367,6 @@ export const api = {
     schedules: g('/inspection-schedules'),
     createSchedule: (body) => http.post('/inspection-schedules', body),
     updateSchedule: (id, body) => http.put(`/inspection-schedules/${id}`, body),
-    // Admin checklists
-    checklists: g('/inspection-checklists'),
-    createChecklist: (body) => http.post('/inspection-checklists', body),
-    publishChecklist: (id, body) => http.post(`/inspection-checklists/${id}/publish`, body),
-    archiveChecklist: (id) => http.post(`/inspection-checklists/${id}/archive`),
-    renameChecklist: (id, body) => http.put(`/inspection-checklists/${id}`, body),
-    restoreChecklist: (id) => http.post(`/inspection-checklists/${id}/restore`),
-    deleteChecklist: (id) => http.delete(`/inspection-checklists/${id}`),
   },
   approvals: {
     summary: g('/approvals/summary'),
@@ -607,9 +627,10 @@ export const api = {
       create: (body) => http.post('/admin/furniture-types', body),
       update: (id, body) => http.put(`/admin/furniture-types/${id}`, body),
     },
-    /** The share of the real price each condition level is still worth: PUT { items: [{ code, percent }] }. */
-    furnitureConditions: {
-      save: (body) => http.put('/admin/furniture-conditions', body),
+    /** Repair fee of each room fixture kind in a Room Class: [{ kind, name, nameVi, fee }]; PUT { items }. */
+    fixtureFees: {
+      get: (roomClassId, opts) => http.get(`/admin/room-classes/${roomClassId}/fixture-fees`, undefined, opts),
+      save: (roomClassId, body) => http.put(`/admin/room-classes/${roomClassId}/fixture-fees`, body),
     },
     /** What furniture each Room Class requires: PUT { items: [{ typeId, quantity }] } replaces a class's list. */
     requirements: {

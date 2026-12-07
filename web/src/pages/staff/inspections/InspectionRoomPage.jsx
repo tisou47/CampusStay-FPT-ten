@@ -6,20 +6,22 @@ import { useMutation, useQuery } from '@/api/hooks'
 import { useScopeQuery } from '@/app/session'
 import { useToast } from '@/app/toast'
 import { Button } from '@/components/ui/Button'
-import { Checkbox } from '@/components/ui/Choice'
 import { DetailFacts } from '@/components/ui/DetailFacts'
 import { Field, Input, Select } from '@/components/ui/Field'
 import { ErrorState, LoadingState } from '@/components/ui/States'
 import { Table, TBody, THead, Td, Th, Tr } from '@/components/ui/Table'
 import { Tag } from '@/components/ui/Tag'
 import { cx } from '@/lib/cx'
-import { formatDate, formatDateTime, formatNumber } from '@/lib/format'
+import { formatCurrency, formatDate, formatDateTime, formatNumber } from '@/lib/format'
 import { parseReading } from '@/lib/numbers'
-import { conditionName, conditionOptions, conditionTone } from '@/lib/furniture'
+import { conditionLabel, conditionName, conditionTone } from '@/lib/furniture'
 import { t, tr } from '@/i18n'
-import { printRoom, roomItems } from './inspectionPrint'
+import { RANK, printRoom, roomItems } from './inspectionPrint'
 
-const resultTone = { Pass: 'success', Fail: 'error', 'Not checked': 'neutral' }
+// Codes the API takes (spec 2026-12-07 §4): an item Usable / Needs repair / Missing, a fixture No problem / Needs repair.
+const CODES = { ITEM: ['USABLE', 'NEEDS_REPAIR', 'MISSING'], FIXTURE: ['OK', 'NEEDS_REPAIR'] }
+const FINE = { ITEM: 'USABLE', FIXTURE: 'OK' }
+const tagOf = (code) => <Tag tone={conditionTone[conditionLabel(code)] ?? 'neutral'}>{conditionName(code)}</Tag>
 const statusTone = { 'In progress': 'info', Done: 'success', 'To do': 'neutral', 'Not reachable': 'warning' }
 
 function RoomInspectionForm({ run, room, nextTodoRoom }) {
@@ -32,17 +34,9 @@ function RoomInspectionForm({ run, room, nextTodoRoom }) {
   const itemsRef = useRef(null)
 
   const items = roomItems(run, room)
-  const initial = Object.fromEntries(
-    items.map((it) => {
-      const saved = room.results?.find((x) => x.itemId === it.id)
-      return [
-        it.id,
-        saved
-          ? { ...saved, note: saved.note ?? '', condition: saved.condition ?? null, restock: false }
-          : { result: 'Not checked', note: '', condition: null, restock: false },
-      ]
-    }),
-  )
+  // a thing an open request answers for is read only: its finding is not sent
+  const open = items.filter((it) => !it.locked)
+  const initial = Object.fromEntries(items.map((it) => [it.key, { condition: it.finding ?? null, cause: it.cause ?? '', note: it.note ?? '' }]))
 
   const [results, setResults] = useState(initial)
   const [meters, setMeters] = useState({
@@ -67,8 +61,11 @@ function RoomInspectionForm({ run, room, nextTodoRoom }) {
   const mine = Boolean(run.mine)
   const assignee = run.assigneeName ?? run.inspectorName
   const done = sent || !mine || room.status === 'Done'
-  const failed = Object.values(results).filter((r) => r.result === 'Fail').length
-  const untouched = Object.values(results).every((r) => r.result === 'Not checked') && meters.electricity === '' && meters.water === ''
+  // worse than its condition now: in an occupied Room the inspector says why (student damage is charged)
+  const worse = (it) => RANK[results[it.key]?.condition] > RANK[it.condition]
+  const needsCause = (it) => room.occupied && worse(it)
+  const failed = open.filter((it) => RANK[results[it.key]?.condition] > 0).length
+  const untouched = open.every((it) => !results[it.key]?.condition) && meters.electricity === '' && meters.water === ''
   const metersMissing = room.metersNeeded && (meters.electricity === '' || meters.water === '')
 
   const meterError = (key, unit) => {
@@ -86,32 +83,23 @@ function RoomInspectionForm({ run, room, nextTodoRoom }) {
   const electricityError = room.metersNeeded ? meterError('electricity', 'kWh') : null
   const waterError = room.metersNeeded ? meterError('water', 'm³') : null
 
-  const unanswered = items.filter((it) => {
-    const r = results[it.id]
-    return it.furniture ? !r?.condition : !r?.result || r.result === 'Not checked'
-  }).length
+  const unanswered = open.filter((it) => !results[it.key]?.condition).length
+  const noCause = open.filter((it) => needsCause(it) && !results[it.key]?.cause).length
 
-  const canSave = !untouched && unanswered === 0 && !electricityError && !waterError
+  const canSave = !untouched && unanswered === 0 && noCause === 0 && !electricityError && !waterError
   const saveHint = unanswered > 0
-    ? t('{n} items still need a condition or a result.', { n: unanswered })
-    : electricityError || waterError
-      ? t('Enter valid electricity and water readings.')
-      : null
+    ? t('{n} things still need a condition.', { n: unanswered })
+    : noCause > 0
+      ? t('{n} things found worse need a cause.', { n: noCause })
+      : electricityError || waterError
+        ? t('Enter valid electricity and water readings.')
+        : null
 
-  const setCondition = (id, condition) =>
-    setResults((rs) => ({
-      ...rs,
-      [id]: { ...rs[id], condition, result: !condition ? 'Not checked' : condition === 'Good' || condition === 'Worn' ? 'Pass' : 'Fail' },
-    }))
-  const setNote = (id, note) => setResults((rs) => ({ ...rs, [id]: { ...rs[id], note } }))
+  const setField = (key, field, value) => setResults((rs) => ({ ...rs, [key]: { ...rs[key], [field]: value } }))
   const markAllGood = () => {
     setResults((rs) => {
       const next = { ...rs }
-      for (const it of items) {
-        next[it.id] = it.furniture
-          ? { ...next[it.id], condition: 'Good', result: 'Pass', restock: false }
-          : { ...next[it.id], result: 'Pass' }
-      }
+      for (const it of open) next[it.key] = { ...next[it.key], condition: FINE[it.kind], cause: '' }
       return next
     })
   }
@@ -119,11 +107,9 @@ function RoomInspectionForm({ run, room, nextTodoRoom }) {
   const save = useMutation(
     () =>
       api.inspections.saveRoom(run.id, room.room, {
-        results: items.map((it) => {
-          const r = results[it.id]
-          return it.furniture && r.condition
-            ? { itemId: it.id, condition: r.condition, note: r.note || undefined, restock: r.condition === 'Missing' ? r.restock : undefined }
-            : { itemId: it.id, result: r.result, note: r.note || undefined }
+        findings: open.map((it) => {
+          const r = results[it.key]
+          return { kind: it.kind, id: it.id, condition: r.condition, cause: needsCause(it) ? r.cause : undefined, note: r.note.trim() || undefined }
         }),
         meters:
           meters.electricity !== '' || meters.water !== ''
@@ -135,9 +121,7 @@ function RoomInspectionForm({ run, room, nextTodoRoom }) {
       onSuccess: (res) =>
         notify({
           title: t('{room} saved', { room: room.room }),
-          message: res?.createdRequests?.length
-            ? t('{ids} created in maintenance.', { ids: res.createdRequests.join(', ') })
-            : 'Saved without new maintenance requests.',
+          message: res?.charged > 0 ? t('Student damage charged: {amount}.', { amount: formatCurrency(res.charged) }) : t('Saved.'),
         }),
       onError: (e) => notifyError(e, 'Could not save the room'),
     },
@@ -149,10 +133,7 @@ function RoomInspectionForm({ run, room, nextTodoRoom }) {
     onError: (e) => notifyError(e, 'Could not reopen the room'),
   })
 
-  const checkedCount = items.filter((it) => {
-    const r = results[it.id]
-    return it.furniture ? Boolean(r?.condition) : r?.result && r.result !== 'Not checked'
-  }).length
+  const checkedCount = items.filter((it) => it.locked || results[it.key]?.condition).length
 
   const jumpTo = (key, ref) => {
     setActiveSeg(key)
@@ -162,7 +143,7 @@ function RoomInspectionForm({ run, room, nextTodoRoom }) {
   const segments = [
     { key: 'overview', label: 'Overview', icon: Info, ref: overviewRef },
     ...(room.metersNeeded ? [{ key: 'meters', label: '1. Room meters', icon: Zap, ref: metersRef }] : []),
-    { key: 'items', label: room.metersNeeded ? '2. Checklist & furniture' : '1. Checklist & furniture', icon: ClipboardCheck, ref: itemsRef },
+    { key: 'items', label: room.metersNeeded ? '2. Furniture & fixtures' : '1. Furniture & fixtures', icon: ClipboardCheck, ref: itemsRef },
   ]
 
   return (
@@ -229,15 +210,9 @@ function RoomInspectionForm({ run, room, nextTodoRoom }) {
         <section className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-line bg-surface p-5">
           <div className="flex min-w-0 flex-col gap-1.5">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-h2 font-semibold text-fg">
-                {room.room} · {tr(run.checklist?.name)}
-              </h1>
+              <h1 className="text-h2 font-semibold text-fg">{room.room}</h1>
               <Tag tone={statusTone[room.status] ?? 'neutral'}>{room.status}</Tag>
-              {room.createdRequests?.length > 0 && (
-                <Tag tone="warning">
-                  {t('Maintenance requests: {ids}', { ids: room.createdRequests.join(', ') })}
-                </Tag>
-              )}
+              <Tag tone={room.occupied ? 'info' : 'neutral'}>{room.occupied ? t('Occupied') : t('Empty')}</Tag>
             </div>
             <p className="text-sm text-fg-secondary">
               {run.id} · {tr(run.scheduleName)} · {t('Report 1 (Room baseline · Web fast entry)')}
@@ -353,17 +328,17 @@ function RoomInspectionForm({ run, room, nextTodoRoom }) {
             <ClipboardCheck size={18} strokeWidth={1.5} aria-hidden="true" className="text-fg-brand" />
             <div>
               <h2 className="text-h3 font-semibold text-fg">
-                {t('Checklist & furniture ({n} items)', { n: items.length })}
+                {t('Furniture & fixtures ({n})', { n: items.length })}
               </h2>
               <p className="text-xs text-fg-secondary">
-                {t('Checked {n} of {total} items', { n: checkedCount, total: items.length })}
-                {failed > 0 ? ` · ${t('{n} failed items will create maintenance requests', { n: failed })}` : ''}
+                {t('Checked {n} of {total}', { n: checkedCount, total: items.length })}
+                {failed > 0 ? ` · ${t('{n} need repair: open requests from the Needs repair list', { n: failed })}` : ''}
               </p>
             </div>
           </div>
           {!done && items.length > 0 && (
             <Button size="sm" icon={CheckCheck} onClick={markAllGood}>
-              {t('Mark all Good / Pass')}
+              {t('Mark all fine')}
             </Button>
           )}
         </div>
@@ -372,105 +347,73 @@ function RoomInspectionForm({ run, room, nextTodoRoom }) {
           <THead>
             <tr>
               <Th>Item</Th>
-              <Th className="w-76">Condition or result</Th>
+              <Th className="w-36">Now</Th>
+              <Th className="w-76">Found</Th>
               <Th className="w-72">Note</Th>
             </tr>
           </THead>
           <TBody>
             {items.map((item) => {
-              const r = results[item.id]
+              const r = results[item.key]
               return (
-                <Tr
-                  key={item.id}
-                  className={cx(
-                    '[&>td]:py-2',
-                    (r.condition === 'Damaged' || r.condition === 'Missing' || r.result === 'Fail') && 'bg-warning-bg/35',
-                  )}
-                >
+                <Tr key={item.key} className={cx('[&>td]:py-2', RANK[r.condition] > 0 && 'bg-warning-bg/35')}>
                   <Td>
-                    {item.furniture ? (
-                      <div className="flex flex-col">
-                        <div className="flex flex-wrap items-baseline gap-2">
-                          <span className="text-sm font-medium text-fg">{item.name}</span>
-                          {item.scopeLabel && (
-                            <span className="text-xs font-medium text-fg-brand">{item.scopeLabel}</span>
-                          )}
-                        </div>
-                        {item.assetCode && (
-                          <span className="font-mono text-xs text-fg-tertiary">{item.assetCode}</span>
-                        )}
-                      </div>
-                    ) : (
+                    <div className="flex flex-col">
                       <span className="text-sm font-medium text-fg">{item.label}</span>
-                    )}
+                      <span className="text-xs text-fg-tertiary">{t(item.kind === 'FIXTURE' ? 'Room fixture' : 'Furniture item')}</span>
+                    </div>
                   </Td>
+                  <Td>{tagOf(item.condition)}</Td>
                   <Td>
-                    {item.furniture ? (
-                      done ? (
-                        <Tag tone={conditionTone[r.condition] ?? resultTone[r.result] ?? 'neutral'}>
-                          {r.condition ? conditionName(r.condition, run.conditionLevels) : r.result}
-                        </Tag>
-                      ) : (
-                        <div className="flex flex-col gap-1.5">
+                    {item.locked ? (
+                      <span className="text-xs text-fg-secondary">{t('An open request answers for it: read only.')}</span>
+                    ) : done ? (
+                      r.condition ? tagOf(r.condition) : '—'
+                    ) : (
+                      <div className="flex flex-col gap-1.5">
+                        <Select
+                          size="sm"
+                          wrapperClassName="w-44"
+                          aria-label={t('Condition of {item}', { item: item.label })}
+                          value={r.condition ?? ''}
+                          onChange={(e) => setField(item.key, 'condition', e.target.value || null)}
+                        >
+                          <option value="" disabled hidden />
+                          {CODES[item.kind].map((code) => (
+                            <option key={code} value={code}>
+                              {conditionName(code)}
+                            </option>
+                          ))}
+                        </Select>
+                        {needsCause(item) && (
                           <Select
                             size="sm"
                             wrapperClassName="w-44"
-                            aria-label={t('Condition of {item}', { item: item.label })}
-                            value={r.condition ?? ''}
-                            onChange={(e) => setCondition(item.id, e.target.value || null)}
-                          >
-                            <option value="" disabled hidden />
-                            {conditionOptions(run.conditionLevels).map((opt) => (
-                              <option key={opt.value} value={opt.value}>
-                                {opt.label}
-                              </option>
-                            ))}
-                          </Select>
-                          {r.condition === 'Missing' && (
-                            <Checkbox
-                              label="Take a spare from the Block store"
-                              checked={!!r.restock}
-                              onChange={(e) => setResults((rs) => ({ ...rs, [item.id]: { ...rs[item.id], restock: e.target.checked } }))}
-                            />
-                          )}
-                        </div>
-                      )
-                    ) : done ? (
-                      <Tag tone={resultTone[r.result] ?? 'neutral'}>{r.result}</Tag>
-                    ) : (
-                      <div className="flex flex-wrap gap-2">
-                        {[
-                          { value: 'Pass', label: t('Pass'), cls: 'border-success bg-success-bg text-success-fg' },
-                          { value: 'Fail', label: t('Fail'), cls: 'border-error bg-error-bg text-error-fg' },
-                        ].map((opt) => {
-                          const active = r.result === opt.value
-                          return (
-                            <button
-                              key={opt.value}
-                              type="button"
-                              onClick={() => setResults((rs) => ({ ...rs, [item.id]: { ...rs[item.id], result: active ? 'Not checked' : opt.value } }))}
-                              className={cx(
-                                'rounded-md border px-3 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus',
-                                active ? opt.cls : 'border-line bg-surface text-fg-secondary hover:bg-subtle',
-                              )}
-                            >
-                              {opt.label}
-                            </button>
-                          )
-                        })}
+                            aria-label={t('Cause for {item}', { item: item.label })}
+                            value={r.cause}
+                            invalid={!r.cause}
+                            onChange={(e) => setField(item.key, 'cause', e.target.value)}
+                            options={[
+                              { value: '', label: t('Cause…'), disabled: true },
+                              { value: 'STUDENT_DAMAGE', label: t('Damaged by a student') },
+                              { value: 'WEAR', label: t('Wear by age') },
+                            ]}
+                          />
+                        )}
                       </div>
                     )}
                   </Td>
                   <Td>
-                    {done ? (
+                    {done || item.locked ? (
                       <span className="text-sm text-fg">{r.note || '—'}</span>
                     ) : (
                       <Input
                         size="sm"
                         aria-label={t('Note for {item}', { item: item.label })}
-                        value={r.note ?? ''}
-                        onChange={(e) => setNote(item.id, e.target.value)}
-                        placeholder={item.furniture ? 'What do you see?' : 'What is wrong?'}
+                        value={r.note}
+                        maxLength={500}
+                        onChange={(e) => setField(item.key, 'note', e.target.value)}
+                        placeholder="What do you see?"
                       />
                     )}
                   </Td>

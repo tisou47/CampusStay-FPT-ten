@@ -179,7 +179,7 @@ function HomeContent({ home }) {
           </Button>
         }
       >
-        You do not continue next Term. Photograph every item and the meters, declare what is not Good, and submit: submitting checks you out.
+        You do not continue next Term. Photograph every item and the meters, declare what is not Usable, and submit: submitting checks you out.
       </NextAction>
     )
   } else {

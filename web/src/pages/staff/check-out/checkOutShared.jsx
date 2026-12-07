@@ -11,7 +11,7 @@ import { TableStatus } from '@/components/ui/States'
 import { Table, TBody, THead, Td, Th, Tr } from '@/components/ui/Table'
 import { StatusTag, Tag } from '@/components/ui/Tag'
 import { cx } from '@/lib/cx'
-import { conditionName, conditionTone, typeName } from '@/lib/furniture'
+import { conditionName, conditionTone, isWorse, typeName } from '@/lib/furniture'
 import { formatDate, formatDateTime, formatNumber, formatVnd } from '@/lib/format'
 import { parseReading } from '@/lib/numbers'
 import { t, tr } from '@/i18n'
@@ -117,7 +117,7 @@ export function useCheckOutWorkspace(allocationId) {
     if (!fData || !d) return
     const c = getCachedDraft(d.allocationId)
     if (fData.saved && !condition && c?.condition === undefined) {
-      const hasIssue = (fData.items ?? []).some((i) => i.atCheckOut && i.atCheckOut !== 'Good') || fData.total > 0
+      const hasIssue = (fData.items ?? []).some((i) => isWorse(i.atCheckOut)) || fData.total > 0
       setConditionState(hasIssue ? 'damaged' : 'good')
     }
   }, [fData, d, condition])
@@ -198,8 +198,7 @@ export function useCheckOutWorkspace(allocationId) {
           key: i.itemId,
           name: typeName(i),
           assetCode: i.assetCode,
-          condition: i.atCheckOut ?? 'Damaged',
-          percent: i.percent ?? 0,
+          condition: i.atCheckOut ?? 'Needs repair',
           personal: Boolean(i.personal),
           split: i.sharedWith ?? 1,
           fullAmount: i.fullAmount ?? i.amount,
@@ -212,7 +211,6 @@ export function useCheckOutWorkspace(allocationId) {
           name: typeName(l.item),
           assetCode: l.item.assetCode,
           condition: l.answer.condition,
-          percent: l.deltaPct,
           personal: Boolean(l.item.personal),
           split: l.split,
           fullAmount: l.fullAmount,
@@ -454,7 +452,6 @@ export function SettlementSummaryModal({ open, onClose, d, s, damageAmount, dama
                         <div className="min-w-0">
                           <span className="font-medium text-fg">{l.name}</span>{' '}
                           <span className="font-mono text-fg-tertiary">({l.assetCode})</span> · {conditionName(l.condition)}
-                          {l.percent > 0 ? ` ${l.percent}%` : ''}
                           {l.split > 1 && (
                             <div className="text-fg-tertiary tabular">
                               {t('Shared · {full} ÷ {n} residents', { full: formatVnd(l.fullAmount), n: l.split })}

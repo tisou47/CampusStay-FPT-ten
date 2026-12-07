@@ -122,6 +122,7 @@ class JdbcMaintenanceRequests implements MaintenanceRequests {
                 r.reportedAt(), RequestStore.statusLabel(r.status()),
                 r.assigneeId() == null ? null : names.get(r.assigneeId()),
                 RequestStore.visitWindow(r.visitStart(), r.visitEnd()),
-                r.reporterId() == studentId)).toList();
+                r.reporterId() == studentId, "AWAITING_CONFIRMATION".equals(r.status())
+                        && Objects.equals(r.confirmBy(), studentId))).toList();
     }
 }

@@ -30,6 +30,7 @@ const STATUS_VARIANT = {
   New: 'assigned',
   Open: 'assigned',
   Assigned: 'assigned',
+  Created: 'unassigned',
   'In progress': 'in_progress',
   'In repair': 'in_progress',
   'On hold': 'pending',
@@ -81,6 +82,10 @@ const STATUS_VARIANT = {
   Broken: 'overdue',
   'In store': 'assigned',
   Disposed: 'cancelled',
+  Lost: 'overdue',
+  Usable: 'done',
+  'No problem': 'done',
+  'Needs repair': 'overdue',
   Ready: 'done',
   'Not ready': 'neutral',
   // Generic

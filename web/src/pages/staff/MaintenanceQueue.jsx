@@ -3,7 +3,7 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { ArrowLeft, Download, Wrench } from 'lucide-react'
 import { api } from '@/api/endpoints'
 import { useMutation, useQuery } from '@/api/hooks'
-import { useScopeQuery } from '@/app/session'
+import { useScopeQuery, useSession } from '@/app/session'
 import { useToast } from '@/app/toast'
 import { PageHeader } from '@/components/layout/BackOfficeLayout'
 import { Button } from '@/components/ui/Button'
@@ -29,14 +29,17 @@ import { t, tr } from '@/i18n'
 
 const statusFilters = [
   { value: '', label: 'All' },
-  ...['Submitted', 'Assigned', 'In progress', 'Resolved', 'Closed'].map((s) => ({ value: s, label: s })),
+  ...['Draft', 'Created', 'In progress', 'Awaiting confirmation', 'Completed', 'Cancelled'].map((s) => ({ value: s, label: s })),
 ]
 
-/** The list each tab shows: its status and assignee filters. */
-const tabFilters = {
+/** The list each tab shows: its status and assignee filters (spec 2026-12-07 §3: Staff take Created requests). */
+const tabFilters = (me) => ({
   open: { status: 'open' },
-  unassigned: { status: 'Submitted', assigneeId: 'none' },
-}
+  drafts: { status: 'Draft' },
+  created: { status: 'Created' },
+  mine: { status: '', assigneeId: me },
+})
+const timed = (status) => ['Created', 'In progress'].includes(status)
 
 export default function MaintenanceQueue() {
   const atManager = useRoleBase() === '/manager'
@@ -47,14 +50,15 @@ export default function MaintenanceQueue() {
   // Opened from a room of Rooms and beds (?from=inventory&back=…): a way back to that floor, room, filters and search.
   const back = params.get('from') === 'inventory' && params.get('back')?.startsWith('/') ? params.get('back') : null
   const scope = useScopeQuery()
-  const { notifyError } = useToast()
+  const { notify, notifyError } = useToast()
+  const me = String(useSession().user?.id ?? '')
   const options = useQuery(['maintenance-options', 'staff'], ({ signal }) => api.maintenance.options({ for: 'staff' }, { signal }))
 
   // A room search (from the room hub) looks at every request of the room; a status link opens the All tab.
   const initialStatus = params.get('status') ?? ''
   const tabParam = params.get('tab')
   // The page opens on All (a status link keeps its own filter there).
-  const tab = (['overdue', 'unassigned'].includes(tabParam) && !atManager) || !tabParam ? (initialStatus === 'open' ? 'open' : 'all') : tabParam
+  const tab = (tabParam === 'overdue' && !atManager) || (tabParam === 'mine' && atManager) || !tabParam ? (initialStatus === 'open' ? 'open' : 'all') : tabParam
   const [q, setQ] = useState(params.get('room') ?? '')
   const [search, setSearch] = useState(params.get('room') ?? '')
   const [status, setStatus] = useState(initialStatus === 'open' ? '' : initialStatus)
@@ -72,13 +76,18 @@ export default function MaintenanceQueue() {
     return () => clearTimeout(timer)
   }, [q])
 
-  const shown = tabFilters[tab] ?? { status, assigneeId }
+  const shown = tabFilters(me)[tab] ?? { status, assigneeId }
   const filters = { ...scope, q: search, priority, category, status: shown.status ?? '', assigneeId: shown.assigneeId ?? assigneeId, page, pageSize }
   const query = useQuery(['maintenance', filters], ({ signal }) => api.maintenance.list(filters, { signal }))
   const overdue = useQuery(['escalations', scope], ({ signal }) => api.escalations.list(scope, { signal }), { enabled: atManager })
   const items = query.data?.items ?? []
   const s = query.data?.summary
   const overdueOpen = (overdue.data?.items ?? []).filter((e) => !e.handled).length
+  const take = useMutation((r) => api.maintenance.take(r.id), {
+    invalidates: ['maintenance'],
+    onSuccess: (_, r) => notify({ title: 'Request taken', message: t('{id} is now in progress with you.', { id: r.id }) }),
+    onError: (e) => notifyError(e, 'Could not take the request'),
+  })
   const exporting = useMutation(() => api.exports.download('maintenance', { ...filters, page: undefined, pageSize: undefined }, 'maintenance-requests.csv'), { onError: (e) => notifyError(e, 'Export failed') })
   const pick = (set) => (value) => {
     set(value)
@@ -96,8 +105,9 @@ export default function MaintenanceQueue() {
   const tabs = [
     { key: 'all', label: 'All' },
     { key: 'open', label: 'Open', count: s?.open },
-    // Staff see only the requests assigned to them: no Unassigned tab and no Assignee column.
-    ...(atManager ? [{ key: 'unassigned', label: 'Unassigned', count: s?.unassigned }] : []),
+    { key: 'created', label: 'Created', count: s?.unassigned },
+    // Staff: what they work on and the drafts they wrote; no Assignee column.
+    ...(atManager ? [] : [{ key: 'mine', label: 'Mine' }, { key: 'drafts', label: 'Drafts' }]),
     ...(atManager ? [{ key: 'overdue', label: 'Overdue', count: overdue.data ? overdueOpen : undefined }] : []),
   ]
 
@@ -140,11 +150,11 @@ export default function MaintenanceQueue() {
           <div className="flex shrink-0 flex-wrap items-center gap-3">
             <SearchInput wrapperClassName="min-w-64 flex-1" aria-label={t('Search')} placeholder="Search ID or room" value={q} onChange={(e) => setQ(e.target.value)} />
             <div className="flex flex-wrap items-center gap-3">
-              {tab === 'all' && <FilterSelect label="Status" value={status} onChange={pick(setStatus)} options={statusFilters} />}
+              {['all', 'mine'].includes(tab) && <FilterSelect label="Status" value={status} onChange={pick(setStatus)} options={statusFilters} />}
               <FilterSelect label="Priority" value={priority} onChange={pick(setPriority)} options={[{ value: '', label: 'All' }, ...(options.data?.priorities ?? []).map((p) => ({ value: p, label: tr(p) }))]} />
               <FilterSelect label="Category" value={category} onChange={pick(setCategory)} options={[{ value: '', label: 'All' }, ...(options.data?.categories ?? []).map((c) => ({ value: c, label: tr(c) }))]} />
               {/* Who is in charge is the Managers' filter: Staff do not filter the queue by assignee. */}
-              {atManager && tab !== 'unassigned' && (
+              {atManager && tab !== 'created' && (
                 <FilterSelect
                   label="Assignee"
                   value={assigneeId}
@@ -169,7 +179,7 @@ export default function MaintenanceQueue() {
               </tr>
             </THead>
             <TBody>
-              <TableStatus query={query} colSpan={atManager ? 8 : 7} emptyIcon={Wrench} emptyTitle={tab === 'unassigned' ? 'Every request has someone in charge' : 'No maintenance requests match these filters'} />
+              <TableStatus query={query} colSpan={atManager ? 8 : 7} emptyIcon={Wrench} emptyTitle={tab === 'created' ? 'Every request has someone in charge' : 'No maintenance requests match these filters'} />
               {items.map((r) => (
                 <Tr key={r.id} onClick={() => navigate(`${base}/maintenance/${r.id}`)} className="[&>td]:h-12">
                   <Td className="font-medium whitespace-nowrap text-fg-brand">
@@ -185,7 +195,17 @@ export default function MaintenanceQueue() {
                   <Td>
                     <StatusTag status={r.status} />
                   </Td>
-                  <Td>{r.status === 'Resolved' || r.status === 'Closed' ? <span className="text-fg-tertiary">—</span> : <SlaBadge dueAt={r.slaDueAt} />}</Td>
+                  <Td onClick={(e) => r.status === 'Created' && !atManager && e.stopPropagation()}>
+                    {r.status === 'Created' && !atManager ? (
+                      <Button size="sm" variant="primary" disabled={take.pending} onClick={() => take.run(r)}>
+                        Take
+                      </Button>
+                    ) : timed(r.status) ? (
+                      <SlaBadge dueAt={r.slaDueAt} />
+                    ) : (
+                      <span className="text-fg-tertiary">—</span>
+                    )}
+                  </Td>
                 </Tr>
               ))}
             </TBody>

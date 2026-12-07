@@ -4,7 +4,7 @@ import { Camera, ChevronLeft, ChevronRight, Droplets, Smartphone, X, Zap } from 
 import { Button } from '@/components/ui/Button'
 import { Alert } from '@/components/ui/Display'
 import { Tag } from '@/components/ui/Tag'
-import { conditionName, conditionTone, typeName } from '@/lib/furniture'
+import { conditionName, conditionTone, isWorse, typeName } from '@/lib/furniture'
 import { formatDateTime } from '@/lib/format'
 import { t } from '@/i18n'
 
@@ -159,7 +159,7 @@ export function StudentDeclaration({ data }) {
       </Alert>
     )
   }
-  const declared = items.filter((i) => i.studentReportedCondition && i.studentReportedCondition !== 'Good')
+  const declared = items.filter((i) => isWorse(i.studentReportedCondition))
   const shown = all ? items : declared
   return (
     <section className="flex flex-col gap-2.5 rounded-xl border border-line bg-surface p-4 shadow-card">
@@ -187,7 +187,7 @@ export function StudentDeclaration({ data }) {
                 <span className="text-sm font-medium text-fg">{typeName(i)}</span>
                 <span className="font-mono text-xs text-fg-tertiary">{i.assetCode}</span>
               </span>
-              <Tag tone={conditionTone[i.studentReportedCondition ?? 'Good'] ?? 'neutral'}>{conditionName(i.studentReportedCondition ?? 'Good')}</Tag>
+              <Tag tone={conditionTone[i.studentReportedCondition ?? 'Usable'] ?? 'neutral'}>{conditionName(i.studentReportedCondition ?? 'Usable')}</Tag>
               {i.studentReportedNote && <span className="w-full text-xs text-fg-secondary sm:w-auto">— {i.studentReportedNote}</span>}
               <Thumbs urls={photoUrls(i.studentReportedPhotos)} size="size-10" />
             </li>
