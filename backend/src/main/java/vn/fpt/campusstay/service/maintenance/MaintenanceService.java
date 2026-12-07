@@ -56,7 +56,8 @@ public class MaintenanceService {
 
     public record StudentView(String id, String title, String status, String room, String category, String location,
             Instant reportedAt, String assignee, String visitWindow, String description, List<StudentEvent> events,
-            boolean reportedByYou, boolean toConfirm, String cancelReason) {
+            boolean reportedByYou, boolean toConfirm, String cancelReason, String kind,
+            MaintenanceDeskService.Target target) {
     }
 
     static final String MAINTENANCE = "MAINTENANCE";
@@ -142,7 +143,8 @@ public class MaintenanceService {
                 history.stream().map(e -> new StudentEvent(e.actorId() == null ? "CampusStay" : names.get(e.actorId()),
                         e.at(), e.message() != null ? e.message() : e.text())).toList(),
                 r.reporterId() == me, me == (r.confirmBy() == null ? -1 : r.confirmBy())
-                        && r.status().equals("AWAITING_CONFIRMATION"), r.cancelReason());
+                        && r.status().equals("AWAITING_CONFIRMATION"), r.cancelReason(), r.kind(),
+                MaintenanceDeskService.Target.of(things, r));
     }
 
     /** A request the signed-in student reported or is asked to confirm; anyone else's is 404. */

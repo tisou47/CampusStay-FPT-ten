@@ -28,6 +28,13 @@ test('the supply step: ask, deliver, receive, and no done while a replacement is
     .includes('deliver'))
 })
 
+test('a Missing item is done only once replaced; only the Staff member in charge receives', () => {
+  const missing = { status: 'IN_PROGRESS', role: 'STAFF', isAssignee: true, targetKind: 'ITEM', kind: 'MISSING' }
+  assert.deepEqual(actionsFor(missing), ['requestSupply', 'cancel'])
+  assert.deepEqual(actionsFor({ ...missing, supplyStatus: 'RECEIVED' }), ['done'])
+  assert.ok(!actionsFor({ status: 'IN_PROGRESS', role: 'MANAGER', targetKind: 'ITEM', supplyStatus: 'DELIVERED' }).includes('receive'))
+})
+
 test('a fixed request: the student only confirms; a Manager closes', () => {
   assert.deepEqual(actionsFor({ status: 'AWAITING_CONFIRMATION', role: 'STUDENT', isConfirmer: true }), ['confirm'])
   assert.deepEqual(actionsFor({ status: 'AWAITING_CONFIRMATION', role: 'STUDENT', isConfirmer: false }), [])

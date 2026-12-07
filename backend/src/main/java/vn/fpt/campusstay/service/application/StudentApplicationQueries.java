@@ -23,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 import vn.fpt.campusstay.service.application.StudentAllocations;
+import vn.fpt.campusstay.service.maintenance.MaintenanceRequests;
 import vn.fpt.campusstay.security.AuthenticatedUser;
 import vn.fpt.campusstay.security.CurrentUser;
 import vn.fpt.campusstay.security.Role;
@@ -148,10 +149,13 @@ public class StudentApplicationQueries {
     private final StudentAllocations allocations;
     private final JsonMapper json;
     private final Clock clock;
+    private final MaintenanceRequests maintenance;
 
     public StudentApplicationQueries(JdbcClient jdbc, ApplicationStore applications, ApplicationService service,
             CurrentUser currentUser, UserDirectory users, TermCatalog terms, Catalog catalog, FeePolicy fees,
-            Lookups lookups, Billing billing, StudentAllocations allocations, JsonMapper json, Clock clock) {
+            Lookups lookups, Billing billing, StudentAllocations allocations, JsonMapper json, Clock clock,
+            MaintenanceRequests maintenance) {
+        this.maintenance = maintenance;
         this.allocations = allocations;
         this.jdbc = jdbc;
         this.applications = applications;
@@ -207,7 +211,7 @@ public class StudentApplicationQueries {
                         names.roomClass(a.roomClassId()))).orElse(null),
                 placement.map(p -> new HomeAllocation(p.room(), p.bed(), "Block " + p.block(), p.floor()))
                         .orElse(null),
-                placement.map(p -> p.residentAt() != null).orElse(false), due, count, 0,
+                placement.map(p -> p.residentAt() != null).orElse(false), due, count, maintenance.openOf(me.userId()),
                 left.map(StudentAllocations.CheckedOut::at).orElse(null));
     }
 

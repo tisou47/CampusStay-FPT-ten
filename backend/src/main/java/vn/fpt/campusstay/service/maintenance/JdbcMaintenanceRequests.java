@@ -18,6 +18,7 @@ import vn.fpt.campusstay.service.auth.UserDirectory;
 import vn.fpt.campusstay.service.maintenance.MaintenanceRequests;
 import vn.fpt.campusstay.exception.ApiException;
 import vn.fpt.campusstay.repository.maintenance.RequestStore;
+import vn.fpt.campusstay.service.inventory.RoomThings;
 
 /** Implements {@link MaintenanceRequests}. */
 @Component
@@ -31,9 +32,11 @@ class JdbcMaintenanceRequests implements MaintenanceRequests {
     private final ApplicationEventPublisher events;
     private final Clock clock;
     private final RequestAudience audience;
+    private final RoomThings things;
 
     JdbcMaintenanceRequests(JdbcClient jdbc, MaintenanceService labels, UserDirectory users, RequestStore requests,
-            ApplicationEventPublisher events, Clock clock, RequestAudience audience) {
+            ApplicationEventPublisher events, Clock clock, RequestAudience audience, RoomThings things) {
+        this.things = things;
         this.audience = audience;
         this.jdbc = jdbc;
         this.labels = labels;
@@ -123,6 +126,13 @@ class JdbcMaintenanceRequests implements MaintenanceRequests {
                 r.assigneeId() == null ? null : names.get(r.assigneeId()),
                 RequestStore.visitWindow(r.visitStart(), r.visitEnd()),
                 r.reporterId() == studentId, "AWAITING_CONFIRMATION".equals(r.status())
-                        && Objects.equals(r.confirmBy(), studentId))).toList();
+                        && Objects.equals(r.confirmBy(), studentId), r.kind(), MaintenanceDeskService.Target.of(things, r))).toList();
+    }
+
+    @Override
+    public long openOf(long studentId) {
+        return jdbc.sql("""
+                SELECT count(*) FROM mnt_request WHERE status IN ('SUBMITTED', 'IN_PROGRESS', 'AWAITING_CONFIRMATION')
+                AND (reporter_id = :s OR confirm_by = :s)""").param("s", studentId).query(Long.class).single();
     }
 }

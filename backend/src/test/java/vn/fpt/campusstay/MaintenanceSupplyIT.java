@@ -68,6 +68,13 @@ class MaintenanceSupplyIT extends MaintenanceTestBase {
         long ac = typed("A-310", "AC");
         String id = created(create(bearer(mvc, student(47)), "ITEM", ac).param("kind", "MISSING"));
         assertThat(condition("ITEM", ac)).isEqualTo("MISSING");
+        // the student sees it is a Missing request on their item, and counts it open on Home
+        String me = bearer(mvc, student(47));
+        getAs("/maintenance-requests/" + id, me).andExpect(jsonPath("$.kind").value("MISSING"))
+                .andExpect(jsonPath("$.target.kind").value("ITEM")).andExpect(jsonPath("$.target.labelVi").isNotEmpty());
+        getAs("/students/me/requests", me).andExpect(jsonPath("$.items[0].kind").value("MISSING"))
+                .andExpect(jsonPath("$.items[0].target.id").value(String.valueOf(ac)));
+        getAs("/students/me/home", me).andExpect(jsonPath("$.openRequests").value(1));
         List<Map<String, Object>> candidates = askForSupply(id);
         Map<String, Object> fromStore = candidates.stream().filter(c -> "Store A".equals(c.get("place"))).findFirst()
                 .orElseThrow();
@@ -108,6 +115,19 @@ class MaintenanceSupplyIT extends MaintenanceTestBase {
         assertThat(statusOf(id)).isEqualTo("COMPLETED");
         assertThat(jdbc.sql("SELECT kind FROM mnt_request WHERE code = :c").param("c", id).query(String.class).single())
                 .isEqualTo("REPAIR");
+    }
+
+    /** A Missing item is done only once its replacement is received; found again, the request is cancelled. */
+    @Test
+    void missingItemIsNotDoneWithoutAReplacement() throws Exception {
+        long fan = typed("A-210", "FAN");
+        String staff = bearer(mvc, STAFF_A2);
+        String id = created(create(staff, "ITEM", fan).param("kind", "MISSING"));
+        postJson("/maintenance-requests/" + id + "/take", staff, "{}").andExpect(status().isNoContent());
+        postJson("/maintenance-requests/" + id + "/done", staff, "{\"cause\":\"STUDENT_DAMAGE\"}")
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("SUPPLY_NEEDED"));
+        postJson("/maintenance-requests/" + id + "/cancel", staff, "{\"reason\":\"Found it\"}")
+                .andExpect(status().isNoContent());
     }
 
     /**

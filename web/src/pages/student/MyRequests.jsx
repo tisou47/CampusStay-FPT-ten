@@ -17,11 +17,16 @@ import { StatusTag, Tag } from '@/components/ui/Tag'
 import { formatDateTime } from '@/lib/format'
 import { ActivitySwitch, StatusList, StatusRow, StudentPage } from './shared'
 import { t, tr } from '@/i18n'
+import { conditionName, typeName } from '@/lib/furniture'
+
+// A request on an item names it in the language in use; a Missing one says so instead of its category.
+const reqTitle = (r) => (r.target ? typeName(r.target) : tr(r.title))
+const reqKind = (r) => (r.kind === 'MISSING' ? conditionName('MISSING') : tr(r.category))
 
 // SCR-MNT-01 My Maintenance Requests (Figma 41:1522) — Maintenance and Room changes tabs.
 // GET /students/me/requests?kind=maintenance|room-changes&termId&page&pageSize →
 //   { items, total, counts: { maintenance, roomChanges }, room }
-//   maintenance item: { id, title, location, category, reportedAt, status, assignee, visitWindow, reportedByYou, toConfirm }
+//   maintenance item: { id, title, location, category, reportedAt, status, assignee, visitWindow, reportedByYou, toConfirm, kind, target }
 //   room-change item (next-Term requests: room change, swap):
 //     { id, typeLabel, summary, submittedAt, status, decision: { note, at } | null, invoiceId, invitationId }
 // GET /maintenance-requests/:id → { …item, room, description, events: [{ who, at, message }], toConfirm, cancelReason }
@@ -95,8 +100,8 @@ function RequestDrawer({ id, onClose, onConfirm, confirming, onCancel }) {
       open={Boolean(id)}
       onClose={onClose}
       placement="center"
-      title={r ? tr(r.title) : 'Maintenance request'}
-      description={r ? [r.id, tr(r.category), tr(r.location)].filter(Boolean).join(' · ') : id}
+      title={r ? reqTitle(r) : 'Maintenance request'}
+      description={r ? [r.id, reqKind(r), tr(r.location)].filter(Boolean).join(' · ') : id}
       footer={
         canConfirm(r) ? (
           <Button variant="primary" onClick={() => onConfirm(r)} disabled={confirming}>
@@ -126,7 +131,7 @@ function RequestDrawer({ id, onClose, onConfirm, confirming, onCancel }) {
               rows={[
                 ['Room', req.room ?? '—'],
                 ['Location', req.location ? tr(req.location) : '—'],
-                ['Category', req.category ?? '—'],
+                ['Category', reqKind(req) || '—'],
                 ...(req.assignee ? [['Assigned to', req.assignee]] : []),
                 ...(req.visitWindow ? [['Visit window', req.visitWindow]] : []),
                 ...(req.cancelReason ? [['Why it was cancelled', tr(req.cancelReason)]] : []),
@@ -267,7 +272,7 @@ export default function MyRequests() {
                       <StatusRow
                         key={r.id}
                         icon={Wrench}
-                        value={tr(r.title)}
+                        value={reqTitle(r)}
                         note={[r.id, r.visitWindow ? t('visit {window}', { window: r.visitWindow }) : tr(r.location)].filter(Boolean).join(' · ')}
                         below={<MaintenanceStatus request={r} />}
                         onClick={() => setOpenId(r.id)}
@@ -344,11 +349,11 @@ export default function MyRequests() {
                 <Td className="font-medium text-fg-brand">{r.id}</Td>
                 <Td>
                   <div className="flex flex-col gap-0.5">
-                    <span className="font-medium">{tr(r.title)}</span>
+                    <span className="font-medium">{reqTitle(r)}</span>
                     <span className="text-sm text-fg-tertiary">{tr(r.location)}</span>
                   </div>
                 </Td>
-                <Td>{tr(r.category)}</Td>
+                <Td>{reqKind(r)}</Td>
                 <Td>{formatDateTime(r.reportedAt)}</Td>
                 <Td>
                   <MaintenanceStatus request={r} />
