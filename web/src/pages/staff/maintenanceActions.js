@@ -12,7 +12,7 @@
  * @param {string} [r.targetKind]   ITEM or FIXTURE (supply is for furniture only)
  * @returns {string[]} in order: assign, take, submit, done, requestSupply, deliver, receive, confirm, close, cancel
  */
-export function actionsFor({ status, role, isAssignee, isConfirmer, isCreator, supplyStatus, targetKind }) {
+export function actionsFor({ status, role, isAssignee, isConfirmer, isCreator, supplyStatus, targetKind, kind }) {
   const manager = role === 'MANAGER'
   const staff = role === 'STAFF'
   const out = []
@@ -31,10 +31,11 @@ export function actionsFor({ status, role, isAssignee, isConfirmer, isCreator, s
       const inCharge = manager || (staff && isAssignee)
       if (!inCharge) break
       // a replacement asked for or on its way: done waits until it is received
-      if (!supplyStatus || supplyStatus === 'RECEIVED') out.push('done')
+      // a Missing item is done only once replaced (found again = cancel)
+      if (supplyStatus === 'RECEIVED' || (!supplyStatus && kind !== 'MISSING')) out.push('done')
       if (targetKind === 'ITEM' && !supplyStatus && !manager) out.push('requestSupply')
       if (manager && supplyStatus === 'REQUESTED') out.push('deliver')
-      if (supplyStatus === 'DELIVERED') out.push('receive')
+      if (supplyStatus === 'DELIVERED' && !manager) out.push('receive') // only the Staff member in charge receives
       if (supplyStatus !== 'RECEIVED') out.push('cancel')
       break
     }

@@ -59,6 +59,19 @@ public class MaintenanceDeskService {
 
     /** What the request is about: {@code kind} ITEM or FIXTURE, its label and condition now. */
     public record Target(String kind, String id, String label, String labelVi, String condition) {
+
+        /** The thing the request is about; an item no longer active (lost, disposed) shows by id only. */
+        static Target of(vn.fpt.campusstay.service.inventory.RoomThings things, RequestStore.Request r) {
+            if (r.targetId() == null) {
+                return null;
+            }
+            try {
+                var t = things.thing(r.targetKind(), r.targetId());
+                return new Target(t.kind(), String.valueOf(t.id()), t.label(), t.labelVi(), t.condition());
+            } catch (ApiException gone) {
+                return new Target(r.targetKind(), String.valueOf(r.targetId()), r.title(), null, null);
+            }
+        }
     }
 
     public record Summary(long open, long urgent, long urgentUnassigned, long unassigned, Instant oldestUnassignedAt,
@@ -298,17 +311,8 @@ public class MaintenanceDeskService {
                 labels.staffOptions(List.of(r.buildingId())), visitHours(r.buildingId()));
     }
 
-    /** The thing the request is about; an item no longer active (lost, disposed) shows by id only. */
     private Target target(RequestStore.Request r) {
-        if (r.targetId() == null) {
-            return null;
-        }
-        try {
-            var t = things.thing(r.targetKind(), r.targetId());
-            return new Target(t.kind(), String.valueOf(t.id()), t.label(), t.labelVi(), t.condition());
-        } catch (ApiException gone) {
-            return new Target(r.targetKind(), String.valueOf(r.targetId()), r.title(), null, null);
-        }
+        return Target.of(things, r);
     }
 
     /** The Block's maintenance staff member with the fewest open requests (ties: by name). */

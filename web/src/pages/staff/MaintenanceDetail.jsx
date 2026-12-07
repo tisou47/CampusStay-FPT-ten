@@ -144,7 +144,7 @@ function RequestDetail({ r, staff, priorities }) {
   const mine = r.assignee && String(r.assignee.id) === String(user?.id)
   const someoneElse = isStaff && r.assignee && !mine
   // drafts are shown only to who wrote them
-  const actions = actionsFor({ status: r.statusCode, role, isAssignee: mine, isCreator: r.statusCode === 'DRAFT', supplyStatus: r.supplyStatus, targetKind: r.target?.kind })
+  const actions = actionsFor({ status: r.statusCode, role, isAssignee: mine, isCreator: r.statusCode === 'DRAFT', supplyStatus: r.supplyStatus, targetKind: r.target?.kind, kind: r.kind })
   const can = (a) => actions.includes(a)
   // The student hears of a new visit, not of the priority alone.
   const tells = studentRequest && visit.trim() !== (r.visitWindow ?? '')

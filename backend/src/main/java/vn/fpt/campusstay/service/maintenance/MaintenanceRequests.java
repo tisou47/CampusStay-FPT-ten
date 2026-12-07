@@ -17,8 +17,12 @@ public interface MaintenanceRequests {
      * @param toConfirm     the request waits for this student to confirm the fix
      */
     record StudentItem(String id, String title, String location, String category, Instant reportedAt, String status,
-            String assignee, String visitWindow, boolean reportedByYou, boolean toConfirm) {
+            String assignee, String visitWindow, boolean reportedByYou, boolean toConfirm, String kind,
+            MaintenanceDeskService.Target target) {
     }
+
+    /** The student's open requests (reported or to confirm): Submitted, In progress or Awaiting confirmation. */
+    long openOf(long studentId);
 
     /** Newest first; {@code termId} null = every Term. */
     List<StudentItem> ofStudent(long studentId, Long termId);

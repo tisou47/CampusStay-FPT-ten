@@ -314,6 +314,10 @@ public class MaintenanceActions {
         if ("REQUESTED".equals(r.supplyStatus()) || "DELIVERED".equals(r.supplyStatus())) {
             throw ApiException.conflict("SUPPLY_PENDING", "Receive the replacement before you finish the request.");
         }
+        // A Missing item is done only once replaced; an item found again is a cancel, not a repair.
+        if ("MISSING".equals(r.kind()) && !"RECEIVED".equals(r.supplyStatus())) {
+            throw ApiException.conflict("SUPPLY_NEEDED", "A missing item is done once its replacement is received. If it was found, cancel the request.");
+        }
         if (!"STUDENT_DAMAGE".equals(cause) && !"WEAR".equals(cause)) {
             throw FieldErrors.single("cause", "Choose the cause: damaged by students or wear.");
         }
