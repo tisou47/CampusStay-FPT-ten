@@ -34,8 +34,8 @@ class InspectionRoomRecords implements RoomRecords {
     public List<Item> of(long roomId, int limit) {
         return jdbc.sql("""
                 SELECT r.id, r.run_date, coalesce(s.name, 'Inspection') AS name, ir.status, ir.inspected_at,
-                       (SELECT count(*) FROM mnt_inspection_result x
-                        WHERE x.inspection_room_id = ir.id AND x.result = 'FAIL') AS failed
+                       (SELECT count(*) FROM mnt_inspection_finding x
+                        WHERE x.inspection_room_id = ir.id AND x.condition IN ('NEEDS_REPAIR', 'MISSING')) AS failed
                 FROM mnt_inspection_room ir JOIN mnt_inspection_run r ON r.id = ir.run_id
                 LEFT JOIN mnt_inspection_schedule s ON s.id = r.schedule_id
                 WHERE ir.room_id = :room ORDER BY r.run_date DESC, r.id DESC LIMIT :limit
@@ -44,7 +44,7 @@ class InspectionRoomRecords implements RoomRecords {
                     Timestamp inspected = rs.getTimestamp("inspected_at");
                     long failed = rs.getLong("failed");
                     return new Item("inspection", String.valueOf(rs.getLong("id")), rs.getString("name"),
-                            failed == 0 ? "No item failed" : failed + (failed == 1 ? " item failed" : " items failed"),
+                            failed == 0 ? "All fine" : failed + (failed == 1 ? " thing needs attention" : " things need attention"),
                             STATUSES.get(rs.getString("status")),
                             inspected != null ? inspected.toInstant()
                                     : rs.getDate("run_date").toLocalDate().atStartOfDay(TimeConfig.CAMPUS_ZONE)

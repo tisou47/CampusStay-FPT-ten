@@ -6,56 +6,44 @@ import { getLang } from '@/i18n'
  */
 export function typeName(o) {
   if (!o) return ''
-  const vi = o.typeVi ?? o.nameVi
-  const en = o.type ?? o.name
+  const vi = o.typeVi ?? o.nameVi ?? o.labelVi
+  const en = o.type ?? o.name ?? o.label
   return (getLang() === 'vi' ? vi : en) || en || vi || ''
 }
 
 /**
- * The condition of a furniture item (inspections, check-in inventories, check-outs) in the language in use. Its own
+ * Conditions of the things of a Room (spec 2026-12-07 §2): a furniture item is Usable, Needs repair or Missing; a room
+ * fixture (water pipes, wiring, sockets, ceiling lights, toilet, washbasin) has No problem or Needs repair. Their own
  * words, not the shared dictionary: there "Missing" means "not there yet" (Chưa có), here an item that is gone (Thiếu).
  */
-const CONDITION_VI = { Good: 'Tốt', Worn: 'Hao mòn', Damaged: 'Hư hỏng', Missing: 'Thiếu' }
-export const CONDITIONS = ['Good', 'Worn', 'Damaged', 'Missing']
-export const conditionTone = { Good: 'success', Worn: 'info', Damaged: 'error', Missing: 'warning' }
+const CONDITION_VI = { Usable: 'Dùng được', 'Needs repair': 'Cần sửa', Missing: 'Thiếu', 'No problem': 'Không có vấn đề' }
+export const CONDITIONS = ['Usable', 'Needs repair', 'Missing']
+export const FIXTURE_CONDITIONS = ['No problem', 'Needs repair']
+export const conditionTone = { Usable: 'success', 'No problem': 'success', 'Needs repair': 'error', Missing: 'warning' }
 
-/**
- * Resolves a handover condition label ('Good' | 'Worn' | 'Damaged' | 'Missing') using Admin › Furniture types levels
- * when provided, falling back to the standard Vietnamese/English labels.
- */
-export const conditionName = (value, levels) => {
-  if (!value) return ''
-  const match = Array.isArray(levels) ? levels.find((l) => l.handoverKey === value) : null
-  if (match) {
-    const label = getLang() === 'vi' ? match.nameVi : match.name
-    if (label) return label
-  }
-  return getLang() === 'vi' ? CONDITION_VI[value] ?? value : value
+/** The API's codes (USABLE, NEEDS_REPAIR, MISSING, OK) or labels, as the label. */
+const CODES = { USABLE: 'Usable', NEEDS_REPAIR: 'Needs repair', MISSING: 'Missing', OK: 'No problem' }
+export const conditionLabel = (value) => (value ? CODES[value] ?? value : '')
+
+/** A condition in the language in use (the second argument is ignored: conditions are fixed, not Admin data). */
+export const conditionName = (value) => {
+  const label = conditionLabel(value)
+  if (!label) return ''
+  return getLang() === 'vi' ? CONDITION_VI[label] ?? label : label
 }
 
-/** Select options of the four conditions, labelled in the language in use (from Admin levels when available). */
-export const conditionOptions = (levels, { showLoss = false } = {}) =>
-  CONDITIONS.map((value) => {
-    const match = Array.isArray(levels) ? levels.find((l) => l.handoverKey === value) : null
-    const name = conditionName(value, levels)
-    return {
-      value,
-      label: showLoss && match ? `${name} (${match.lossPercent}%)` : name,
-    }
-  })
+/** A line key of a report ("fixture-3") or a thing's kind ("FIXTURE") names a fixture. */
+export const isFixture = (keyOrKind) => keyOrKind === 'FIXTURE' || String(keyOrKind ?? '').startsWith('fixture-')
 
-/** Loss % map ({ Good, Worn, Damaged, Missing }) from Admin condition levels with fallback rates. */
-export const conditionLossRates = (levels, fallback = { Good: 0, Worn: 25, Damaged: 50, Missing: 100 }) => {
-  const out = { ...fallback }
-  if (Array.isArray(levels)) {
-    for (const l of levels) {
-      if (l.handoverKey && l.lossPercent != null) {
-        out[l.handoverKey] = l.lossPercent
-      }
-    }
-  }
-  return out
-}
+/** Select options of the conditions, labelled in the language in use: a fixture's two, else an item's three. */
+export const conditionOptions = (_levels, { fixture = false } = {}) =>
+  (fixture ? FIXTURE_CONDITIONS : CONDITIONS).map((value) => ({ value, label: conditionName(value) }))
+
+/** The condition nothing is wrong with, for an item or a fixture. */
+export const fineCondition = (keyOrKind) => (isFixture(keyOrKind) ? 'No problem' : 'Usable')
+
+/** Worse than fine: a line that may open a request or a charge. */
+export const isWorse = (value) => ['Needs repair', 'Missing'].includes(conditionLabel(value))
 
 /** "1 × Air conditioner" lines of a conformance list, joined. */
 export const countLines = (lines) => (lines ?? []).map((l) => `${l.quantity} × ${typeName(l)}`).join(' · ')

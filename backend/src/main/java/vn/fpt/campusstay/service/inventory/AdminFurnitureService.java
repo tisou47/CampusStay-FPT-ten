@@ -37,26 +37,22 @@ public class AdminFurnitureService {
      * @param items items of the type that are not disposed
      */
     public record TypeItem(String id, String code, String name, String nameVi, String category, boolean definesClass,
-            String status, String use, Long price, long items) {
+            String status, String use, Long price, Long repairFee, long items) {
     }
 
-    /**
-     * {@code conditions}: the condition levels, best first, with the share of the price an item in each is still
-     * worth; the Admin sets the shares ({@link #setConditions}).
-     */
-    public record TypePage(List<TypeItem> items, List<String> categories, List<String> uses,
-            List<Condition> conditions) {
+    /** {@code fixtureKinds}: the six fixed room systems (V195) whose repair fees each Room Class sets. */
+    public record TypePage(List<TypeItem> items, List<String> categories, List<String> uses, List<FixtureKind> fixtureKinds) {
     }
 
-    public record Condition(String code, String name, String nameVi, int percent) {
+    public record FixtureKind(String code, String system, String name, String nameVi) {
     }
 
-    /** {@code code}: an existing level's, or empty for a new one. */
-    public record ConditionValue(String code, String name, String nameVi, Integer percent) {
+    /** Repair fee (VND) of one fixture kind in a Room Class; {@code fee} null: the default parameter applies. */
+    public record FixtureFee(String kind, String name, String nameVi, Long fee) {
     }
 
     public record TypeValues(String code, String name, String nameVi, String category, Boolean definesClass,
-            String status, String use, Long price) {
+            String status, String use, Long price, Long repairFee) {
     }
 
 
@@ -79,12 +75,10 @@ public class AdminFurnitureService {
     static final Map<String, String> USES = Map.of("PERSONAL", "Personal", "SHARED", "Shared");
     private static final int MAX_QUANTITY = 20;
 
-    /** Condition levels the Room handover maps its conditions to (INV's {@code Inventory.conditionLoss}). */
-    private static final List<String> USED_LEVELS = List.of("INTACT", "PARTLY_DAMAGED", "MOSTLY_DAMAGED", "DESTROYED");
     private static final long MAX_PRICE = 1_000_000_000L;
 
     private record Type(long id, String code, String name, String nameVi, String category, boolean definesClass,
-            String status, String use, Long price) {
+            String status, String use, Long price, Long repairFee) {
     }
 
     private final JdbcClient jdbc;
@@ -111,10 +105,10 @@ public class AdminFurnitureService {
                 .forEach(e -> counts.put(e.getKey(), e.getValue()));
         List<TypeItem> items = allTypes().stream()
                 .map(t -> new TypeItem(String.valueOf(t.id()), t.code(), t.name(), t.nameVi(), CATEGORIES.get(t.category()),
-                        t.definesClass(), statusLabel(t.status()), USES.get(t.use()), t.price(),
+                        t.definesClass(), statusLabel(t.status()), USES.get(t.use()), t.price(), t.repairFee(),
                         counts.getOrDefault(t.id(), 0L)))
                 .toList();
-        return new TypePage(items, List.copyOf(CATEGORIES.values()), List.of("Personal", "Shared"), conditions());
+        return new TypePage(items, List.copyOf(CATEGORIES.values()), List.of("Personal", "Shared"), fixtureKinds());
     }
 
     @Transactional
@@ -123,14 +117,14 @@ public class AdminFurnitureService {
         Valid v = validate(values, null);
         long id = jdbc.sql("""
                 INSERT INTO inv_furniture_type (code, name, name_vi, category, defines_class, status, use_scope, unit_price,
-                                                sort_order)
-                VALUES (:code, :name, :nameVi, :category, :defines, :status, :use, :price,
+                                                repair_fee, sort_order)
+                VALUES (:code, :name, :nameVi, :category, :defines, :status, :use, :price, :fee,
                         (SELECT coalesce(max(sort_order), 0) + 1 FROM inv_furniture_type))
                 RETURNING id
                 """)
                 .param("code", v.code()).param("name", v.name()).param("nameVi", v.nameVi())
                 .param("category", v.category()).param("defines", v.definesClass()).param("status", v.status())
-                .param("use", v.use()).param("price", v.price())
+                .param("use", v.use()).param("price", v.price()).param("fee", v.repairFee())
                 .query(Long.class).single();
         Map<String, Object> created = new LinkedHashMap<>();
         created.put("code", v.code());
@@ -162,16 +156,18 @@ public class AdminFurnitureService {
         put(change, "status", statusLabel(before.status()), statusLabel(v.status()));
         put(change, "use", USES.get(before.use()), USES.get(v.use()));
         put(change, "price", before.price() == null ? "—" : before.price(), v.price() == null ? "—" : v.price());
+        put(change, "repairFee", before.repairFee() == null ? "—" : before.repairFee(),
+                v.repairFee() == null ? "—" : v.repairFee());
         if (!change.isEmpty()) {
             jdbc.sql("""
                     UPDATE inv_furniture_type SET name = :name, name_vi = :nameVi, category = :category,
-                           defines_class = :defines, status = :status, use_scope = :use, unit_price = :price,
+                           defines_class = :defines, status = :status, use_scope = :use, unit_price = :price, repair_fee = :fee,
                            updated_at = app_now(), version = version + 1
                     WHERE id = :id
                     """)
                     .param("name", v.name()).param("nameVi", v.nameVi()).param("category", v.category())
                     .param("defines", v.definesClass()).param("status", v.status()).param("use", v.use())
-                    .param("price", v.price()).param("id", id)
+                    .param("price", v.price()).param("fee", v.repairFee()).param("id", id)
                     .update();
             audit.record("FURNITURE_TYPE_UPDATED", AuditLog.Tone.INFO, "Furniture type", id, v.name(), change);
             if (!before.use().equals(v.use())) {
@@ -238,109 +234,68 @@ public class AdminFurnitureService {
                 Map.of("requirements", described.isEmpty() ? "None" : described));
     }
 
-    /**
-     * Replaces the condition levels: a level sent with its code is renamed or revalued, one without a code is added,
-     * one left out is removed. Each needs its own Vietnamese name (the English one is optional) and a value from 0 to
-     * 100 %; at least one stays. They are listed by value, best first.
-     */
-    @Transactional
-    public void setConditions(List<ConditionValue> values) {
+    /** The repair fee of each fixture kind in a Room Class (null: maintenance.fixture_default_fee applies). */
+    @Transactional(readOnly = true)
+    public List<FixtureFee> fixtureFees(long roomClassId) {
         currentUser.require(Permission.MANAGE_BUILDINGS);
-        Map<String, Condition> before = conditions().stream()
-                .collect(Collectors.toMap(Condition::code, c -> c, (x, y) -> x, LinkedHashMap::new));
-        List<ConditionValue> list = values == null ? List.of() : values.stream().filter(Objects::nonNull).toList();
-        FieldErrors errors = new FieldErrors();
-        errors.check(!list.isEmpty(), "items", "Keep at least one condition level.");
-        Set<String> codes = new HashSet<>();
-        Set<String> names = new HashSet<>();
-        Set<String> namesVi = new HashSet<>();
-        List<ConditionValue> clean = new ArrayList<>();
-        for (ConditionValue c : list) {
-            String code = c.code() == null || c.code().isBlank() ? null : c.code().trim().toUpperCase(Locale.ROOT);
-            String nameVi = c.nameVi() == null ? "" : c.nameVi().trim();
-            // The English name is optional: a level keeps its own, a new one takes the Vietnamese name.
-            String sentName = c.name() == null ? "" : c.name().trim();
-            String name = !sentName.isEmpty() ? sentName
-                    : code != null && before.containsKey(code) ? before.get(code).name() : nameVi;
-            if (code != null && (!before.containsKey(code) || !codes.add(code))) {
-                errors.add("items", "This condition level does not exist.");
-            } else if (name.isEmpty() || name.length() > 60 || nameVi.isEmpty() || nameVi.length() > 60) {
-                errors.add("items", "Enter a name of at most 60 characters.");
-            } else if (!names.add(name.toLowerCase(Locale.ROOT)) || !namesVi.add(nameVi.toLowerCase(Locale.ROOT))) {
-                errors.add("items", "Give each condition level its own name.");
-            } else if (c.percent() == null || c.percent() < 0 || c.percent() > 100) {
-                errors.add("items", "Enter a value from 0 to 100 %.");
-            }
-            if (errors.has("items")) {
-                break;
-            }
-            clean.add(new ConditionValue(code, name, nameVi, c.percent()));
-        }
-        // Inspections, check-in inventories and check-outs record their conditions on these four levels.
-        if (!errors.has("items") && USED_LEVELS.stream().anyMatch(l -> before.containsKey(l) && !codes.contains(l))) {
-            errors.add("items", "Keep the first four levels: inspections, check-in inventories and check-outs use them.");
-        }
-        errors.throwIfAny();
-        Map<String, Object> change = new LinkedHashMap<>();
-        for (Condition c : before.values()) {
-            if (!codes.contains(c.code())) {
-                jdbc.sql("DELETE FROM inv_furniture_condition WHERE code = :c").param("c", c.code()).update();
-                change.put(c.name(), List.of(c.percent() + " %", "removed"));
-            }
-        }
-        // Best first: by value, ties in the order sent.
-        List<ConditionValue> sorted = new ArrayList<>(clean);
-        sorted.sort(Comparator.comparing(ConditionValue::percent).reversed());
-        int order = 1;
-        for (ConditionValue c : sorted) {
-            Condition old = c.code() == null ? null : before.get(c.code());
-            if (old == null) {
-                jdbc.sql("""
-                        INSERT INTO inv_furniture_condition (code, name, name_vi, value_percent, sort_order)
-                        VALUES (:code, :name, :nameVi, :p, :order)
-                        """).param("code", newConditionCode()).param("name", c.name()).param("nameVi", c.nameVi())
-                        .param("p", c.percent()).param("order", order).update();
-                change.put(c.name(), List.of("added", c.percent() + " %"));
-            } else {
-                jdbc.sql("""
-                        UPDATE inv_furniture_condition SET name = :name, name_vi = :nameVi, value_percent = :p,
-                               sort_order = :order, updated_at = app_now()
-                        WHERE code = :code
-                        """).param("name", c.name()).param("nameVi", c.nameVi()).param("p", c.percent())
-                        .param("order", order).param("code", old.code()).update();
-                if (old.percent() != c.percent() || !old.name().equals(c.name()) || !old.nameVi().equals(c.nameVi())) {
-                    change.put(c.name(), List.of(old.name() + " " + old.percent() + " %", c.name() + " " + c.percent() + " %"));
-                }
-            }
-            order++;
-        }
-        if (!change.isEmpty()) {
-            audit.record("FURNITURE_CONDITIONS_SET", AuditLog.Tone.INFO, "Furniture condition", null,
-                    "Condition levels", change);
-        }
+        requireRoomClass(roomClassId);
+        return jdbc.sql("""
+                SELECT k.code, k.name, k.name_vi, f.repair_fee FROM inv_fixture_kind k
+                LEFT JOIN inv_fixture_fee f ON f.kind = k.code AND f.room_class_id = :rc ORDER BY k.sort_order
+                """).param("rc", roomClassId)
+                .query((rs, i) -> new FixtureFee(rs.getString("code"), rs.getString("name"), rs.getString("name_vi"),
+                        rs.getObject("repair_fee", Long.class)))
+                .list();
     }
 
-    /** LEVEL_1, LEVEL_2, … : the first code no level has. */
-    private String newConditionCode() {
-        Set<String> taken = new HashSet<>(jdbc.sql("SELECT code FROM inv_furniture_condition").query(String.class).list());
-        for (int i = 1; ; i++) {
-            if (!taken.contains("LEVEL_" + i)) {
-                return "LEVEL_" + i;
+    /** Sets the fixture repair fees of a Room Class; a kind sent without a fee falls back to the default. */
+    @Transactional
+    public List<FixtureFee> setFixtureFees(long roomClassId, List<FixtureFee> values) {
+        currentUser.require(Permission.MANAGE_BUILDINGS);
+        requireRoomClass(roomClassId);
+        Set<String> kinds = new HashSet<>(jdbc.sql("SELECT code FROM inv_fixture_kind").query(String.class).list());
+        FieldErrors errors = new FieldErrors();
+        List<FixtureFee> list = values == null ? List.of() : values.stream().filter(Objects::nonNull).toList();
+        for (FixtureFee v : list) {
+            errors.check(v.kind() != null && kinds.contains(v.kind()), "items", "Choose a fixture from the list.");
+            errors.check(v.fee() == null || v.fee() >= 0 && v.fee() <= MAX_PRICE, "items",
+                    "Enter a repair fee from 0 to 1,000,000,000 VND.");
+        }
+        errors.throwIfAny();
+        for (FixtureFee v : list) {
+            if (v.fee() == null) {
+                jdbc.sql("DELETE FROM inv_fixture_fee WHERE room_class_id = :rc AND kind = :k").param("rc", roomClassId)
+                        .param("k", v.kind()).update();
+            } else {
+                jdbc.sql("""
+                        INSERT INTO inv_fixture_fee (room_class_id, kind, repair_fee) VALUES (:rc, :k, :fee)
+                        ON CONFLICT (room_class_id, kind) DO UPDATE SET repair_fee = EXCLUDED.repair_fee
+                        """).param("rc", roomClassId).param("k", v.kind()).param("fee", v.fee()).update();
             }
+        }
+        audit.record("FIXTURE_FEES_SET", AuditLog.Tone.INFO, "Room Class", roomClassId, "Fixture repair fees",
+                Map.of("items", list.size()));
+        return fixtureFees(roomClassId);
+    }
+
+    private void requireRoomClass(long roomClassId) {
+        if (jdbc.sql("SELECT count(*) FROM cfg_room_class WHERE id = :id").param("id", roomClassId).query(Long.class)
+                .single() == 0) {
+            throw ApiException.notFound("This Room Class does not exist.");
         }
     }
 
     // ---------------------------------------------------------------- helpers
 
-    private List<Condition> conditions() {
-        return jdbc.sql("SELECT code, name, name_vi, value_percent FROM inv_furniture_condition ORDER BY value_percent DESC, sort_order")
-                .query((rs, i) -> new Condition(rs.getString("code"), rs.getString("name"), rs.getString("name_vi"),
-                        rs.getInt("value_percent")))
+    private List<FixtureKind> fixtureKinds() {
+        return jdbc.sql("SELECT code, system, name, name_vi FROM inv_fixture_kind ORDER BY sort_order")
+                .query((rs, i) -> new FixtureKind(rs.getString("code"), rs.getString("system"), rs.getString("name"),
+                        rs.getString("name_vi")))
                 .list();
     }
 
     private record Valid(String code, String name, String nameVi, String category, boolean definesClass, String status,
-            String use, Long price) {
+            String use, Long price, Long repairFee) {
     }
 
     private Valid validate(TypeValues values, Type before) {
@@ -384,8 +339,11 @@ public class AdminFurnitureService {
         Long price = values.price();
         errors.check(price == null || price >= 0 && price <= MAX_PRICE, "price",
                 "Enter a price from 0 to 1,000,000,000 VND.");
+        Long repairFee = values.repairFee();
+        errors.check(repairFee == null || repairFee >= 0 && repairFee <= MAX_PRICE, "repairFee",
+                "Enter a repair fee from 0 to 1,000,000,000 VND.");
         errors.throwIfAny();
-        return new Valid(code, name, nameVi, category, Boolean.TRUE.equals(values.definesClass()), status, use, price);
+        return new Valid(code, name, nameVi, category, Boolean.TRUE.equals(values.definesClass()), status, use, price, repairFee);
     }
 
     private List<Type> allTypes() {
@@ -395,7 +353,8 @@ public class AdminFurnitureService {
     private static Type type(java.sql.ResultSet rs) throws java.sql.SQLException {
         return new Type(rs.getLong("id"), rs.getString("code"), rs.getString("name"), rs.getString("name_vi"),
                 rs.getString("category"), rs.getBoolean("defines_class"), rs.getString("status"),
-                rs.getString("use_scope"), rs.getObject("unit_price", Long.class));
+                rs.getString("use_scope"), rs.getObject("unit_price", Long.class),
+                rs.getObject("repair_fee", Long.class));
     }
 
     private static void put(Map<String, Object> change, String key, Object before, Object after) {

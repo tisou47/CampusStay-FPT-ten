@@ -6,7 +6,6 @@ export default {
   "{room} saved": "Đã lưu {room}",
   "{ids} created in maintenance.": "Đã tạo {ids} trong Bảo trì.",
   "Could not save the room": "Không lưu được phòng",
-  "What is wrong?": "Có vấn đề gì?",
   "{n} failed items will create maintenance requests": "{n} mục không đạt sẽ tạo yêu cầu bảo trì",
   "Save room": "Lưu phòng",
   "Results submitted": "Đã nộp kết quả",

@@ -18,10 +18,10 @@ import vn.fpt.campusstay.service.inventory.AdminFurnitureService;
 class AdminFurnitureController {
 
     record TypeRequest(String code, String name, String nameVi, String category, Boolean definesClass, String status,
-            String use, Long price) {
+            String use, Long price, Long repairFee) {
     }
 
-    record ConditionsRequest(List<AdminFurnitureService.ConditionValue> items) {
+    record FixtureFeesRequest(List<AdminFurnitureService.FixtureFee> items) {
     }
 
     record RequirementsRequest(List<AdminFurnitureService.RequirementValue> items) {
@@ -51,10 +51,14 @@ class AdminFurnitureController {
         return new Saved(String.valueOf(furniture.updateType(id, values(body))));
     }
 
-    @PutMapping("/admin/furniture-conditions")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    void setConditions(@RequestBody ConditionsRequest body) {
-        furniture.setConditions(body.items());
+    @GetMapping("/admin/room-classes/{id}/fixture-fees")
+    List<AdminFurnitureService.FixtureFee> fixtureFees(@PathVariable long id) {
+        return furniture.fixtureFees(id);
+    }
+
+    @PutMapping("/admin/room-classes/{id}/fixture-fees")
+    List<AdminFurnitureService.FixtureFee> setFixtureFees(@PathVariable long id, @RequestBody FixtureFeesRequest body) {
+        return furniture.setFixtureFees(id, body.items());
     }
 
     @GetMapping("/admin/room-class-requirements")
@@ -70,6 +74,6 @@ class AdminFurnitureController {
 
     private static AdminFurnitureService.TypeValues values(TypeRequest b) {
         return new AdminFurnitureService.TypeValues(b.code(), b.name(), b.nameVi(), b.category(), b.definesClass(),
-                b.status(), b.use(), b.price());
+                b.status(), b.use(), b.price(), b.repairFee());
     }
 }

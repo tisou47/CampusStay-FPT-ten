@@ -16,7 +16,7 @@ import { Tooltip } from '@/components/ui/Tooltip'
 import { DateTimePicker } from '@/components/ui/date-time'
 import { t, tx } from '@/i18n'
 import { cx } from '@/lib/cx'
-import { conditionOptions, typeName } from '@/lib/furniture'
+import { conditionOptions, fineCondition, isFixture, typeName } from '@/lib/furniture'
 import { parseReading } from '@/lib/numbers'
 import { campusToday, formatDate, formatDateTime, formatNumber, formatTime } from '@/lib/format'
 import { StatusBadge } from './Badges'
@@ -284,7 +284,7 @@ export function VerificationModal({ detail, prefill = {}, onClose }) {
   // prefill: the comparison's conclusions ({ itemId | 'electricity' | 'water': 'base' | 'student' }) start the form.
   const pick = (key, record, student, current) => (current != null ? current : prefill[key] === 'base' ? record : student)
   const [items, setItems] = useState(
-    Object.fromEntries(detail.items.map((i) => [i.itemId, { condition: pick(String(i.itemId), i.baseline, i.condition, i.verified) ?? i.condition ?? 'Good', note: i.verifiedNote ?? '' }])),
+    Object.fromEntries(detail.items.map((i) => [i.itemId, { condition: pick(String(i.itemId), i.baseline, i.condition, i.verified) ?? i.condition ?? fineCondition(i.itemId), note: i.verifiedNote ?? '' }])),
   )
   const [electricity, setElectricity] = useState(pick('electricity', detail.electricity?.baseline, detail.electricity?.student, detail.electricity?.verified) ?? '')
   const [water, setWater] = useState(pick('water', detail.water?.baseline, detail.water?.student, detail.water?.verified) ?? '')
@@ -377,7 +377,7 @@ export function VerificationModal({ detail, prefill = {}, onClose }) {
                     aria-label={t('Condition of {item}', { item: i.assetCode })}
                     value={items[i.itemId].condition}
                     onChange={(e) => setItems((s) => ({ ...s, [i.itemId]: { ...s[i.itemId], condition: e.target.value } }))}
-                    options={conditionOptions()}
+                    options={conditionOptions(null, { fixture: isFixture(i.itemId) })}
                   />
                 </Td>
                 <Td>
@@ -463,7 +463,7 @@ export function VisitModal({ window: w, onClose, onSave, pending }) {
   )
 }
 
-/** The late report: accept items as there before the student (Damaged or Missing), or keep them as recorded. */
+/** The late report: accept things as there before the student (Needs repair or Missing), or keep them as recorded. */
 function LateModal({ detail, onClose, onSave, pending }) {
   const [lateItems, setLateItems] = useState({})
   return (
@@ -498,7 +498,11 @@ function LateModal({ detail, onClose, onSave, pending }) {
                   aria-label={t('Accept {item} from the late report', { item: i.assetCode })}
                   value={lateItems[i.itemId] ?? ''}
                   onChange={(e) => setLateItems((s) => ({ ...s, [i.itemId]: e.target.value }))}
-                  options={[{ value: '', label: 'Keep as recorded' }, { value: 'Damaged', label: 'Accept as Damaged' }, { value: 'Missing', label: 'Accept as Missing' }]}
+                  options={[
+                    { value: '', label: 'Keep as recorded' },
+                    { value: 'Needs repair', label: 'Accept as Needs repair' },
+                    ...(isFixture(i.itemId) ? [] : [{ value: 'Missing', label: 'Accept as Missing' }]),
+                  ]}
                 />
               </div>
             </li>

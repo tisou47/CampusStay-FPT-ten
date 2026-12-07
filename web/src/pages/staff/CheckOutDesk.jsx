@@ -15,7 +15,7 @@ import { EmptyBlock, QueryState, TableStatus } from '@/components/ui/States'
 import { Table, TBody, THead, Td, Th, Tr, TwoLine } from '@/components/ui/Table'
 import { StatusTag, Tag } from '@/components/ui/Tag'
 import { cx } from '@/lib/cx'
-import { conditionName, conditionTone, typeName } from '@/lib/furniture'
+import { conditionName, conditionTone, isWorse, typeName } from '@/lib/furniture'
 import { formatDate, formatDateTime, formatNumber, formatVnd } from '@/lib/format'
 import { parseReading } from '@/lib/numbers'
 import { DetailFacts } from '@/components/ui/DetailFacts'
@@ -228,7 +228,7 @@ export function CheckOutPanel({ d, embedded = false }) {
   useEffect(() => {
     if (!fData) return
     if (fData.saved && !condition) {
-      const hasIssue = (fData.items ?? []).some((i) => i.atCheckOut && i.atCheckOut !== 'Good') || fData.total > 0
+      const hasIssue = (fData.items ?? []).some((i) => isWorse(i.atCheckOut)) || fData.total > 0
       setCondition(hasIssue ? 'damaged' : 'good')
     }
   }, [fData, condition])
@@ -244,8 +244,7 @@ export function CheckOutPanel({ d, embedded = false }) {
           key: i.itemId,
           name: typeName(i),
           assetCode: i.assetCode,
-          condition: i.atCheckOut ?? 'Damaged',
-          percent: i.percent ?? 0,
+          condition: i.atCheckOut ?? 'Needs repair',
           personal: Boolean(i.personal),
           split: i.sharedWith ?? 1,
           fullAmount: i.fullAmount ?? i.amount,
@@ -258,7 +257,6 @@ export function CheckOutPanel({ d, embedded = false }) {
           name: typeName(l.item),
           assetCode: l.item.assetCode,
           condition: l.answer.condition,
-          percent: l.deltaPct,
           personal: Boolean(l.item.personal),
           split: l.split,
           fullAmount: l.fullAmount,
@@ -596,7 +594,6 @@ export function CheckOutPanel({ d, embedded = false }) {
                       <div key={l.key} className="flex items-start justify-between gap-2">
                         <span className="min-w-0">
                           {l.name} ({l.assetCode}) · {conditionName(l.condition)}
-                          {l.percent > 0 ? ` ${l.percent}%` : ''}
                           {l.split > 1
                             ? ` · ${t('Shared · {full} ÷ {n} residents', { full: formatVnd(l.fullAmount), n: l.split })}`
                             : ''}
@@ -824,7 +821,6 @@ export function CheckOutPanel({ d, embedded = false }) {
                           <div key={l.key} className="flex items-start justify-between gap-2">
                             <span className="min-w-0">
                               {l.name} ({l.assetCode}) · {conditionName(l.condition)}
-                              {l.percent > 0 ? ` ${l.percent}%` : ''}
                               {l.split > 1
                                 ? ` · ${t('Shared · {full} ÷ {n} residents', { full: formatVnd(l.fullAmount), n: l.split })}`
                                 : ''}

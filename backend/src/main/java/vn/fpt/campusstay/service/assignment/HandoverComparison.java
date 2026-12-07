@@ -9,7 +9,7 @@ import java.util.Set;
 
 /**
  * Compares a student's check-in inventory with the Room's record before it (an inspection, another inventory or a
- * check-out). Good and Worn count as the same; an item the record does not know is never a difference. The meters
+ * check-out). The conditions must be equal; a line the record does not know is never a difference. The meters
  * may have moved by at most {@code max(tolerance, use per resident and hour × the person-hours lived in the Room since
  * the reading)} (the caller adds up each resident's hours since their arrival or the reading, whichever is later),
  * and gone down by at most the lower tolerance (meters only go up: a lower reading is a misreading or a wrong record).
@@ -24,7 +24,7 @@ import java.util.Set;
 final class HandoverComparison {
 
     /** @param condition the student's answer; {@code baseline} the record's, null when it has none */
-    record Item(long itemId, String label, String condition, String baseline) {
+    record Item(String key, String label, String condition, String baseline) {
     }
 
     /** The parameters of section "Room handover". */
@@ -44,19 +44,14 @@ final class HandoverComparison {
      * @param notes      one line per difference, for Staff
      * @param mismatched the items that differ
      */
-    record Result(String level, List<String> notes, Set<Long> mismatched) {
+    record Result(String level, List<String> notes, Set<String> mismatched) {
     }
 
     private HandoverComparison() {
     }
 
-    /** Good and Worn are the same state of use; otherwise the conditions must be equal. */
     static boolean same(String a, String b) {
-        return a.equals(b) || used(a) && used(b);
-    }
-
-    private static boolean used(String condition) {
-        return condition.equals("GOOD") || condition.equals("WORN");
+        return a.equals(b);
     }
 
     /** The most a meter may have moved since the baseline reading. */
@@ -74,13 +69,13 @@ final class HandoverComparison {
     static Result compare(List<Item> items, BigDecimal electricity, BigDecimal baseElectricity, BigDecimal water,
             BigDecimal baseWater, long hours, int residents, Limits limits) {
         List<String> notes = new ArrayList<>();
-        Set<Long> mismatched = new LinkedHashSet<>();
+        Set<String> mismatched = new LinkedHashSet<>();
         boolean major = false;
         for (Item item : items) {
             if (item.baseline() == null || item.condition() == null || same(item.condition(), item.baseline())) {
                 continue;
             }
-            mismatched.add(item.itemId());
+            mismatched.add(item.key());
             notes.add(item.label() + ": " + label(item.baseline()) + " → " + label(item.condition()));
             if (item.condition().equals("MISSING")) {
                 major = true;
@@ -121,12 +116,6 @@ final class HandoverComparison {
     }
 
     static String label(String condition) {
-        return switch (condition) {
-            case "GOOD" -> "Good";
-            case "WORN" -> "Worn";
-            case "DAMAGED" -> "Damaged";
-            case "MISSING" -> "Missing";
-            default -> condition;
-        };
+        return HandoverCore.label(condition);
     }
 }

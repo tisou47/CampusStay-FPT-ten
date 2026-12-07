@@ -42,9 +42,12 @@ class InventoryDemoData implements DemoData {
         // Damage recorded while trying a stage (inspections, inventories, check-outs) goes with the business data:
         // the base data has no broken item.
         jdbc.execute("""
-                UPDATE inv_furniture_item SET status = CASE WHEN room_id IS NULL THEN 'IN_STORE' ELSE 'IN_USE' END,
-                       condition = 'GOOD', updated_at = app_now(), version = version + 1
-                WHERE status IN ('BROKEN', 'IN_REPAIR') OR condition <> 'GOOD'
+                UPDATE inv_furniture_item SET condition = 'USABLE', updated_at = app_now(), version = version + 1
+                WHERE status = 'ACTIVE' AND condition <> 'USABLE'
+                """);
+        jdbc.execute("""
+                UPDATE inv_room_fixture SET condition = 'OK', updated_at = app_now(), version = version + 1
+                WHERE condition <> 'OK'
                 """);
     }
 

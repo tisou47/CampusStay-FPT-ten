@@ -12,9 +12,8 @@ import vn.fpt.campusstay.service.assignment.Residences;
 import vn.fpt.campusstay.service.inventory.Inventory;
 
 /**
- * Which students hear about a Maintenance Request: the student who reported it, or, for a request the back office
- * opened in a Room (an inspection, a check-in or check-out finding), the students living in that Room now. They see
- * it in their requests and are told when Staff plan a visit or change its status, since Staff may come into their Room.
+ * Which students hear about a Maintenance Request: the student who confirms its fix (who reported it, or whose
+ * check-in report found the problem). Staff requests in empty Rooms reach nobody.
  */
 @Component
 class RequestAudience {
@@ -36,7 +35,10 @@ class RequestAudience {
     }
 
     Set<Long> of(RequestStore.Request r) {
-        return r.source().equals("STUDENT") ? Set.of(r.reporterId()) : residentsOf(r.roomId());
+        if (r.confirmBy() != null) {
+            return Set.of(r.confirmBy());
+        }
+        return r.source().equals("STUDENT") ? Set.of(r.reporterId()) : Set.of();
     }
 
     /** Tells each student of the request about a change ({@code message}: the public text, or null). */

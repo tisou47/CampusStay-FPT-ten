@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
-import { ArrowLeft, BedDouble, ClipboardCheck, Gauge, KeyRound, Package, Wrench } from 'lucide-react'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
+import { ArrowLeft, BedDouble, ClipboardCheck, Gauge, History, KeyRound, Package, Plug, Wrench } from 'lucide-react'
 import { api } from '@/api/endpoints'
 import { useQuery } from '@/api/hooks'
 import { useSession } from '@/app/session'
@@ -10,8 +10,8 @@ import { Breadcrumb, Card } from '@/components/ui/Display'
 import { ErrorState, LoadingState } from '@/components/ui/States'
 import { StatusTag, Tag } from '@/components/ui/Tag'
 import { cx } from '@/lib/cx'
-import { countLines, typeName } from '@/lib/furniture'
-import { formatDate, formatNumber } from '@/lib/format'
+import { conditionLabel, conditionName, conditionTone, countLines, typeName } from '@/lib/furniture'
+import { formatDate, formatDateTime, formatNumber } from '@/lib/format'
 import { useRoleBase } from '@/lib/useRoleBase'
 import { t, tr } from '@/i18n'
 import { SetCodeModal } from './DoorCodes'
@@ -163,6 +163,71 @@ function MeterReadings({ items, className }) {
   )
 }
 
+/**
+ * The Room's fixed things and its log (spec 2026-12-07 §2): the six fixtures with their condition and open request,
+ * and the room log of fixture changes and inspections.
+ * GET /inventory/rooms/:code/things → { room, occupied, things: [{ kind, id, label, labelVi, condition, bed,
+ *   openRequest }], log: [{ at, kind, thing, from, to, reason, request }] }
+ */
+const LOG_KIND = { CONDITION: 'Condition changed', REQUEST: 'Maintenance request', INSPECTION: 'Inspection', MOVED: 'Moved', REPAIR: 'Repair' }
+
+function FixturesAndLog({ code, base }) {
+  const query = useQuery(['inventory', 'things', code], ({ signal }) => api.inventory.things(code, { signal }))
+  const fixtures = (query.data?.things ?? []).filter((x) => x.kind === 'FIXTURE')
+  const log = query.data?.log ?? []
+  const tag = (c) => <Tag tone={conditionTone[conditionLabel(c)] ?? 'neutral'}>{conditionName(c)}</Tag>
+  return (
+    <div className="grid grid-cols-1 gap-4 xl:grid-cols-2 xl:items-stretch">
+      <Card id="fixtures" className="flex min-w-0 scroll-mt-4 flex-col gap-3">
+        <SectionTitle icon={Plug} title="Room fixtures" />
+        {query.error ? (
+          <ErrorState error={query.error} onRetry={query.reload} compact />
+        ) : (
+          <ul className="flex flex-col divide-y divide-line">
+            {fixtures.map((x) => (
+              <li key={x.id} className="flex items-center justify-between gap-2 py-2 text-sm">
+                <span className="text-fg">{typeName(x)}</span>
+                <span className="flex items-center gap-2">
+                  {x.openRequest && (
+                    <Link to={`${base}/maintenance/${x.openRequest}`} className="font-medium text-fg-link hover:underline">
+                      {x.openRequest}
+                    </Link>
+                  )}
+                  {tag(x.condition)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+      <Card id="room-log" className="flex min-w-0 scroll-mt-4 flex-col gap-3">
+        <SectionTitle icon={History} title="Room log" />
+        {log.length === 0 ? (
+          <p className="text-sm text-fg-tertiary">{t('Nothing recorded yet.')}</p>
+        ) : (
+          <ol className="flex max-h-80 flex-col gap-2.5 overflow-y-auto">
+            {log.map((e, i) => (
+              <li key={i} className="flex flex-col gap-0.5 border-l-2 border-line pl-3 text-sm">
+                <span className="flex flex-wrap items-center gap-1.5 text-fg">
+                  {[t(LOG_KIND[e.kind] ?? e.kind), e.thing ? tr(e.thing) : null].filter(Boolean).join(' · ')}
+                  {e.from && e.to ? (
+                    <>
+                      {tag(e.from)}→{tag(e.to)}
+                    </>
+                  ) : (
+                    e.to && <span className="text-fg-secondary">{tr(e.to)}</span>
+                  )}
+                </span>
+                <span className="text-xs text-fg-tertiary">{[formatDateTime(e.at), e.request, e.reason ? tr(e.reason) : null].filter(Boolean).join(' · ')}</span>
+              </li>
+            ))}
+          </ol>
+        )}
+      </Card>
+    </div>
+  )
+}
+
 export default function RoomHub() {
   const { code } = useParams()
   const base = useRoleBase()
@@ -199,7 +264,7 @@ export default function RoomHub() {
   const { details: d, sections: s } = query.data
   const c = d.conformance
   const latestMeter = s.meterReadings[0]
-  const inUse = d.furniture.filter((f) => f.status === 'In use').length
+  const inUse = d.furniture.filter((f) => f.status === 'Active').length
   const conformanceGap = c.missing.length + c.extra.length
   const hereUrl = `${location.pathname}${location.search}`
   const goFurniture = (itemId) =>
@@ -236,7 +301,7 @@ export default function RoomHub() {
             }}
             label="Furniture"
             value={tr(c.status)}
-            note={conformanceGap ? t('{n} items to fix', { n: conformanceGap }) : t('{n} items · {inUse} in use', { n: d.furniture.length, inUse })}
+            note={conformanceGap ? t('{n} items to fix', { n: conformanceGap }) : t('{n} items · {inUse} active', { n: d.furniture.length, inUse })}
             noteTone={conformanceGap ? 'error' : 'success'}
           />
           <Tile
@@ -326,6 +391,7 @@ export default function RoomHub() {
           <Section id="maintenance" icon={Wrench} title="Maintenance requests" items={s.maintenance} empty="No maintenance request for this room." link={(i) => `${base}/maintenance/${i.id}`} />
           <Section id="inspections" icon={ClipboardCheck} title="Inspections" items={s.inspections} empty="No inspection of this room yet." />
         </div>
+        <FixturesAndLog code={d.room} base={base} />
       </div>
       {changingCode && <SetCodeModal room={{ room: d.room }} onClose={() => setChangingCode(false)} />}
     </>

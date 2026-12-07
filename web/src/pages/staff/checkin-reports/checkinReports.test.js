@@ -34,8 +34,8 @@ const detail = (over = {}) => ({
   water: { baseline: 80, student: 80, verified: null },
   meterPhotos: [],
   items: [
-    { itemId: '1', type: 'Bed', bed: 'B', baseline: 'Good', condition: 'Good', verified: null, differs: false, photos: [] },
-    { itemId: '2', type: 'Wardrobe', bed: 'B', baseline: 'Good', condition: 'Missing', verified: null, differs: true, photos: [] },
+    { itemId: '1', type: 'Bed', bed: 'B', baseline: 'Usable', condition: 'Usable', verified: null, differs: false, photos: [] },
+    { itemId: '2', type: 'Wardrobe', bed: 'B', baseline: 'Usable', condition: 'Missing', verified: null, differs: true, photos: [] },
   ],
   ...over,
 })
@@ -64,9 +64,9 @@ test('a reading lower than the record counts once the backend flags it', () => {
 test('the Final report exists only once Staff recorded something in the Room', () => {
   assert.equal(m.hasFinal(detail()), false)
   assert.equal(m.hasFinal(detail({ water: { baseline: 80, student: 80, verified: 80 } })), true)
-  const d = m.diffReports(detail({ items: [{ itemId: '1', baseline: 'Good', condition: 'Damaged', verified: 'Good', differs: true }] }))
+  const d = m.diffReports(detail({ items: [{ itemId: '1', baseline: 'Usable', condition: 'Needs repair', verified: 'Usable', differs: true }] }))
   assert.equal(d.final, true)
-  assert.equal(d.items[0].final, 'Good')
+  assert.equal(d.items[0].final, 'Usable')
 })
 
 test('photos count as on when the student sent any, or when the API says they are required', () => {
@@ -83,7 +83,7 @@ test('severity follows the backend comparison', () => {
 
 test('without a comparison a Missing item is major and other differences minor', () => {
   assert.equal(m.severityOf(null, m.diffReports(detail())), 'major')
-  const minor = detail({ items: [{ itemId: '1', baseline: 'Good', condition: 'Damaged', differs: true }] })
+  const minor = detail({ items: [{ itemId: '1', baseline: 'Usable', condition: 'Needs repair', differs: true }] })
   assert.equal(m.severityOf(null, m.diffReports(minor)), 'minor')
   assert.equal(m.severityOf(null, m.diffReports(detail({ items: [] }))), 'none')
   assert.equal(m.severityOf(null, null), null)

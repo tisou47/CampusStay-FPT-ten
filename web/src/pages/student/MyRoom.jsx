@@ -93,7 +93,7 @@ function Room({ data }) {
           }
           className="shrink-0"
         >
-          {t('You do not continue next Term. Photograph every item and the meters, declare what is not Good, and submit: submitting checks you out.')}
+          {t('You do not continue next Term. Photograph every item and the meters, declare what is not Usable, and submit: submitting checks you out.')}
         </Alert>
       )}
       {termination && (

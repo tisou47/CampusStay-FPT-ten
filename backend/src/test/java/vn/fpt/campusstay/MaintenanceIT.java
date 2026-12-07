@@ -5,447 +5,206 @@ import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.startsWith;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static vn.fpt.campusstay.TestAuth.MANAGER_B;
 import static vn.fpt.campusstay.TestAuth.STAFF_A;
 import static vn.fpt.campusstay.TestAuth.bearer;
 
-import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 
-import com.jayway.jsonpath.JsonPath;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
-import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.ResultActions;
-import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder;
 
 import vn.fpt.campusstay.config.TimeConfig;
 
-/** Maintenance Requests from the student's report to the confirmed fix (TC-MNT-001…003). */
+/** Maintenance Requests from the report to the completed fix (spec 2026-12-07 §3; TC-MNT-001…008). */
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Import(PostgresTestcontainer.class)
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
-class MaintenanceIT {
+class MaintenanceIT extends MaintenanceTestBase {
 
-    private static final byte[] PNG = { (byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0x0D, 'I', 'H',
-            'D', 'R' };
-    private static final String STAFF_A2 = "staff.a2@campusstay.test";
-
-    @Autowired
-    MockMvc mvc;
-
-    @Autowired
-    JdbcClient jdbc;
-
-    long termId;
-
-    @BeforeEach
-    void openTerm() {
-        termId = new ApplyFlow(mvc, jdbc).openTerm();
-    }
-
-    private static String student(int n) {
-        return "se19%04d@student.campusstay.test".formatted(n);
-    }
-
-    /** The student holds the Bed and has checked in (the desk is tested in DeskIT). */
-    private void livesIn(int n, String room, String bed) {
-        jdbc.sql("""
-                INSERT INTO asg_allocation (term_id, student_id, bed_id, source, allocated_at, checked_in_at, resident_at)
-                SELECT :term, u.id, b.id, 'MANUAL', now(), now(), now()
-                FROM auth_user u, inv_bed b JOIN inv_room r ON r.id = b.room_id
-                WHERE u.email = :email AND r.code = :room AND b.label = :bed
-                """).param("term", termId).param("email", student(n)).param("room", room).param("bed", bed).update();
-    }
-
-    private long userId(String email) {
-        return jdbc.sql("SELECT id FROM auth_user WHERE email = :e").param("e", email).query(Long.class).single();
-    }
-
-    private MockMultipartHttpServletRequestBuilder report(String auth, String category, String urgency, int photos) {
-        MockMultipartHttpServletRequestBuilder request = multipart("/maintenance-requests");
-        request.header(HttpHeaders.AUTHORIZATION, auth);
-        request.param("title", "Shower leaks").param("description", "Water runs under the door when I shower.")
-                .param("location", "Bathroom").param("urgency", urgency).param("staffMayEnter", "true");
-        if (category != null) {
-            request.param("category", category);
-        }
-        for (int i = 0; i < photos; i++) {
-            request.file(new MockMultipartFile("photos", "leak-" + i + ".png", "image/png", PNG));
-        }
-        return request;
-    }
-
-    private String reported(String auth, String urgency) throws Exception {
-        return JsonPath.read(mvc.perform(report(auth, "Plumbing", urgency, 1)).andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString(), "$.id");
-    }
-
-    private ResultActions getAs(String path, String auth) throws Exception {
-        return mvc.perform(get(path).header(HttpHeaders.AUTHORIZATION, auth));
-    }
-
-    private ResultActions patchAs(String path, String auth, String body) throws Exception {
-        return mvc.perform(patch(path).header(HttpHeaders.AUTHORIZATION, auth).contentType(MediaType.APPLICATION_JSON)
-                .content(body));
-    }
-
-    private ResultActions postJson(String path, String auth, String body) throws Exception {
-        return mvc.perform(post(path).header(HttpHeaders.AUTHORIZATION, auth).contentType(MediaType.APPLICATION_JSON)
-                .content(body));
-    }
-
-    /** TC-MNT-001: a checked-in student reports with photos and follows the request; the form is validated. */
+    /**
+     * TC-MNT-001: a checked-in student reports a shared item of their Room: Created, the item is held at Needs repair;
+     * the form is validated; another Room's item is refused; a second request on the item is refused.
+     */
     @Test
-    void studentReportsAndFollows() throws Exception {
-        String auth = bearer(mvc, student(16));
-        mvc.perform(report(auth, "Plumbing", "Normal", 0))
-                .andExpect(status().isConflict())
+    void studentReportsASharedItem() throws Exception {
+        String auth = bearer(mvc, student(30));
+        long ac = item("A-302");
+        mvc.perform(create(auth, "ITEM", ac)).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("NOT_CHECKED_IN"));
-        livesIn(16, "A-302", "A");
-
+        livesIn(30, "A-302", "A");
         getAs("/maintenance-requests/options?for=student", auth)
-                .andExpect(jsonPath("$.categories", hasItem("Electrical")))
-                .andExpect(jsonPath("$.locations", hasItem("Bathroom")))
-                .andExpect(jsonPath("$.priorities").isEmpty())
+                .andExpect(jsonPath("$.things[*].label", hasItem("Washbasin")))
                 .andExpect(jsonPath("$.staff").isEmpty());
-        mvc.perform(multipart("/maintenance-requests").header(HttpHeaders.AUTHORIZATION, auth))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.details.fields.title").isString())
-                .andExpect(jsonPath("$.details.fields.description").isString())
-                .andExpect(jsonPath("$.details.fields.category").isString())
-                .andExpect(jsonPath("$.details.fields.location").isString());
-        mvc.perform(report(auth, "Plumbing", "Normal", 6))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.details.fields.photos").value("Attach at most 5 photos."));
-        MockMultipartHttpServletRequestBuilder text = report(auth, "Plumbing", "Normal", 0);
-        text.file(new MockMultipartFile("photos", "note.txt", "image/png", "not a photo".getBytes(StandardCharsets.UTF_8)));
-        mvc.perform(text).andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("FILE_TYPE_NOT_ALLOWED"));
+        mvc.perform(create(auth, "FIXTURE", fixture("A-302", "WASHBASIN")).param("kind", "MISSING"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.details.fields.kind").isString());
+        mvc.perform(create(auth, "ITEM", item("A-303"))).andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("NOT_YOUR_ROOM"));
 
-        String id = JsonPath.read(mvc.perform(report(auth, "plumbing", "Normal", 2)).andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString(), "$.id");
+        String id = created(create(auth, "ITEM", ac));
         assertThat(id).startsWith("MR-");
-        getAs("/maintenance-requests/" + id, auth)
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("Submitted"))
+        assertThat(condition("ITEM", ac)).isEqualTo("NEEDS_REPAIR");
+        getAs("/maintenance-requests/" + id, auth).andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("Created"))
                 .andExpect(jsonPath("$.room").value("A-302"))
-                .andExpect(jsonPath("$.category").value("Plumbing"))
-                .andExpect(jsonPath("$.location").value("Bathroom"))
-                .andExpect(jsonPath("$.assignee").value((Object) null))
-                .andExpect(jsonPath("$.events[0].message").value("Request submitted"));
-        getAs("/students/me/requests", auth)
-                .andExpect(jsonPath("$.total").value(1))
-                .andExpect(jsonPath("$.items[0].id").value(id))
-                .andExpect(jsonPath("$.items[0].status").value("Submitted"))
-                .andExpect(jsonPath("$.counts.maintenance").value(1))
-                .andExpect(jsonPath("$.counts.roomChanges").value(0))
-                .andExpect(jsonPath("$.room").value("A-302"));
-        getAs("/students/me/requests?kind=room-changes", auth).andExpect(jsonPath("$.total").value(0));
-        getAs("/maintenance-requests/" + id, bearer(mvc, student(17))).andExpect(status().isNotFound());
-        getAs("/maintenance-requests", auth).andExpect(status().isForbidden());
+                .andExpect(jsonPath("$.category").value("Furniture"));
+        getAs("/students/me/requests", auth).andExpect(jsonPath("$.items[0].id").value(id));
+        mvc.perform(create(auth, "ITEM", ac)).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("REQUEST_ALREADY_OPEN"));
+        getAs("/maintenance-requests/" + id, bearer(mvc, student(31))).andExpect(status().isNotFound());
     }
 
     /**
-     * TC-MNT-002: Staff of the Block assign, plan the visit, post updates and resolve; the student is notified,
-     * reopens once and confirms the fix. Photos open through signed links.
+     * TC-MNT-002: maintenance Staff working today take the request; done with wear sets the item Usable, charges
+     * nobody and waits for the student, who confirms: Completed.
      */
     @Test
-    void staffWorkTheRequest() throws Exception {
-        livesIn(18, "A-303", "A");
-        String auth = bearer(mvc, student(18));
-        String id = reported(auth, "Urgent");
-        // The Manager sees the new request and assigns it; Staff see a request once it is theirs (TC-MNT-009).
-        String manager = bearer(mvc, MANAGER_B);
+    void takeDoneAndConfirm() throws Exception {
+        livesIn(32, "A-303", "A");
+        String auth = bearer(mvc, student(32));
+        long ac = item("A-303");
+        String id = created(create(auth, "ITEM", ac));
         String staff = bearer(mvc, STAFF_A2);
-        long a2 = userId(STAFF_A2);
-
-        getAs("/maintenance-requests?status=open&assigneeId=none&priority=High", manager)
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.items[*].id", hasItem(id)))
-                .andExpect(jsonPath("$.summary.urgentUnassigned").isNumber());
-        getAs("/maintenance-requests/options?for=staff", bearer(mvc, STAFF_A))
-                .andExpect(jsonPath("$.priorities[0]").value("High"))
-                .andExpect(jsonPath("$.staff[0].id").value(String.valueOf(a2)))
-                .andExpect(jsonPath("$.staff[0].skills[0]").value("Maintenance"));
-        getAs("/maintenance-requests/" + id, staff).andExpect(status().isNotFound());
-        String detail = getAs("/maintenance-requests/" + id, manager)
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.reporter.role").value("Student"))
-                .andExpect(jsonPath("$.urgency").value("Urgent"))
-                .andExpect(jsonPath("$.priority").value("High"))
-                .andExpect(jsonPath("$.staffMayEnter").value(true))
-                .andExpect(jsonPath("$.bed").value("A"))
-                .andExpect(jsonPath("$.suggestedAssigneeId").value(String.valueOf(a2)))
-                .andExpect(jsonPath("$.roomSummary.capacity").value(2))
-                .andExpect(jsonPath("$.roomSummary.residents").value(1))
-                .andExpect(jsonPath("$.photos[0].name").value("leak-0.png"))
-                .andExpect(jsonPath("$.photos[0].url", startsWith("http://localhost/files/")))
-                .andReturn().getResponse().getContentAsString();
-        String photo = ((String) JsonPath.read(detail, "$.photos[0].url")).substring("http://localhost".length());
-        mvc.perform(get(photo)).andExpect(status().isOk()).andExpect(content().contentType("image/png"))
-                .andExpect(content().bytes(PNG));
-        mvc.perform(get(photo.replaceAll("sig=[^&]+", "sig=forged"))).andExpect(status().isNotFound());
-        getAs("/maintenance-requests/" + id, bearer(mvc, TestAuth.STAFF_B2))
-                .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.code").value("BLOCK_OUT_OF_SCOPE"));
-
-        String path = "/maintenance-requests/" + id;
-        patchAs(path, manager, "{\"assigneeId\":\"%d\"}".formatted(userId(MANAGER_B)))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.details.fields.assigneeId").isString());
-        patchAs(path, manager, "{\"visitWindow\":\"tomorrow afternoon\"}")
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.details.fields.visitWindow").isString());
-        String day = LocalDate.now(TimeConfig.CAMPUS_ZONE).plusDays(1).format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
-        patchAs(path, manager, "{\"priority\":\"Medium\",\"assigneeId\":\"%d\",\"visitWindow\":\"%s 14:00 - 16:00\"}"
-                .formatted(a2, day)).andExpect(status().isNoContent());
-        getAs(path, staff)
-                .andExpect(jsonPath("$.status").value("Assigned"))
-                .andExpect(jsonPath("$.priority").value("Medium"))
-                .andExpect(jsonPath("$.assignee.id").value(String.valueOf(a2)))
-                .andExpect(jsonPath("$.assignee.name").value("Vo Thanh Tung"))
-                .andExpect(jsonPath("$.visitWindow").value(day + " 14:00 – 16:00"))
-                .andExpect(jsonPath("$.suggestedAssigneeId").value((Object) null));
-        getAs(path, bearer(mvc, STAFF_A)).andExpect(status().isNotFound());
-        getAs("/maintenance-requests?status=open", staff).andExpect(jsonPath("$.items[*].assignee.id",
-                everyItem(org.hamcrest.Matchers.is(String.valueOf(a2)))));
-        getAs("/notifications", auth).andExpect(jsonPath("$.items[0].title").value("Maintenance update"));
-
-        postJson(path + "/updates", staff, "{\"message\":\"Order the valve first.\",\"internal\":true}")
+        getAs("/maintenance-requests?status=Created", staff).andExpect(jsonPath("$.items[*].id", hasItem(id)));
+        postJson("/maintenance-requests/" + id + "/take", staff, "{}").andExpect(status().isNoContent());
+        getAs("/maintenance-requests/" + id, staff).andExpect(jsonPath("$.statusCode").value("IN_PROGRESS"))
+                .andExpect(jsonPath("$.assignee.id").value(String.valueOf(userId(STAFF_A2))));
+        postJson("/maintenance-requests/" + id + "/done", staff, "{}").andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.details.fields.cause").isString());
+        postJson("/maintenance-requests/" + id + "/done", staff, "{\"cause\":\"WEAR\",\"note\":\"Old capacitor\"}")
                 .andExpect(status().isNoContent());
-        postJson(path + "/updates", staff, "{\"message\":\"We will replace the shower valve.\"}")
-                .andExpect(status().isNoContent());
-        getAs(path, auth)
-                .andExpect(jsonPath("$.assignee").value("Vo Thanh Tung"))
-                .andExpect(jsonPath("$.visitWindow").value(day + " 14:00 – 16:00"))
-                .andExpect(jsonPath("$.events[*].message", hasItem("We will replace the shower valve.")))
-                .andExpect(jsonPath("$.events[*].message", not(hasItem("Order the valve first."))));
-        getAs(path, staff).andExpect(jsonPath("$.events[?(@.internal == true)].message",
-                hasItem("Order the valve first.")));
+        assertThat(statusOf(id)).isEqualTo("AWAITING_CONFIRMATION");
+        assertThat(condition("ITEM", ac)).isEqualTo("USABLE");
+        assertThat(jdbc.sql("SELECT count(*) FROM bil_invoice WHERE student_id = :s AND type = 'DAMAGE'")
+                .param("s", userId(student(32))).query(Long.class).single()).isZero();
+        getAs("/maintenance-requests/" + id, auth).andExpect(jsonPath("$.toConfirm").value(true));
+        postJson("/maintenance-requests/" + id + "/confirm", auth, "{}").andExpect(status().isNoContent());
+        assertThat(statusOf(id)).isEqualTo("COMPLETED");
+    }
 
-        postJson(path + "/confirm", auth, "{\"fixed\":true}")
-                .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.code").value("NOT_RESOLVED"));
-        // The person in charge does the work.
-        String assigneeAuth = staff;
-        patchAs(path, assigneeAuth, "{\"status\":\"In progress\"}").andExpect(status().isNoContent());
-        patchAs(path, assigneeAuth, "{\"status\":\"Resolved\"}").andExpect(status().isNoContent());
-        postJson(path + "/confirm", auth, "{\"fixed\":false,\"comment\":\"Still leaking at night.\"}")
+    /** TC-MNT-003: Staff open a request in an empty Room; a Manager assigns it; done completes it (nobody confirms). */
+    @Test
+    void emptyRoomRequestCompletesDirectly() throws Exception {
+        String staff = bearer(mvc, STAFF_A2);
+        long toilet = fixture("A-309", "TOILET");
+        String id = created(create(staff, "FIXTURE", toilet));
+        assertThat(condition("FIXTURE", toilet)).isEqualTo("NEEDS_REPAIR");
+        postJson("/maintenance-requests/" + id + "/assign", bearer(mvc, MANAGER_B),
+                "{\"staffId\":%d}".formatted(userId(STAFF_A2))).andExpect(status().isNoContent());
+        postJson("/maintenance-requests/" + id + "/done", staff, "{\"cause\":\"WEAR\"}").andExpect(status().isNoContent());
+        assertThat(statusOf(id)).isEqualTo("COMPLETED");
+        assertThat(condition("FIXTURE", toilet)).isEqualTo("OK");
+        assertThat(jdbc.sql("SELECT count(*) FROM inv_room_event WHERE room_fixture_id = :f AND kind = 'REQUEST'")
+                .param("f", toilet).query(Long.class).single()).isGreaterThanOrEqualTo(2L);
+    }
+
+    /** TC-MNT-004: cancelling needs a reason and puts the thing back to its condition before the request. */
+    @Test
+    void cancelRestoresTheCondition() throws Exception {
+        livesIn(33, "A-304", "A");
+        String auth = bearer(mvc, student(33));
+        long ac = item("A-304");
+        String id = created(create(auth, "ITEM", ac));
+        postJson("/maintenance-requests/" + id + "/cancel", auth, "{}").andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.details.fields.reason").isString());
+        postJson("/maintenance-requests/" + id + "/cancel", auth, "{\"reason\":\"It works again\"}")
                 .andExpect(status().isNoContent());
-        getAs(path, auth).andExpect(jsonPath("$.status").value("Assigned"));
-        patchAs(path, assigneeAuth, "{\"status\":\"Resolved\"}").andExpect(status().isNoContent());
-        postJson(path + "/confirm", auth, "{\"fixed\":true}").andExpect(status().isNoContent());
-        getAs(path, auth).andExpect(jsonPath("$.status").value("Closed"));
-        patchAs(path, staff, "{\"priority\":\"Low\"}")
-                .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.code").value("REQUEST_CLOSED"));
-        patchAs(path, auth, "{\"priority\":\"Low\"}").andExpect(status().isForbidden());
-        assertThat(jdbc.sql("SELECT count(*) FROM shared_audit_log WHERE action = 'MAINTENANCE_UPDATED'")
-                .query(Long.class).single()).isGreaterThanOrEqualTo(4);
+        assertThat(statusOf(id)).isEqualTo("CANCELLED");
+        assertThat(condition("ITEM", ac)).isEqualTo("USABLE");
+        getAs("/maintenance-requests/" + id, auth).andExpect(jsonPath("$.cancelReason").value("It works again"));
+    }
+
+    /** TC-MNT-005: a student cannot cancel a request in progress; who is in charge can. */
+    @Test
+    void studentCannotCancelInProgress() throws Exception {
+        livesIn(34, "A-306", "A");
+        String auth = bearer(mvc, student(34));
+        long sockets = fixture("A-306", "SOCKETS");
+        String id = created(create(auth, "FIXTURE", sockets));
+        postJson("/maintenance-requests/" + id + "/assign", bearer(mvc, MANAGER_B),
+                "{\"staffId\":%d}".formatted(userId(STAFF_A2))).andExpect(status().isNoContent());
+        postJson("/maintenance-requests/" + id + "/cancel", auth, "{\"reason\":\"No longer needed\"}")
+                .andExpect(status().isForbidden());
+        postJson("/maintenance-requests/" + id + "/cancel", bearer(mvc, STAFF_A2), "{\"reason\":\"Duplicate\"}")
+                .andExpect(status().isNoContent());
+        assertThat(condition("FIXTURE", sockets)).isEqualTo("OK");
+    }
+
+    /** TC-MNT-006: a Manager closes a request waiting for confirmation; Staff cannot. */
+    @Test
+    void managerClosesAwaiting() throws Exception {
+        livesIn(35, "A-307", "A");
+        String id = created(create(bearer(mvc, student(35)), "ITEM", item("A-307")));
+        String staff = bearer(mvc, STAFF_A2);
+        postJson("/maintenance-requests/" + id + "/take", staff, "{}").andExpect(status().isNoContent());
+        postJson("/maintenance-requests/" + id + "/done", staff, "{\"cause\":\"WEAR\"}").andExpect(status().isNoContent());
+        postJson("/maintenance-requests/" + id + "/close", staff, "{}").andExpect(status().isForbidden());
+        postJson("/maintenance-requests/" + id + "/close", bearer(mvc, MANAGER_B), "{}").andExpect(status().isNoContent());
+        assertThat(statusOf(id)).isEqualTo("COMPLETED");
     }
 
     /**
-     * TC-MNT-009: Staff see and work only the Maintenance Requests assigned to them: another person's or an unassigned
-     * one is not found in the queue, the detail or a change, and they cannot assign it to someone else; the person in
-     * charge changes its status and may give it back; a Manager assigns, moves and acts on any request.
+     * TC-MNT-007: Staff draft a request on a store item: only they see the draft, edit it and send it; then the item
+     * is held at Needs repair.
      */
     @Test
-    void personInChargeChangesTheStatus() throws Exception {
-        livesIn(24, "A-306", "A");
-        String id = reported(bearer(mvc, student(24)), "Normal");
-        String path = "/maintenance-requests/" + id;
-        String staff = bearer(mvc, STAFF_A);
-        String other = bearer(mvc, STAFF_A2);
-        String manager = bearer(mvc, MANAGER_B);
-        long a1 = userId(STAFF_A);
-        long a2 = userId(STAFF_A2);
-        getAs(path, staff).andExpect(status().isNotFound());
-        getAs("/maintenance-requests?q=" + id, staff).andExpect(jsonPath("$.total").value(0));
-        patchAs(path, staff, "{\"assigneeId\":\"%d\"}".formatted(a1)).andExpect(status().isNotFound());
-        patchAs(path, manager, "{\"assigneeId\":\"%d\"}".formatted(a2)).andExpect(status().isNoContent());
-
-        getAs(path, staff).andExpect(status().isNotFound());
-        patchAs(path, staff, "{\"status\":\"In progress\"}").andExpect(status().isNotFound());
-        getAs("/maintenance-requests?q=" + id, other).andExpect(jsonPath("$.total").value(1));
-        patchAs(path, other, "{\"assigneeId\":\"%d\"}".formatted(a1))
-                .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.code").value("STAFF_ASSIGN_SELF_ONLY"));
-        patchAs(path, other, "{\"status\":\"In progress\"}").andExpect(status().isNoContent());
-
-        // The Manager moves it: the new person in charge works it, the former one no longer sees it.
-        patchAs(path, manager, "{\"assigneeId\":\"%d\"}".formatted(a1)).andExpect(status().isNoContent());
-        getAs(path, other).andExpect(status().isNotFound());
-        getAs(path, staff)
-                .andExpect(jsonPath("$.status").value("In progress"))
-                .andExpect(jsonPath("$.assignee.id").value(String.valueOf(a1)));
-
-        patchAs(path, manager, "{\"status\":\"Resolved\"}").andExpect(status().isNoContent());
-        getAs(path, staff).andExpect(jsonPath("$.status").value("Resolved"));
+    void draftOfAStoreItem() throws Exception {
+        String staff = bearer(mvc, STAFF_A2);
+        long store = jdbc.sql("SELECT id FROM inv_furniture_item WHERE asset_code = 'FRG-ASTORE-2'").query(Long.class)
+                .single();
+        String id = created(create(staff, "ITEM", store).param("draft", "true"));
+        assertThat(statusOf(id)).isEqualTo("DRAFT");
+        assertThat(condition("ITEM", store)).isEqualTo("USABLE");
+        getAs("/maintenance-requests?q=" + id, bearer(mvc, MANAGER_B)).andExpect(jsonPath("$.total").value(0));
+        patchAs("/maintenance-requests/" + id, staff, "{\"description\":\"Door seal torn\"}")
+                .andExpect(status().isNoContent());
+        postJson("/maintenance-requests/" + id + "/submit", staff, "{}").andExpect(status().isNoContent());
+        assertThat(statusOf(id)).isEqualTo("SUBMITTED");
+        assertThat(condition("ITEM", store)).isEqualTo("NEEDS_REPAIR");
+        getAs("/maintenance-requests/" + id, staff).andExpect(jsonPath("$.room").value("Store A"))
+                .andExpect(jsonPath("$.description").value("Door seal torn"));
     }
 
     /**
-     * TC-MNT-016: a new visit window starts from now on, within one day and inside the Block's desk hours (07:30 –
-     * 21:00 in the test seed); an unchanged window saves with other fields, and the detail gives the hours.
+     * TC-MNT-008: the queue is scoped to the Block; a new visit window keeps to the Block's desk hours (07:30 – 21:00
+     * in the test seed) and is never in the past; the PATCH no longer changes status or assignee.
      */
     @Test
-    void visitWindowKeepsToTheBlocksHours() throws Exception {
-        livesIn(17, "A-307", "A");
-        String id = reported(bearer(mvc, student(17)), "Normal");
+    void queueScopeAndVisitWindow() throws Exception {
+        livesIn(36, "A-308", "A");
+        String id = created(create(bearer(mvc, student(36)), "ITEM", item("A-308")));
+        String staffB = bearer(mvc, TestAuth.STAFF_B2);
+        getAs("/maintenance-requests?status=open", staffB).andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[*].id", not(hasItem(id))))
+                .andExpect(jsonPath("$.items[*].room", everyItem(startsWith("B-"))));
+        getAs("/maintenance-requests?block=A", staffB).andExpect(status().isForbidden());
+        getAs("/maintenance-requests?q=" + id, bearer(mvc, STAFF_A)).andExpect(jsonPath("$.total").value(0));
         String path = "/maintenance-requests/" + id;
-        String staff = bearer(mvc, STAFF_A);
-        patchAs(path, bearer(mvc, MANAGER_B), "{\"assigneeId\":\"%d\"}".formatted(userId(STAFF_A)))
-                .andExpect(status().isNoContent());
+        String staff = bearer(mvc, STAFF_A2);
+        postJson(path + "/take", staff, "{}").andExpect(status().isNoContent());
+        patchAs(path, staff, "{\"status\":\"Completed\"}").andExpect(status().isBadRequest());
+
         DateTimeFormatter dmy = DateTimeFormatter.ofPattern("dd/MM/yyyy");
         LocalDate today = LocalDate.now(TimeConfig.CAMPUS_ZONE);
-        String yesterday = today.minusDays(1).format(dmy);
-        String tomorrow = today.plusDays(1).format(dmy);
-        String later = today.plusDays(2).format(dmy);
-
-        // A window already over gets main's check (BE-3RD); one that started earlier today gets the start-in-the-past one.
-        patchAs(path, staff, "{\"visitWindow\":\"%s 09:00 - 10:00\"}".formatted(yesterday))
+        patchAs(path, staff, "{\"visitWindow\":\"%s 09:00 - 10:00\"}".formatted(today.minusDays(1).format(dmy)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.details.fields.visitWindow").value("Choose a visit window that has not ended yet."));
-        patchAs(path, staff, "{\"visitWindow\":\"%s 06:00 - 08:00\"}".formatted(tomorrow))
+        patchAs(path, staff, "{\"visitWindow\":\"%s 06:00 - 08:00\"}".formatted(today.plusDays(1).format(dmy)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.details.fields.visitWindow")
                         .value("Plan the visit within the Block's hours, 07:30 – 21:00."));
-        patchAs(path, staff, "{\"visitWindow\":\"%s 20:00 - 22:00\"}".formatted(tomorrow))
-                .andExpect(status().isBadRequest());
-        patchAs(path, staff, "{\"visitWindow\":\"%s 20:00 - %s 08:00\"}".formatted(tomorrow, later))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.details.fields.visitWindow").value("The visit starts and ends on the same day."));
-
-        patchAs(path, staff, "{\"visitWindow\":\"%s 07:30 - 09:00\"}".formatted(tomorrow))
-                .andExpect(status().isNoContent());
-        // A window planned earlier is kept as is when other fields change, even once its time has passed.
-        jdbc.sql("UPDATE mnt_request SET visit_window_start = now() - interval '2 hours', "
-                + "visit_window_end = now() - interval '1 hour' WHERE code = :c").param("c", id).update();
-        String kept = JsonPath.read(getAs(path, staff).andReturn().getResponse().getContentAsString(), "$.visitWindow");
-        patchAs(path, staff, "{\"priority\":\"Low\",\"visitWindow\":\"%s\"}".formatted(kept))
-                .andExpect(status().isNoContent());
-        getAs(path, staff)
-                .andExpect(jsonPath("$.visitHours.from").value("07:30"))
-                .andExpect(jsonPath("$.visitHours.until").value("21:00"))
+        patchAs(path, staff, "{\"visitWindow\":\"%s 07:30 - 09:00\",\"priority\":\"Low\"}"
+                .formatted(today.plusDays(1).format(dmy))).andExpect(status().isNoContent());
+        getAs(path, staff).andExpect(jsonPath("$.visitHours.from").value("07:30"))
                 .andExpect(jsonPath("$.priority").value("Low"));
-    }
-
-    /**
-     * TC-MNT-017: a request an inspection opened in a Room reaches the students living there: it is in their requests
-     * ({@code reportedByYou: false}), they open it, hear about the planned visit and public updates and, once it is
-     * resolved, confirm the fix to close it; a student of another Room neither sees nor confirms it.
-     */
-    @Test
-    void roomResidentsFollowAnInspectionRequest() throws Exception {
-        livesIn(22, "A-307", "B");
-        livesIn(23, "A-308", "A");
-        String staff = bearer(mvc, STAFF_A);
-        long staffId = userId(STAFF_A);
-        String code = jdbc.sql("""
-                WITH next AS (SELECT nextval(pg_get_serial_sequence('mnt_request', 'id')) AS id)
-                INSERT INTO mnt_request (id, code, term_id, room_id, building_id, room_code, reporter_id, source, title,
-                                         description, category, location, urgency, priority, staff_may_enter,
-                                         reported_at, assignee_id, status)
-                OVERRIDING SYSTEM VALUE
-                SELECT next.id, 'MR-' || lpad(next.id::text, 6, '0'), :term, r.id, r.building_id, r.code, :staff,
-                       'INSPECTION', 'Desk DESK-A307B needs a repair', 'Failed in inspection INS-1.', 'FURNITURE',
-                       'ROOM', 'NORMAL', 'MEDIUM', TRUE, now(), :staff, 'ASSIGNED'
-                FROM next, inv_room r WHERE r.code = 'A-307'
-                RETURNING code
-                """).param("term", termId).param("staff", staffId).query(String.class).single();
-        String path = "/maintenance-requests/" + code;
-        String resident = bearer(mvc, student(22));
-        String neighbour = bearer(mvc, student(23));
-
-        String day = LocalDate.now(TimeConfig.CAMPUS_ZONE).plusDays(1).format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
-        patchAs(path, staff, "{\"visitWindow\":\"%s 14:00 - 15:00\"}".formatted(day)).andExpect(status().isNoContent());
-        postJson(path + "/updates", staff, "{\"message\":\"Bringing a new drawer.\"}").andExpect(status().isNoContent());
-
-        getAs("/students/me/requests?kind=maintenance", resident)
-                .andExpect(jsonPath("$.items[?(@.id == '%s')].reportedByYou".formatted(code)).value(hasItem(false)))
-                .andExpect(jsonPath("$.items[?(@.id == '%s')].visitWindow".formatted(code))
-                        .value(hasItem(day + " 14:00 – 15:00")));
-        getAs(path, resident)
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.reportedByYou").value(false))
-                .andExpect(jsonPath("$.events[*].message", hasItem("Bringing a new drawer.")));
-        assertThat(jdbc.sql("""
-                SELECT count(*) FROM ntf_notification n JOIN auth_user u ON u.id = n.user_id
-                WHERE u.email = :e AND n.link = '/student/requests'
-                """).param("e", student(22)).query(Long.class).single()).isGreaterThanOrEqualTo(2);
-        postJson(path + "/confirm", resident, "{\"fixed\":true}")
-                .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.code").value("NOT_RESOLVED"));
-
-        getAs("/students/me/requests?kind=maintenance", neighbour)
-                .andExpect(jsonPath("$.items[*].id", not(hasItem(code))));
-        getAs(path, neighbour).andExpect(status().isNotFound());
-
-        // Once resolved, a student living in the Room ends the flow by confirming the fix.
-        patchAs(path, staff, "{\"status\":\"Resolved\"}").andExpect(status().isNoContent());
-        postJson(path + "/confirm", neighbour, "{\"fixed\":true}").andExpect(status().isNotFound());
-        postJson(path + "/confirm", resident, "{\"fixed\":true}").andExpect(status().isNoContent());
-        getAs(path, resident)
-                .andExpect(jsonPath("$.status").value("Closed"))
-                .andExpect(jsonPath("$.events[*].message", hasItem("Fix confirmed by the student")));
-    }
-
-    /** TC-MNT-003: the queue is scoped: another Block's Staff neither see nor count the request; Managers do (ADR-19). */
-    @Test
-    void queueIsScoped() throws Exception {
-        livesIn(19, "A-304", "A");
-        String id = reported(bearer(mvc, student(19)), "Normal");
-        String staffB = bearer(mvc, TestAuth.STAFF_B2);
-        getAs("/maintenance-requests?status=open", staffB)
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.items[*].id", not(hasItem(id))))
-                .andExpect(jsonPath("$.items[*].room", everyItem(startsWith("B-"))));
-        getAs("/maintenance-requests?status=open", bearer(mvc, MANAGER_B))
-                .andExpect(jsonPath("$.items[*].id", hasItem(id)));
-        getAs("/maintenance-requests?block=A", staffB)
-                .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.code").value("BLOCK_OUT_OF_SCOPE"));
-        getAs("/maintenance-requests?q=" + id, bearer(mvc, STAFF_A)).andExpect(jsonPath("$.total").value(0));
-        getAs("/maintenance-requests?q=" + id, bearer(mvc, MANAGER_B))
-                .andExpect(jsonPath("$.total").value(1))
-                .andExpect(jsonPath("$.items[0].room").value("A-304"))
-                .andExpect(jsonPath("$.items[0].priority").value("Medium"))
-                .andExpect(jsonPath("$.items[0].assignee").value((Object) null));
-        getAs("/maintenance-requests?status=Waiting", bearer(mvc, STAFF_A))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.details.fields.status").isString());
-    }
-
-    /** TC-MNT-500: a visit window that has already ended is refused, not announced to the student (BE-OPS-13). */
-    @Test
-    void visitWindowInThePastIsRefused() throws Exception {
-        livesIn(20, "A-305", "A");
-        String id = reported(bearer(mvc, student(20)), "Normal");
-        // Staff work only the requests assigned to them (feat/manager-ui-1).
-        patchAs("/maintenance-requests/" + id, bearer(mvc, MANAGER_B), "{\"assigneeId\":\"%d\"}".formatted(userId(STAFF_A)))
-                .andExpect(status().isNoContent());
-        patchAs("/maintenance-requests/" + id, bearer(mvc, STAFF_A), "{\"visitWindow\":\"01/01/2020 08:00 - 09:00\"}")
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.details.fields.visitWindow").value("Choose a visit window that has not ended yet."));
     }
 }

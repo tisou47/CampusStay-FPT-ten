@@ -132,11 +132,11 @@ export default function StaffDashboard() {
 
   // Requests taken on this screen move to "My work" at once (and slide in) while the lists reload.
   const [taken, setTaken] = useState(() => new Map())
-  const take = useMutation((id) => api.maintenance.update(id, { assigneeId: me.data.id }), {
+  const take = useMutation((id) => api.maintenance.take(id), {
     invalidates: ['maintenance', 'dashboard', 'me-duty'],
     onSuccess: (_, id) => {
       setTaken((m) => new Map(m).set(id, Date.now()))
-      notify({ title: t('You are now in charge of {id}', { id }), message: 'It is in your list; start it when you get there.' })
+      notify({ title: t('You are now in charge of {id}', { id }), message: 'It is in your list, in progress.' })
     },
     onError: (e) => notifyError(e, 'Could not take the request'),
   })
@@ -163,7 +163,7 @@ export default function StaffDashboard() {
     const late = left != null && left < 0
     const soon = left != null && !late && left <= 4 * 3_600_000
     const urgent = r.priority === 'High'
-    const status = isMine ? (r.status === 'Open' || r.status === 'New' || r.status === 'Unassigned' ? 'Assigned' : r.status) : 'Unassigned'
+    const status = isMine ? (['Open', 'New', 'Unassigned', 'Created'].includes(r.status) ? 'In progress' : r.status) : 'Created'
     const takenAt = taken.get(r.id)
     const group = late ? 'overdue' : !r.slaDueAt || soon || urgent ? 'today' : groupOf(r.slaDueAt, c, now)
     return {
@@ -208,7 +208,7 @@ export default function StaffDashboard() {
   const mineList = mine.data?.items ?? []
   const freeList = unassigned.data?.items ?? []
   // Taken here but not in "mine" yet (it is reloading): shown in My work already.
-  const justTaken = freeList.filter((r) => taken.has(r.id) && !mineList.some((m) => m.id === r.id)).map((r) => ({ ...r, status: 'Assigned' }))
+  const justTaken = freeList.filter((r) => taken.has(r.id) && !mineList.some((m) => m.id === r.id)).map((r) => ({ ...r, status: 'In progress' }))
   const myItems = [...justTaken, ...mineList].map((r) => requestItem(r, true))
   const freeItems = freeList.filter((r) => !taken.has(r.id)).map((r) => requestItem(r, false))
 

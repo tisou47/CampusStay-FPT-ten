@@ -62,6 +62,8 @@ Tone toneOf(String? status) => switch (status) {
   'Agreed' ||
   'Open' ||
   'Submitted' ||
+  'Completed' ||
+  'Active' ||
   'In use' => Tone.success,
   'Overdue' ||
   'Rejected' ||
@@ -71,6 +73,7 @@ Tone toneOf(String? status) => switch (status) {
   'Forfeited' ||
   'Final warning' ||
   'Broken' ||
+  'Needs repair' ||
   'Terminated' => Tone.error,
   'Unpaid' ||
   'Awaiting confirmation' ||
@@ -85,6 +88,7 @@ Tone toneOf(String? status) => switch (status) {
   'Warning' ||
   'Invited' ||
   'In repair' ||
+  'Created' ||
   'Claimed' => Tone.warning,
   'Under Review' ||
   'In progress' ||

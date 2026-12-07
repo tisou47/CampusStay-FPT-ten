@@ -12,14 +12,14 @@ import { Field, Input, Select } from '@/components/ui/Field'
 import { EmptyBlock, QueryState } from '@/components/ui/States'
 import { Tag } from '@/components/ui/Tag'
 import { cx } from '@/lib/cx'
-import { conditionName, conditionOptions, conditionTone, typeName } from '@/lib/furniture'
+import { conditionName, conditionOptions, conditionTone, fineCondition, isFixture, isWorse, typeName } from '@/lib/furniture'
 import { formatCurrency, formatDate, formatDateTime } from '@/lib/format'
 import { t, tr } from '@/i18n'
 import { FurnitureCharges, PhotoStrip } from './CheckInInventory'
 import { StudentPage } from './shared'
 
 // Student › My room › Check-out: the check-out period, the declaration of every item of the Bed and every shared item
-// (Good, or worn, damaged or missing with a note), a photo of the electricity meter and one of the water meter,
+// (Usable, or needs repair or missing with a note), a photo of the electricity meter and one of the water meter,
 // the readings, submitting it, which checks the student out with the settlement at once (spec 2026-12-06 R1).
 // Photos are taken in the CampusStay app only (as for the check-in inventory): the web shows them.
 // GET /students/me/allocation · GET /students/me/furniture → { items: [{ itemId, …, reportedCondition, reportedNote,
@@ -112,26 +112,26 @@ function Photos({ photos }) {
   )
 }
 
-/** Every item of the Bed and the shared items: Good by default; another condition needs a note and a photo. */
+/** Every item of the Bed and the shared items: Usable by default; another condition needs a note and a photo. */
 function Declaration({ items, levels, locked }) {
   const { notify, notifyError } = useToast()
   const reportable = items.filter((i) => i.itemId && i.reportable !== false)
-  const base = Object.fromEntries(reportable.map((i) => [i.itemId, { condition: i.reportedCondition ?? 'Good', note: i.reportedNote ?? '' }]))
+  const base = Object.fromEntries(reportable.map((i) => [i.itemId, { condition: i.reportedCondition ?? fineCondition(i.itemId), note: i.reportedNote ?? '' }]))
   const [answers, setAnswers] = useState(base)
   const [shown, setShown] = useState(!locked)
   const changed = reportable.filter((i) => {
     const a = answers[i.itemId]
     const b = base[i.itemId]
-    return a.condition !== b.condition || (a.condition !== 'Good' && a.note.trim() !== b.note)
+    return a.condition !== b.condition || (isWorse(a.condition) && a.note.trim() !== b.note)
   })
   // A declared condition not saved yet asks before leaving the page or switching the language.
   useUnsavedChanges(changed.length > 0 && !locked)
-  const blocked = changed.filter((i) => answers[i.itemId].condition !== 'Good' && !i.reportedPhotos?.length)
+  const blocked = changed.filter((i) => isWorse(answers[i.itemId].condition) && !i.reportedPhotos?.length)
   const save = useMutation(
     async () => {
       for (const i of changed) {
         const a = answers[i.itemId]
-        await api.me.reportFurniture({ itemId: i.itemId, condition: a.condition, note: a.condition !== 'Good' && a.note.trim() ? a.note.trim() : undefined })
+        await api.me.reportFurniture({ itemId: i.itemId, condition: a.condition, note: isWorse(a.condition) && a.note.trim() ? a.note.trim() : undefined })
       }
     },
     {
@@ -150,7 +150,7 @@ function Declaration({ items, levels, locked }) {
     <Card className="flex flex-col gap-4">
       <CardHeader
         title="Check-out furniture report"
-        description={locked ? 'Your declaration is submitted and kept with the check-out record.' : 'Every item needs a photo, taken in the CampusStay app. Leave it Good, or choose its condition and add a note.'}
+        description={locked ? 'Your declaration is submitted and kept with the check-out record.' : 'Every item needs a photo, taken in the CampusStay app. Leave it Usable, or choose its condition and add a note.'}
         actions={<Tag tone={photographed === reportable.length ? 'success' : 'warning'}>{t('{n}/{total} with a photo', { n: photographed, total: reportable.length })}</Tag>}
       />
       {locked && !shown && (
@@ -184,10 +184,10 @@ function Declaration({ items, levels, locked }) {
                         wrapperClassName="w-44 shrink-0"
                         aria-label={t('Condition of {item}', { item: i.assetCode })}
                         value={a.condition}
-                        className={cx(a.condition !== 'Good' && 'border-warning/60')}
+                        className={cx(isWorse(a.condition) && 'border-warning/60')}
                         onChange={(e) => setAnswers((s) => ({ ...s, [i.itemId]: { ...s[i.itemId], condition: e.target.value } }))}
                       >
-                        {conditionOptions(levels).map((o) => (
+                        {conditionOptions(null, { fixture: isFixture(i.itemId) }).map((o) => (
                           <option key={o.value} value={o.value}>
                             {o.label}
                           </option>
@@ -195,7 +195,7 @@ function Declaration({ items, levels, locked }) {
                       </Select>
                     )}
                   </div>
-                  {a.condition !== 'Good' &&
+                  {isWorse(a.condition) &&
                     (locked ? (
                       a.note && <p className="text-sm text-fg-secondary">{a.note}</p>
                     ) : (
@@ -253,7 +253,7 @@ function Meters({ data }) {
 function DeclareInTheApp() {
   const steps = [
     t('Photograph every item of your Bed and the shared items'),
-    t('Choose the condition of anything not Good and add a note'),
+    t('Choose the condition of anything not Usable and add a note'),
     t('Take a photo of the electricity meter and one of the water meter'),
     t('Type the two readings and submit: this checks you out')
   ]

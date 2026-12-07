@@ -99,12 +99,13 @@ class ReportIT {
         stay.livesIn(8, "A-201", "A", true);
         String code = JsonPath.read(mvc.perform(multipart("/maintenance-requests")
                 .file(new MockMultipartFile("photos", "leak.png", "image/png", PNG))
-                .param("title", "Tap drips").param("description", "The tap drips all night.").param("location", "Bathroom")
-                .param("category", "Plumbing").param("urgency", "Normal").param("staffMayEnter", "true")
+                .param("targetKind", "FIXTURE")
+                .param("targetId", String.valueOf(TestRecords.freeFixture(jdbc, StayFlow.student(8))))
+                .param("description", "The tap drips all night.").param("urgency", "Normal").param("staffMayEnter", "true")
                 .header(HttpHeaders.AUTHORIZATION, bearer(mvc, StayFlow.student(8))))
-                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(), "$.id");
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(), "$.id");
         jdbc.sql("""
-                UPDATE mnt_request SET status = 'RESOLVED', assignee_id = (SELECT id FROM auth_user WHERE email = :a),
+                UPDATE mnt_request SET status = 'AWAITING_CONFIRMATION', assignee_id = (SELECT id FROM auth_user WHERE email = :a),
                        resolved_at = reported_at + interval '1 hour'
                 WHERE code = :c
                 """).param("a", "staff.a2@campusstay.test").param("c", code).update();
@@ -187,8 +188,7 @@ class ReportIT {
                 .andExpect(jsonPath("$.funnel[1].label").value("Deposit paid"))
                 .andExpect(jsonPath("$.blocks[*].block", contains("A", "B")))
                 .andExpect(jsonPath("$.blocks[*].gender", contains("Male", "Female")))
-                .andExpect(jsonPath("$.checks", hasSize(4)))
-                .andExpect(jsonPath("$.checks[?(@.link == '/admin/inspection-checklists')].ok").value(hasItem(true)))
+                .andExpect(jsonPath("$.checks", hasSize(3)))
                 .andExpect(jsonPath("$.integrations[*].name").value(hasItem("Receiving bank account")));
         getAs("/dashboards/admin", bearer(mvc, MANAGER_A)).andExpect(status().isForbidden());
     }

@@ -8,7 +8,7 @@ import 'handover.dart';
 
 /// Check-out (the student's side of the check-out at the desk, mirroring the check-in inventory): the check-out period
 /// (the stay's end and the day to check out by), the student's check-out declaration of each item of the Bed and the
-/// shared items (Good by default; worn, damaged or missing with a note) with a photo of each meter, Staff's check of
+/// shared items and fixtures (fine by default; one that needs repair or is missing with a note) with a photo of each meter, Staff's check of
 /// the Room, and the end (checked out: the furniture charges and the Utility Deposit settlement, read-only).
 /// `GET /students/me/allocation`, `GET /students/me/furniture`, `PUT /students/me/furniture/report`,
 /// `GET /students/me/check-out`, `POST /students/me/check-out/meters/photos`, `POST /students/me/check-out/submit`.
@@ -110,7 +110,6 @@ class _CheckOutState extends State<_CheckOut> {
           _Declaration(
             key: ValueKey(_version),
             items: _items,
-            levels: c?.objects('conditionLevels') ?? const [],
             locked: locked,
             changed: (items) => setState(() {
               _items = items;
@@ -262,8 +261,8 @@ class _Steps extends StatelessWidget {
                       'Đã kê khai $declared món hao mòn, hư hỏng hoặc mất.',
                     )
                   : t(
-                      'Photograph every item, declare what is not Good, take a photo of each meter and submit.',
-                      'Chụp ảnh mọi món, kê khai món không còn nguyên vẹn, chụp ảnh đồng hồ điện, nước rồi nộp.',
+                      'Photograph every item, declare what needs repair or is missing, take a photo of each meter and submit.',
+                      'Chụp ảnh mọi món, kê khai món cần sửa hoặc bị thiếu, chụp ảnh đồng hồ điện, nước rồi nộp.',
                     ),
               time: submittedAt == null ? null : moment(submittedAt),
               done: submittedAt != null || checkedOut,
@@ -306,20 +305,18 @@ class _Steps extends StatelessWidget {
   }
 }
 
-/// The check-out declaration: every item of the student's Bed and the shared items, Good by default; a worn, damaged
-/// or missing item with a note. Saves only what changed; read-only once Staff have checked the Room.
+/// The check-out declaration: every item of the student's Bed, the shared items and the Room's fixtures, fine by
+/// default; one that needs repair or is missing with a note. Saves only what changed; read-only once Staff have checked the Room.
 class _Declaration extends StatefulWidget {
   const _Declaration({
     super.key,
     required this.items,
-    required this.levels,
     required this.locked,
     required this.changed,
     required this.status,
   });
 
   final List<Json> items;
-  final List<Json> levels;
   final bool locked;
   final ValueChanged<List<Json>> changed;
 
@@ -335,7 +332,7 @@ class _DeclarationState extends State<_Declaration> {
       .where((i) => i.str('itemId') != null && i['reportable'] != false)
       .toList();
   late final Map<String, String> _conditions = {
-    for (final i in _reportable) i.text('itemId'): i.str('reportedCondition') ?? 'Good',
+    for (final i in _reportable) i.text('itemId'): i.str('reportedCondition') ?? fineCondition(i.text('itemId')),
   };
   late final Map<String, TextEditingController> _notes = {
     for (final i in _reportable) i.text('itemId'): TextEditingController(text: i.text('reportedNote')),
@@ -343,7 +340,8 @@ class _DeclarationState extends State<_Declaration> {
 
   /// What the API holds for each item: its condition and note.
   late final Map<String, (String, String)> _base = {
-    for (final i in _reportable) i.text('itemId'): (i.str('reportedCondition') ?? 'Good', i.text('reportedNote')),
+    for (final i in _reportable)
+      i.text('itemId'): (i.str('reportedCondition') ?? fineCondition(i.text('itemId')), i.text('reportedNote')),
   };
   late final Map<String, List<Json>> _photos = {
     for (final i in _reportable) i.text('itemId'): [...i.objects('reportedPhotos')],
@@ -374,13 +372,13 @@ class _DeclarationState extends State<_Declaration> {
     final (was, wasNote) = _base[id]!;
     final now = _conditions[id]!;
     if (now != was) return true;
-    return now != 'Good' && _notes[id]!.text.trim() != wasNote;
+    return isWorse(now) && _notes[id]!.text.trim() != wasNote;
   }
 
   /// A worn, damaged or missing item without a photo (photos are required at check-out).
   bool _needsPhoto(Json i) {
     final id = i.text('itemId');
-    return _conditions[id] != 'Good' && _photos[id]!.isEmpty;
+    return isWorse(_conditions[id]) && _photos[id]!.isEmpty;
   }
 
   /// Saves one item's declaration; resolves to the Room's items.
@@ -390,9 +388,9 @@ class _DeclarationState extends State<_Declaration> {
     final mine = await Api.put('/students/me/furniture/report', {
       'itemId': id,
       'condition': condition,
-      if (condition != 'Good' && note.isNotEmpty) 'note': note,
+      if (isWorse(condition) && note.isNotEmpty) 'note': note,
     });
-    _base[id] = (condition, condition == 'Good' ? '' : note);
+    _base[id] = (condition, isWorse(condition) ? note : '');
     return mine.objects('items');
   }
 
@@ -477,10 +475,10 @@ class _DeclarationState extends State<_Declaration> {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: condition == 'Good' ? Tokens.surface : conditionTone(condition).bg.withValues(alpha: 0.5),
+        color: !isWorse(condition) ? Tokens.surface : conditionTone(condition).bg.withValues(alpha: 0.5),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: condition == 'Good' ? Tokens.line : conditionTone(condition).mark.withValues(alpha: 0.4),
+          color: !isWorse(condition) ? Tokens.line : conditionTone(condition).mark.withValues(alpha: 0.4),
         ),
       ),
       child: Column(
@@ -503,7 +501,7 @@ class _DeclarationState extends State<_Declaration> {
                   ],
                 ),
               ),
-              if (locked) Tag(conditionName(condition, widget.levels), tone: conditionTone(condition)),
+              if (locked) Tag(conditionName(condition), tone: conditionTone(condition)),
             ],
           ),
           if (!locked)
@@ -511,9 +509,9 @@ class _DeclarationState extends State<_Declaration> {
               spacing: 8,
               runSpacing: 8,
               children: [
-                for (final c in furnitureConditions)
+                for (final c in conditionsFor(id))
                   ChoiceChip(
-                    label: Text(conditionName(c, widget.levels)),
+                    label: Text(conditionName(c)),
                     selected: condition == c,
                     showCheckmark: false,
                     selectedColor: conditionTone(c).bg,
@@ -526,7 +524,7 @@ class _DeclarationState extends State<_Declaration> {
                   ),
               ],
             ),
-          if (condition != 'Good' && !locked)
+          if (isWorse(condition) && !locked)
             Input(
               controller: _notes[id]!,
               label: t('Note', 'Ghi chú'),
@@ -535,7 +533,7 @@ class _DeclarationState extends State<_Declaration> {
               error: _errors['note'],
               onChanged: (_) => setState(() {}),
             )
-          else if (condition != 'Good' && i.str('reportedNote') != null)
+          else if (isWorse(condition) && i.str('reportedNote') != null)
             Text(i.text('reportedNote'), style: const TextStyle(fontSize: 13, color: Tokens.fgSecondary)),
           if (_photos[id]!.isNotEmpty)
             PhotoThumbs(photos: _photos[id]!, onRemove: locked ? null : (photoId) => _removePhoto(id, photoId)),
@@ -603,7 +601,7 @@ class _DeclarationState extends State<_Declaration> {
     final shared = _reportable.where((i) => !i.flag('personal')).toList();
     final pending = _reportable.where(_changed).length;
     final missing = _reportable.where(_needsPhoto).length;
-    final declared = _conditions.values.where((c) => c != 'Good').length;
+    final declared = _conditions.values.where(isWorse).length;
     final status = (
       photographed: _reportable.where((i) => _photos[i.text('itemId')]!.isNotEmpty).length,
       total: _reportable.length,
@@ -633,14 +631,14 @@ class _DeclarationState extends State<_Declaration> {
               'Kê khai của bạn đã nộp và được lưu kèm biên bản trả phòng.',
             )
           : t(
-              'Take a photo of every item before you leave. Leave it Good, or choose its condition and add a note.',
-              'Chụp ảnh từng món trước khi rời đi. Để Nguyên vẹn, hoặc chọn tình trạng và ghi chú.',
+              'Take a photo of every item before you leave. Leave it Usable, or choose its condition and add a note.',
+              'Chụp ảnh từng món trước khi rời đi. Để Dùng được, hoặc chọn tình trạng và ghi chú.',
             ),
       trailing: widget.locked
           ? Tag(
               declared > 0
-                  ? t('$declared not Good', '$declared món không nguyên vẹn')
-                  : t('All Good', 'Tất cả nguyên vẹn'),
+                  ? t('$declared to repair or missing', '$declared món cần sửa hoặc thiếu')
+                  : t('All fine', 'Tất cả ổn'),
               tone: declared > 0 ? Tone.warning : Tone.success,
             )
           : (declared > 0 ? Tag('$declared', tone: Tone.warning) : null),
@@ -654,7 +652,7 @@ class _DeclarationState extends State<_Declaration> {
               _stat(
                 Icons.report_gmailerrorred_outlined,
                 '$declared',
-                t('Not Good', 'Không nguyên vẹn'),
+                t('To repair or missing', 'Cần sửa hoặc thiếu'),
                 tone: declared > 0 ? Tone.warning : null,
               ),
               _stat(Icons.photo_camera_outlined, '${status.photographed}/${status.total}', t('With a photo', 'Có ảnh')),
@@ -786,7 +784,10 @@ class _Done extends StatelessWidget {
               ? t('Staff verified your report', 'Nhân viên đã xác minh báo cáo của bạn')
               : t('Staff are checking your report', 'Nhân viên đang kiểm tra lại báo cáo của bạn'),
           body: verified
-              ? t('Your settlement was corrected by the difference.', 'Quyết toán của bạn đã được điều chỉnh theo phần chênh lệch.')
+              ? t(
+                  'Your settlement was corrected by the difference.',
+                  'Quyết toán của bạn đã được điều chỉnh theo phần chênh lệch.',
+                )
               : t(
                   'Your refund waits until they verify it. Their note: $note',
                   'Khoản hoàn tiền chờ đến khi xác minh xong. Ghi chú: $note',
@@ -977,10 +978,8 @@ class _SubmitState extends State<_Submit> {
     if (!ok) return;
     setState(() => _busy = true);
     final done = await attempt(
-      () => Api.post('/students/me/check-out/submit', {
-        'electricity': _reading(_electricity),
-        'water': _reading(_water),
-      }),
+      () =>
+          Api.post('/students/me/check-out/submit', {'electricity': _reading(_electricity), 'water': _reading(_water)}),
       success: t('You are checked out.', 'Bạn đã hoàn tất trả phòng.'),
     );
     if (mounted) setState(() => _busy = false);

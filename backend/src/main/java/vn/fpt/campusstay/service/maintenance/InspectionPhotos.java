@@ -50,8 +50,7 @@ public class InspectionPhotos {
         String key = null;
         if (itemId != null && !itemId.isBlank()) {
             String value = itemId.trim();
-            boolean known = store.checks(room.roomId(), true).stream()
-                    .anyMatch(c -> c.kind().equals("furniture") && c.id().equals(value));
+            boolean known = store.photoItems(room.roomId()).contains(value);
             if (!known) {
                 throw FieldErrors.single("itemId", "Choose a furniture item of this Room.");
             }

@@ -1309,3 +1309,47 @@ an overdue Invoice was not paid by the pay-by date ⟶ hóa đơn quá hạn ch�
 This next-Term Bed does not exist. ⟶ Giường kỳ sau này không tồn tại.
 A payment of this student waits for a Manager. Confirm or reject it first. ⟶ Sinh viên này có một khoản thanh toán đang chờ ban quản lý. Hãy xác nhận hoặc từ chối trước.
 This next-Term Bed can no longer be ended. ⟶ Không thể kết thúc giường học kỳ sau này nữa.
+
+# ---------- maintenance and furniture redesign (2026-12-07) ----------
+Enter a repair fee from 0 to 1,000,000,000 VND. ⟶ Nhập phí sửa chữa từ 0 đến 1.000.000.000 VND.
+Choose Active or Disposed. ⟶ Chọn Đang dùng hoặc Đã thanh lý.
+Choose Student damage or Wear. ⟶ Chọn Sinh viên làm hỏng hoặc Hao mòn.
+Send findings only for the things of this Room. ⟶ Chỉ gửi kết quả cho các đồ vật của phòng này.
+This item cannot replace the one of the request. ⟶ Đồ vật này không thể thay cho đồ vật của yêu cầu.
+This replacement is not on its way. ⟶ Đồ thay thế này chưa được gửi đến.
+A maintenance request is open on it: its condition changes only with that request. ⟶ Đồ vật này đang có yêu cầu bảo trì mở: tình trạng chỉ thay đổi qua yêu cầu đó.
+A maintenance request is already open for this. ⟶ Đã có một yêu cầu bảo trì đang mở cho đồ vật này.
+Choose Needs repair, or Missing for a furniture item. ⟶ Chọn Cần sửa, hoặc Bị mất với đồ nội thất.
+Choose a furniture item or a fixture. ⟶ Chọn một đồ nội thất hoặc một thiết bị cố định.
+Choose a line of a check-in report. ⟶ Chọn một dòng của biên bản nhận phòng.
+Choose something of your own Room or Bed. ⟶ Chọn đồ vật thuộc phòng hoặc giường của bạn.
+Choose the cause: damaged by students or wear. ⟶ Chọn nguyên nhân: do sinh viên làm hỏng hoặc hao mòn.
+Choose what needs repair. ⟶ Chọn đồ vật cần sửa.
+Give the reason, under 300 characters. ⟶ Nhập lý do, dưới 300 ký tự.
+Only a Manager assigns a request. ⟶ Chỉ Quản lý mới giao yêu cầu.
+Only a Manager closes a request. ⟶ Chỉ Quản lý mới đóng yêu cầu.
+Only a Manager closes requests. ⟶ Chỉ Quản lý mới đóng các yêu cầu.
+Only maintenance Staff of this Block take requests. ⟶ Chỉ nhân viên bảo trì của tòa này mới nhận yêu cầu.
+Only the person in charge or a Manager finishes a request. ⟶ Chỉ người phụ trách hoặc Quản lý mới hoàn tất yêu cầu.
+Only who wrote the draft or a Manager can send it. ⟶ Chỉ người viết bản nháp hoặc Quản lý mới gửi được.
+Receive the replacement before you finish the request. ⟶ Hãy nhận đồ thay thế trước khi hoàn tất yêu cầu.
+Staff take requests; a Manager assigns them. ⟶ Nhân viên tự nhận yêu cầu; Quản lý giao yêu cầu.
+This check-in report did not find this thing broken. ⟶ Biên bản nhận phòng này không ghi nhận đồ vật này bị hỏng.
+This request cannot do that in its current status. ⟶ Yêu cầu không thể làm việc này ở trạng thái hiện tại.
+You cannot cancel this request. ⟶ Bạn không thể hủy yêu cầu này.
+Describe the problem, under 2,000 characters. ⟶ Mô tả sự cố, dưới 2.000 ký tự.
+Only a draft changes its description, by who wrote it. ⟶ Chỉ bản nháp mới sửa được mô tả, và chỉ người viết được sửa.
+Use the request's actions to change its status or who is in charge. ⟶ Hãy dùng các thao tác của yêu cầu để đổi trạng thái hoặc người phụ trách.
+A replacement is asked for a furniture request in progress, once. ⟶ Chỉ xin đồ thay thế một lần, cho yêu cầu nội thất đang xử lý.
+Choose the item to send. ⟶ Chọn đồ vật để gửi.
+No replacement is on its way for this request. ⟶ Chưa có đồ thay thế nào được gửi cho yêu cầu này.
+Only a Manager sends replacements. ⟶ Chỉ Quản lý mới gửi đồ thay thế.
+Only the person in charge asks for a replacement. ⟶ Chỉ người phụ trách mới xin đồ thay thế.
+Only the person in charge receives the replacement. ⟶ Chỉ người phụ trách mới nhận đồ thay thế.
+Say why a replacement is needed, under 300 characters. ⟶ Nêu lý do cần đồ thay thế, dưới 300 ký tự.
+The replacement is already in place: finish the request. ⟶ Đồ thay thế đã được lắp: hãy hoàn tất yêu cầu.
+This request is not waiting for a replacement. ⟶ Yêu cầu này không chờ đồ thay thế.
+Choose No problem or Needs repair for a fixture. ⟶ Chọn Không có vấn đề hoặc Cần sửa cho thiết bị cố định.
+Choose Usable, Needs repair or Missing. ⟶ Chọn Dùng được, Cần sửa hoặc Bị mất.
+Add a photo of every item that needs repair or is missing. ⟶ Thêm ảnh cho mọi đồ vật cần sửa hoặc bị mất.
+Accept items as Needs repair or Missing. ⟶ Chỉ chấp nhận đồ vật ở trạng thái Cần sửa hoặc Bị mất.

@@ -26,7 +26,7 @@ class FurnitureController {
     record RegisterRequest(Long typeId, String block, String room, Integer quantity, String note) {
     }
 
-    record UpdateRequest(String status, String note, String reason) {
+    record UpdateRequest(String status, String condition, String note, String reason) {
     }
 
     /** {@code toRoom} (a Room code) or {@code toStore} (a Block code); {@code planned}: a task, not done yet. */
@@ -45,9 +45,10 @@ class FurnitureController {
     FurnitureService.FurniturePage list(@RequestParam(required = false) String block,
             @RequestParam(required = false) String room, @RequestParam(required = false) String location,
             @RequestParam(required = false) Long typeId, @RequestParam(required = false) String status,
+            @RequestParam(required = false) String condition,
             @RequestParam(required = false) String q, @RequestParam(required = false) Integer page,
             @RequestParam(required = false) Integer pageSize) {
-        return furniture.list(block, room, location, typeId, status, q, PageQuery.of(page, pageSize));
+        return furniture.list(block, room, location, typeId, status, condition, q, PageQuery.of(page, pageSize));
     }
 
     @GetMapping("/{id}")
@@ -62,7 +63,7 @@ class FurnitureController {
 
     @PutMapping("/{id}")
     FurnitureService.FurnitureItem update(@PathVariable long id, @RequestBody UpdateRequest body) {
-        return furniture.update(id, body.status(), body.note(), body.reason());
+        return furniture.update(id, body.status(), body.condition(), body.note(), body.reason());
     }
 
     /** The stock of each furniture type per Block and the store's value at the real prices. */

@@ -7,7 +7,7 @@ import { Tag } from '@/components/ui/Tag'
 import { Tabs } from '@/components/ui/Tabs'
 import { formatDateTime } from '@/lib/format'
 import { t, tr } from '@/i18n'
-import { roomItems, summary } from './inspectionPrint'
+import { foundWorse, summary } from './inspectionPrint'
 
 const statusTone = { 'In progress': 'info', Done: 'success', 'To do': 'neutral', 'Not reachable': 'warning' }
 
@@ -25,14 +25,12 @@ export function RoomListPane({
 
   const todoList = allItems.filter((r) => r.status === 'To do' || r.status === 'In progress')
   const doneList = allItems.filter((r) => r.status === 'Done' || r.status === 'Not reachable')
-  const failedList = allItems.filter((r) =>
-    (r.results ?? []).some((x) => x.result === 'Fail' || x.condition === 'Damaged' || x.condition === 'Missing'),
-  )
+  const failedList = allItems.filter(foundWorse)
 
   const kpiItems = [
     { key: 'all', label: 'All', count: allItems.length, hint: 'All rooms in this page of the run' },
     { key: 'todo', label: 'To do', count: todoList.length, hint: 'Rooms waiting for inspection or in progress' },
-    { key: 'failed', label: 'Items failed', count: failedList.length, hint: 'Rooms with damaged, missing or failed items' },
+    { key: 'failed', label: 'Needs repair', count: failedList.length, hint: 'Rooms with a thing found Needs repair or Missing' },
     { key: 'done', label: 'Done', count: doneList.length, hint: 'Rooms already inspected or marked not reachable' },
   ]
 
@@ -68,7 +66,7 @@ export function RoomListPane({
                     </span>
                   </div>
                 </Td>
-                <Td className="truncate text-sm text-fg-secondary">{summary(r, roomItems(run, r).length)}</Td>
+                <Td className="truncate text-sm text-fg-secondary">{summary(r)}</Td>
                 <Td>
                   <div className="flex flex-col items-start gap-1">
                     <Tag tone={statusTone[r.status] ?? 'neutral'}>{r.status}</Tag>

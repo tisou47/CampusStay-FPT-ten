@@ -876,7 +876,7 @@ export default {
   "{n} days left to pay": "Còn {n} ngày để thanh toán",
   "Room details": "Chi tiết phòng",
   "Stay & next term": "Hợp đồng & học kỳ sau",
-  "You do not continue next Term. Photograph every item and the meters, declare what is not Good, and submit: submitting checks you out.": "Bạn không ở tiếp kỳ sau. Hãy chụp ảnh mọi món và công tơ, kê khai món không còn nguyên vẹn rồi nộp: nộp là hoàn tất trả phòng.",
+  "You do not continue next Term. Photograph every item and the meters, declare what is not Usable, and submit: submitting checks you out.": "Bạn không ở tiếp kỳ sau. Hãy chụp ảnh mọi món và công tơ, kê khai món không còn nguyên vẹn rồi nộp: nộp là hoàn tất trả phòng.",
   "Terms of stay": "Thời gian lưu trú",
   "{used} of {total} terms": "Đã ở {used}/{total} kỳ",
   "Beds in the room": "Giường trong phòng",

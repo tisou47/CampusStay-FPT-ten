@@ -72,12 +72,12 @@ class FurnitureIT {
                         .param("typeId", String.valueOf(typeId("FRG"))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[*].assetCode", hasItem("FRG-ASTORE-2")))
-                .andExpect(jsonPath("$.items[?(@.assetCode == 'FRG-ASTORE-2')].status", contains("In store")))
+                .andExpect(jsonPath("$.items[?(@.assetCode == 'FRG-ASTORE-2')].status", contains("Active")))
                 .andExpect(jsonPath("$.items[?(@.assetCode == 'FRG-ASTORE-2')].location.kind", contains("Store")))
                 .andExpect(jsonPath("$.items[?(@.assetCode == 'FRG-ASTORE-2')].location.block", contains("A")))
-                .andExpect(jsonPath("$.counts['In store']").isNumber())
+                .andExpect(jsonPath("$.counts['Active']").isNumber())
                 .andExpect(jsonPath("$.options.blocks", contains("A")))
-                .andExpect(jsonPath("$.options.statuses", hasItem("In repair")));
+                .andExpect(jsonPath("$.options.statuses", hasItem("Lost")));
         mvc.perform(get("/furniture").header(HttpHeaders.AUTHORIZATION, staff).param("room", "a-501"))
                 .andExpect(jsonPath("$.items[*].type", contains("Air conditioner", "Water heater", "Fridge")))
                 .andExpect(jsonPath("$.items[0].typeVi").value("Máy lạnh"));
@@ -108,7 +108,7 @@ class FurnitureIT {
                 .andReturn().getResponse().getContentAsString();
         String code = JsonPath.read(body, "$.assetCodes[0]");
         mvc.perform(get("/furniture").header(HttpHeaders.AUTHORIZATION, manager).param("q", code))
-                .andExpect(jsonPath("$.items[0].status").value("In use"))
+                .andExpect(jsonPath("$.items[0].status").value("Active"))
                 .andExpect(jsonPath("$.items[0].location.room").value("B-301"))
                 .andExpect(jsonPath("$.items[0].note").value("Delivered"));
         mvc.perform(get("/furniture/" + item(code)).header(HttpHeaders.AUTHORIZATION, manager))
@@ -142,7 +142,7 @@ class FurnitureIT {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.moved").value(1));
         mvc.perform(get("/furniture/" + fridge).header(HttpHeaders.AUTHORIZATION, staff))
-                .andExpect(jsonPath("$.item.status").value("In use"))
+                .andExpect(jsonPath("$.item.status").value("Active"))
                 .andExpect(jsonPath("$.item.location.room").value("A-301"))
                 .andExpect(jsonPath("$.history[0].kind").value("Moved"))
                 .andExpect(jsonPath("$.history[0].from").value("Block A store"))
@@ -188,7 +188,7 @@ class FurnitureIT {
                 .andExpect(jsonPath("$.code").value("MOVE_CLOSED"));
         mvc.perform(get("/furniture").header(HttpHeaders.AUTHORIZATION, bearer(mvc, STAFF_B2)).param("location", "store"))
                 .andExpect(jsonPath("$.items[*].assetCode", contains("AC-ASTORE-1")))
-                .andExpect(jsonPath("$.items[0].status").value("In store"));
+                .andExpect(jsonPath("$.items[0].status").value("Active"));
 
         // A planned move can be dropped: the item stays where it is.
         long fan = item("FAN-A101-1");
@@ -254,37 +254,79 @@ class FurnitureIT {
                 .param("id", linked.id()).query(Long.class).single()).isEqualTo(linked.bedId());
     }
 
-    /** TC-INV-018 (validation): status changes follow the place, Disposed is final, and every change is recorded. */
+    /**
+     * TC-INV-018 (spec 2026-12-07 §2): Staff change an item's condition (Usable / Needs repair / Missing), logged; only
+     * an item in a store can be disposed, and Disposed is final; the store list filters by condition.
+     */
     @Test
-    void changesStatus() throws Exception {
+    void changesConditionAndDisposesInStore() throws Exception {
         String staff = bearer(mvc, STAFF_A);
         long heater = item("WH-A302-1");
-        send(put("/furniture/" + heater), staff, "{\"status\":\"Broken\",\"reason\":\"Does not heat\"}")
+        send(put("/furniture/" + heater), staff, "{\"condition\":\"Needs repair\",\"reason\":\"Does not heat\"}")
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("Broken"));
-        send(put("/furniture/" + heater), staff, "{\"status\":\"In store\"}")
+                .andExpect(jsonPath("$.condition").value("Needs repair"));
+        send(put("/furniture/" + heater), staff, "{\"condition\":\"Broken\"}")
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.details.fields.status").value("Move the item to a store to mark it In store."));
-        // A broken item still counts for its Room: it is there, waiting for repair.
+                .andExpect(jsonPath("$.details.fields.condition").value("Choose a condition from the list."));
+        // An item that needs repair still counts for its Room: it is there.
         mvc.perform(get("/inventory/rooms/A-302/details").header(HttpHeaders.AUTHORIZATION, staff))
                 .andExpect(jsonPath("$.conformance.status").value("Matches"));
         send(put("/furniture/" + heater), staff, "{\"status\":\"Disposed\",\"reason\":\"Beyond repair\"}")
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("DISPOSE_IN_STORE_ONLY"));
+        send(post("/furniture/moves"), staff, "{\"items\":[%d],\"toStore\":\"A\",\"reason\":\"To dispose\"}".formatted(heater))
                 .andExpect(status().isOk());
-        mvc.perform(get("/inventory/rooms/A-302/details").header(HttpHeaders.AUTHORIZATION, staff))
-                .andExpect(jsonPath("$.conformance.missing[*].type", contains("Water heater")));
-        send(put("/furniture/" + heater), staff, "{\"status\":\"In use\"}")
+        mvc.perform(get("/furniture").header(HttpHeaders.AUTHORIZATION, staff).param("location", "store")
+                        .param("condition", "Needs repair"))
+                .andExpect(jsonPath("$.items[*].assetCode", contains("WH-A302-1")));
+        send(put("/furniture/" + heater), staff, "{\"status\":\"Disposed\",\"reason\":\"Beyond repair\"}")
+                .andExpect(status().isOk());
+        send(put("/furniture/" + heater), staff, "{\"condition\":\"Usable\"}")
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("ITEM_DISPOSED"));
         mvc.perform(get("/furniture/" + heater).header(HttpHeaders.AUTHORIZATION, staff))
-                .andExpect(jsonPath("$.history[*].to", contains("Disposed", "Broken")))
-                .andExpect(jsonPath("$.history[1].reason").value("Does not heat"));
-        mvc.perform(get("/furniture").header(HttpHeaders.AUTHORIZATION, staff).param("room", "A-302"))
-                .andExpect(jsonPath("$.items[*].assetCode", contains("AC-A302-1")));
+                .andExpect(jsonPath("$.history[*].kind", contains("Status changed", "Moved", "Condition changed")))
+                .andExpect(jsonPath("$.history[2].reason").value("Does not heat"));
         mvc.perform(get("/furniture").header(HttpHeaders.AUTHORIZATION, staff).param("status", "Disposed"))
                 .andExpect(jsonPath("$.items[*].assetCode", contains("WH-A302-1")));
         List<String> actions = JsonPath.read(mvc.perform(get("/admin/audit-log")
                         .header(HttpHeaders.AUTHORIZATION, bearer(mvc, TestAuth.ADMIN)).param("q", "WH-A302-1"))
                 .andReturn().getResponse().getContentAsString(), "$.items[*].action");
         org.assertj.core.api.Assertions.assertThat(actions).contains("Furniture status changed");
+    }
+
+    /**
+     * TC-INV-202 (spec 2026-12-07 §3): while a maintenance request is open on an item its condition cannot be edited
+     * and it cannot be moved or disposed.
+     */
+    @Test
+    void openRequestLocksTheItem() throws Exception {
+        String staff = bearer(mvc, STAFF_A);
+        String code = jdbc.sql("""
+                SELECT i.asset_code FROM inv_furniture_item i JOIN inv_furniture_type t ON t.id = i.furniture_type_id
+                JOIN inv_room r ON r.id = i.room_id JOIN inv_building b ON b.id = r.building_id
+                WHERE t.code = 'FAN' AND b.code = 'A' ORDER BY i.asset_code DESC LIMIT 1
+                """).query(String.class).single();
+        String room = jdbc.sql("SELECT r.code FROM inv_furniture_item i JOIN inv_room r ON r.id = i.room_id WHERE i.asset_code = :c")
+                .param("c", code).query(String.class).single();
+        long fan = item(code);
+        jdbc.sql("""
+                INSERT INTO mnt_request (code, room_id, reporter_id, title, description, category, location, urgency,
+                    priority, status, building_id, room_code, furniture_item_id)
+                SELECT 'MR-LOCK1', r.id, (SELECT min(id) FROM auth_user), 'Fan', 'Noisy', 'OTHER', 'ROOM', 'NORMAL', 'LOW',
+                       'SUBMITTED', r.building_id, r.code, :item
+                FROM inv_room r WHERE r.code = :room
+                """).param("item", fan).param("room", room).update();
+        send(put("/furniture/" + fan), staff, "{\"condition\":\"Missing\"}")
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("THING_LOCKED"));
+        send(post("/furniture/moves"), staff, "{\"items\":[%d],\"toStore\":\"A\",\"reason\":\"Swap\"}".formatted(fan))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("THING_LOCKED"));
+        mvc.perform(get("/inventory/rooms/" + room + "/things").header(HttpHeaders.AUTHORIZATION, staff))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.things[?(@.label == 'Ceiling fan " + code + "')].openRequest", contains("MR-LOCK1")));
+        jdbc.sql("UPDATE mnt_request SET status = 'CANCELLED' WHERE code = 'MR-LOCK1'").update();
+        send(put("/furniture/" + fan), staff, "{\"condition\":\"Usable\",\"note\":\"Checked\"}").andExpect(status().isOk());
     }
 }

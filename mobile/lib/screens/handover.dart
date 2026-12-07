@@ -18,37 +18,49 @@ import 'room.dart' show DoorCodeCard;
 /// `GET /students/me/handover`, `POST …/start|submit|agree|late`, `PUT …`, `POST …/photos`, `DELETE …/photos/{id}`,
 /// `GET /students/me/check-out` (the furniture charges, read-only once the student has checked out).
 
-const _conditions = ['Good', 'Worn', 'Damaged', 'Missing'];
+/// The conditions of a Room's things (spec 2026-12-07 §2, web `lib/furniture`): a furniture item is Usable, Needs
+/// repair or Missing; a room fixture (pipes, wiring, sockets, lights, toilet, washbasin) has No problem or Needs repair.
+/// The API sends labels on reports and codes (USABLE, NEEDS_REPAIR, MISSING, OK) on things; both are read.
+const _itemConditions = ['Usable', 'Needs repair', 'Missing'];
+const _fixtureConditions = ['No problem', 'Needs repair'];
+const _codes = {'USABLE': 'Usable', 'NEEDS_REPAIR': 'Needs repair', 'MISSING': 'Missing', 'OK': 'No problem'};
 
-/// A condition in the language in use: the Admin's level name when the API sends the levels (web `conditionName`).
-String _name(String? condition, [List<Json> levels = const []]) {
-  if (condition == null || condition.isEmpty) return '—';
-  final level = levels.where((l) => l.str('handoverKey') == condition).firstOrNull;
-  final own = level == null ? null : (isVietnamese() ? level.str('nameVi') : level.str('name'));
-  if (own != null && own.isNotEmpty) return own;
-  return switch (condition) {
-    'Good' => t('Good', 'Tốt'),
-    'Worn' => t('Worn', 'Hao mòn'),
-    'Damaged' => t('Damaged', 'Hư hỏng'),
-    'Missing' => t('Missing', 'Thiếu'),
-    _ => condition,
-  };
-}
+/// A condition code or label, as the label.
+String? conditionLabel(String? c) => c == null ? null : _codes[c] ?? c;
+
+/// A report line key ("fixture-3") or a thing's kind ("FIXTURE") names a fixture.
+bool isFixture(String? keyOrKind) => keyOrKind == 'FIXTURE' || (keyOrKind ?? '').startsWith('fixture-');
+
+/// The conditions a line can take: a fixture's two, else an item's three.
+List<String> conditionsFor(String? keyOrKind) => isFixture(keyOrKind) ? _fixtureConditions : _itemConditions;
+
+/// The condition nothing is wrong with.
+String fineCondition(String? keyOrKind) => isFixture(keyOrKind) ? 'No problem' : 'Usable';
+
+/// Worse than fine: needs a note and a photo, and may open a request or a charge.
+bool isWorse(String? c) => const ['Needs repair', 'Missing'].contains(conditionLabel(c));
+
+/// A condition in the language in use (web `conditionName`): fixed words, not the shared labels — there "Missing"
+/// means "not there yet".
+String _name(String? condition) => switch (conditionLabel(condition)) {
+  null || '' => '—',
+  'Usable' => t('Usable', 'Dùng được'),
+  'Needs repair' => t('Needs repair', 'Cần sửa'),
+  'Missing' => t('Missing', 'Thiếu'),
+  'No problem' => t('No problem', 'Không có vấn đề'),
+  final other => other,
+};
 
 /// Web `conditionTone`.
-Tone _tone(String? condition) => switch (condition) {
-  'Good' => Tone.success,
-  'Worn' => Tone.info,
-  'Damaged' => Tone.error,
+Tone _tone(String? condition) => switch (conditionLabel(condition)) {
+  'Usable' || 'No problem' => Tone.success,
+  'Needs repair' => Tone.error,
   'Missing' => Tone.warning,
   _ => Tone.neutral,
 };
 
-/// The four furniture conditions (Good, Worn, Damaged, Missing), for other screens (the in-stay declaration).
-const furnitureConditions = _conditions;
-
-/// A furniture condition's name in the language in use (the Admin's level name when [levels] has it).
-String conditionName(String? condition, [List<Json> levels = const []]) => _name(condition, levels);
+/// A condition's name in the language in use.
+String conditionName(String? condition) => _name(condition);
 
 /// A furniture condition's tone (web `conditionTone`).
 Tone conditionTone(String? condition) => _tone(condition);
@@ -447,21 +459,18 @@ class _Photos extends StatelessWidget {
   }
 }
 
-/// What each condition means, in general and for the common furniture types (web `ConditionGuide`), so a student
-/// picks the right one. Matched on the type's English name; other types get the general texts.
+/// What each condition means, in general and for the common things of a Room (spec 2026-12-07 §2), so a student
+/// picks the right one. Matched on the type's English name; other things get the general texts.
 class _Guide {
   static String general(String c) => switch (c) {
-    'Good' => t(
-      'Works and looks fine: only light marks from normal use.',
-      'Dùng tốt, trông bình thường: chỉ có vết nhẹ do sử dụng.',
+    'Usable' => t(
+      'Works as it should. Scratches, faded paint and small marks from normal use are fine.',
+      'Dùng bình thường. Trầy xước, phai màu, vết bẩn nhỏ do sử dụng vẫn tính là dùng được.',
     ),
-    'Worn' => t(
-      'Used but still works: scratches, faded paint, small marks.',
-      'Đã cũ nhưng vẫn dùng được: trầy xước, phai màu, vết bẩn nhỏ.',
-    ),
-    'Damaged' => t(
-      'Broken or not working properly: it needs a repair.',
-      'Bị hỏng hoặc không hoạt động bình thường: cần sửa chữa.',
+    'No problem' => t('Works as it should.', 'Hoạt động bình thường.'),
+    'Needs repair' => t(
+      'Broken or not working properly: someone has to fix it.',
+      'Bị hỏng hoặc không hoạt động bình thường: cần người sửa.',
     ),
     _ => t('Not in the Room, or a part of it is gone.', 'Không có trong phòng, hoặc bị mất một bộ phận.'),
   };
@@ -470,9 +479,8 @@ class _Guide {
     (
       RegExp('chair|stool'),
       {
-        'Good': ('Steady, the seat and back are whole.', 'Chắc chắn, mặt ngồi và lưng ghế nguyên vẹn.'),
-        'Worn': ('Scratches, a slightly wobbly leg.', 'Trầy xước, chân ghế hơi lung lay.'),
-        'Damaged': (
+        'Usable': ('Steady; scratches are fine.', 'Chắc chắn; trầy xước vẫn được.'),
+        'Needs repair': (
           'A loose or cracked leg, a broken seat or back.',
           'Chân ghế lỏng hoặc nứt, mặt ngồi hay lưng ghế bị gãy.',
         ),
@@ -482,71 +490,72 @@ class _Guide {
     (
       RegExp('desk|table'),
       {
-        'Good': ('Steady top, drawers open and close.', 'Mặt bàn chắc, ngăn kéo đóng mở được.'),
-        'Worn': ('Scratches or marks on the top.', 'Mặt bàn trầy xước hoặc có vết.'),
-        'Damaged': ('Wobbly, a broken drawer or a cracked top.', 'Bàn lung lay, ngăn kéo hỏng hoặc mặt bàn nứt.'),
+        'Usable': ('Steady top, drawers open and close.', 'Mặt bàn chắc, ngăn kéo đóng mở được.'),
+        'Needs repair': ('Wobbly, a broken drawer or a cracked top.', 'Bàn lung lay, ngăn kéo hỏng hoặc mặt bàn nứt.'),
         'Missing': ('No desk, or a drawer is gone.', 'Không có bàn, hoặc mất ngăn kéo.'),
       },
     ),
     (
       RegExp('mattress'),
       {
-        'Good': ('Clean and firm.', 'Sạch và còn êm, chắc.'),
-        'Worn': ('Small stains, slightly flattened.', 'Có vết bẩn nhỏ, hơi xẹp.'),
-        'Damaged': ('Torn, springs coming out, very sunken.', 'Bị rách, lò xo lòi ra, lún nhiều.'),
+        'Usable': ('Clean and firm; small stains are fine.', 'Sạch và còn chắc; vết bẩn nhỏ vẫn được.'),
+        'Needs repair': ('Torn, springs coming out, very sunken.', 'Bị rách, lò xo lòi ra, lún nhiều.'),
         'Missing': ('No mattress on the Bed.', 'Không có nệm trên giường.'),
       },
     ),
     (
       RegExp('bed|bunk|ladder'),
       {
-        'Good': ('Steady frame, every slat in place.', 'Khung giường chắc, đủ các thanh nan.'),
-        'Worn': ('Chipped paint, creaks a little.', 'Tróc sơn, hơi kêu cót két.'),
-        'Damaged': ('A broken slat or frame, a loose ladder.', 'Gãy thanh nan hoặc khung, thang bị lỏng.'),
+        'Usable': ('Steady frame, every slat in place.', 'Khung giường chắc, đủ các thanh nan.'),
+        'Needs repair': ('A broken slat or frame, a loose ladder.', 'Gãy thanh nan hoặc khung, thang bị lỏng.'),
         'Missing': ('A slat or the ladder is gone.', 'Mất thanh nan hoặc thang.'),
       },
     ),
     (
       RegExp('wardrobe|locker|cabinet|closet|shelf'),
       {
-        'Good': ('Doors close, the lock works.', 'Cửa đóng được, khóa hoạt động.'),
-        'Worn': ('Scratches, a door is hard to close.', 'Trầy xước, cửa khó đóng.'),
-        'Damaged': ('A door off its hinge, a broken lock.', 'Cửa bung bản lề, khóa hỏng.'),
+        'Usable': ('Doors close, the lock works.', 'Cửa đóng được, khóa hoạt động.'),
+        'Needs repair': ('A door off its hinge, a broken lock.', 'Cửa bung bản lề, khóa hỏng.'),
         'Missing': ('No key, a shelf or the whole unit is gone.', 'Mất chìa khóa, mất ngăn kệ hoặc mất cả tủ.'),
       },
     ),
     (
-      RegExp('air|conditioner|fan|heater'),
+      RegExp('air|conditioner|fan|heater|fridge'),
       {
-        'Good': ('Turns on and cools or blows normally.', 'Bật được, làm mát hoặc thổi gió bình thường.'),
-        'Worn': ('Works but is noisy or dusty.', 'Vẫn chạy nhưng ồn hoặc bám bụi.'),
-        'Damaged': ('Does not turn on or cool, leaks water.', 'Không bật được hoặc không mát, chảy nước.'),
+        'Usable': ('Turns on and works; a little noise is fine.', 'Bật được và chạy bình thường; hơi ồn vẫn được.'),
+        'Needs repair': ('Does not turn on or cool, leaks water.', 'Không bật được hoặc không mát, chảy nước.'),
         'Missing': ('No unit, or its remote is gone.', 'Không có máy, hoặc mất điều khiển.'),
       },
     ),
     (
       RegExp('light|lamp|bulb'),
       {
-        'Good': ('Turns on, steady light.', 'Bật được, ánh sáng ổn định.'),
-        'Worn': ('Dim or a little discoloured.', 'Sáng yếu hoặc hơi đổi màu.'),
-        'Damaged': ('Does not turn on or flickers.', 'Không sáng hoặc nhấp nháy.'),
-        'Missing': ('No bulb or no lamp.', 'Không có bóng hoặc không có đèn.'),
+        'No problem': ('Turns on, steady light.', 'Bật được, ánh sáng ổn định.'),
+        'Needs repair': ('Does not turn on or flickers.', 'Không sáng hoặc nhấp nháy.'),
       },
     ),
     (
-      RegExp('curtain|blind'),
+      RegExp('pipe|toilet|washbasin|sink'),
       {
-        'Good': ('Whole and slides well.', 'Nguyên vẹn, kéo trơn tru.'),
-        'Worn': ('Faded or with small stains.', 'Phai màu hoặc có vết bẩn nhỏ.'),
-        'Damaged': ('Torn, the rail or hooks broken.', 'Bị rách, thanh ray hoặc móc treo hỏng.'),
-        'Missing': ('No curtain.', 'Không có rèm.'),
+        'No problem': ('Water runs and drains, no leak.', 'Nước chảy và thoát được, không rò rỉ.'),
+        'Needs repair': ('A leak, a blocked drain or no water.', 'Rò rỉ, tắc cống hoặc không có nước.'),
+      },
+    ),
+    (
+      RegExp('wiring|socket'),
+      {
+        'No problem': ('Sockets work, nothing sparks or smells.', 'Ổ cắm dùng được, không đánh lửa hay có mùi khét.'),
+        'Needs repair': (
+          'A dead or loose socket, a spark, a burnt smell.',
+          'Ổ cắm hỏng hoặc lỏng, đánh lửa, mùi khét.',
+        ),
       },
     ),
   ];
 
   /// The example of [condition] for [item]'s type, or null.
   static String? example(Json item, String condition) {
-    final name = (item.str('type') ?? item.str('name') ?? '').toLowerCase();
+    final name = (item.str('type') ?? item.str('name') ?? item.str('label') ?? '').toLowerCase();
     final match = _examples.where((e) => e.$1.hasMatch(name)).firstOrNull;
     final pair = match?.$2[condition];
     return pair == null ? null : t(pair.$1, pair.$2);
@@ -557,7 +566,6 @@ class _Guide {
     BuildContext context, {
     required Json item,
     required String? value,
-    required List<Json> levels,
     required bool photosRequired,
   }) {
     return showModalBottomSheet<String>(
@@ -594,7 +602,7 @@ class _Guide {
                         style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
                       ),
                       Text(
-                        '${furnitureName(item)} · ${item.text('assetCode')}',
+                        joinDot([furnitureName(item), item.str('assetCode')]),
                         style: const TextStyle(color: Tokens.fgSecondary),
                       ),
                     ],
@@ -603,7 +611,7 @@ class _Guide {
               ],
             ),
             const SizedBox(height: 16),
-            for (final c in _conditions)
+            for (final c in conditionsFor(item.str('itemId')))
               Padding(
                 padding: const EdgeInsets.only(bottom: 10),
                 child: Material(
@@ -626,7 +634,7 @@ class _Guide {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               spacing: 6,
                               children: [
-                                Tag(_name(c, levels), tone: _tone(c)),
+                                Tag(_name(c), tone: _tone(c)),
                                 Text(general(c), style: const TextStyle(fontSize: 14)),
                                 if (example(item, c) != null)
                                   Text(
@@ -649,12 +657,12 @@ class _Guide {
             Text(
               photosRequired
                   ? t(
-                      'Damaged or Missing items need a photo and a short note.',
-                      'Món Hư hỏng hoặc Thiếu cần có ảnh và ghi chú ngắn.',
+                      'Anything that needs repair or is missing needs a photo and a short note.',
+                      'Món cần sửa hoặc bị thiếu cần có ảnh và ghi chú ngắn.',
                     )
                   : t(
-                      'Add a short note and a photo when something is worn, damaged or missing.',
-                      'Hãy thêm ghi chú ngắn và ảnh khi món đồ bị hao mòn, hư hỏng hoặc thiếu.',
+                      'Add a short note and a photo when something needs repair or is missing.',
+                      'Hãy thêm ghi chú ngắn và ảnh khi món đồ cần sửa hoặc bị thiếu.',
                     ),
               style: const TextStyle(fontSize: 12.5, color: Tokens.fgTertiary),
             ),
@@ -689,8 +697,6 @@ class _FormState extends State<_Form> {
   bool _busy = false;
   String? _uploading;
   Map<String, String> _errors = const {};
-
-  List<Json> get _levels => widget.data.objects('conditionLevels');
 
   @override
   void dispose() {
@@ -908,12 +914,12 @@ class _FormState extends State<_Form> {
               Text(
                 d.flag('photosRequired')
                     ? t(
-                        'Photos are required for the meters and for Damaged or Missing items.',
-                        'Bắt buộc chụp ảnh công tơ và các món Hư hỏng hoặc Thiếu.',
+                        'Photos are required for the meters and for anything that needs repair or is missing.',
+                        'Bắt buộc chụp ảnh công tơ và các món cần sửa hoặc bị thiếu.',
                       )
                     : t(
-                        'Photos are optional but help if something is damaged.',
-                        'Ảnh không bắt buộc nhưng sẽ giúp bạn nếu có món bị hỏng.',
+                        'Photos are optional but help if something needs repair.',
+                        'Ảnh không bắt buộc nhưng sẽ giúp bạn nếu có món cần sửa.',
                       ),
                 style: const TextStyle(fontSize: 12.5, color: Tokens.fgTertiary),
               ),
@@ -960,7 +966,7 @@ class _FormState extends State<_Form> {
     return LeaveGuard(dirty: () => jsonEncode(_body()) != _saved, child: form);
   }
 
-  /// One item: its name and place, the four conditions as chips (the guide one tap away), the roommate's answer, a
+  /// One item: its name and place, its conditions as chips (the guide one tap away), the roommate's answer, a
   /// note when it is not good, and its photos.
   Widget _item(Json i, int max, bool photosRequired) {
     final id = i.text('itemId');
@@ -992,17 +998,17 @@ class _FormState extends State<_Form> {
           if (i.str('roommateCondition') != null)
             Note(
               t(
-                'Your roommate recorded it as ${_name(i.str('roommateCondition'), _levels)}. Choose the same if it is right, or what you see.',
-                'Bạn cùng phòng đã ghi món này là ${_name(i.str('roommateCondition'), _levels)}. Chọn giống vậy nếu đúng, hoặc chọn theo những gì bạn thấy.',
+                'Your roommate recorded it as ${_name(i.str('roommateCondition'))}. Choose the same if it is right, or what you see.',
+                'Bạn cùng phòng đã ghi món này là ${_name(i.str('roommateCondition'))}. Chọn giống vậy nếu đúng, hoặc chọn theo những gì bạn thấy.',
               ),
             ),
           Wrap(
             spacing: 8,
             runSpacing: 8,
             children: [
-              for (final c in _conditions)
+              for (final c in conditionsFor(id))
                 ChoiceChip(
-                  label: Text(_name(c, _levels)),
+                  label: Text(_name(c)),
                   selected: value == c,
                   showCheckmark: false,
                   selectedColor: _tone(c).bg,
@@ -1020,21 +1026,14 @@ class _FormState extends State<_Form> {
             child: TextButton.icon(
               style: TextButton.styleFrom(padding: EdgeInsets.zero, visualDensity: VisualDensity.compact),
               onPressed: () async {
-                final picked = await _Guide.show(
-                  context,
-                  item: i,
-                  value: value,
-                  levels: _levels,
-                  photosRequired: photosRequired,
-                );
+                final picked = await _Guide.show(context, item: i, value: value, photosRequired: photosRequired);
                 if (picked != null) setState(() => _answers[id] = picked);
               },
               icon: const Icon(Icons.help_outline, size: 17),
               label: Text(t('Which condition?', 'Chọn mức độ nào?')),
             ),
           ),
-          if (value == 'Worn' || value == 'Damaged' || value == 'Missing')
-            Input(controller: _notes[id]!, label: t('What do you see?', 'Bạn thấy gì?')),
+          if (isWorse(value)) Input(controller: _notes[id]!, label: t('What do you see?', 'Bạn thấy gì?')),
           if (i.objects('photos').isNotEmpty) _Photos(photos: i.objects('photos'), onRemove: _remove),
           if (i.objects('photos').length < max)
             Align(alignment: Alignment.centerLeft, child: _photoButton(id, furnitureName(i))),
@@ -1079,7 +1078,6 @@ class _SummaryState extends State<_Summary> {
   Widget build(BuildContext context) {
     final d = widget.data;
     final status = d.str('status');
-    final levels = d.objects('conditionLevels');
     final visited = d['staffElectricity'] != null || d.objects('items').any((i) => i.str('staffCondition') != null);
     final subtitle = switch (status) {
       'Final' => t(
@@ -1127,16 +1125,15 @@ class _SummaryState extends State<_Summary> {
       ),
     );
 
-    Widget labelled(String name, String? condition) => Row(
-      mainAxisSize: MainAxisSize.min,
+    Widget labelled(String name, String? condition) => Wrap(
       spacing: 6,
+      runSpacing: 2,
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        Flexible(
-          child: Text(name, style: const TextStyle(fontSize: 12.5, color: Tokens.fgTertiary)),
-        ),
+        Text(name, style: const TextStyle(fontSize: 12.5, color: Tokens.fgTertiary)),
         condition == null
             ? const Text('—', style: TextStyle(color: Tokens.fgTertiary))
-            : Tag(_name(condition, levels), tone: _tone(condition)),
+            : Tag(_name(condition), tone: _tone(condition)),
       ],
     );
 
@@ -1326,7 +1323,6 @@ class _Charges extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!data.flag('saved') && data.str('checkedOutAt') == null) return const SizedBox.shrink();
-    final levels = data.objects('conditionLevels');
     final s = data.obj('settlement');
     final items = data.objects('items');
 
@@ -1390,9 +1386,12 @@ class _Charges extends StatelessWidget {
             runSpacing: 4,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Tag(_name(i.str('atCheckIn') ?? 'Good', levels), tone: _tone(i.str('atCheckIn') ?? 'Good')),
+              Tag(
+                _name(i.str('atCheckIn') ?? fineCondition(i.str('itemId'))),
+                tone: _tone(i.str('atCheckIn') ?? fineCondition(i.str('itemId'))),
+              ),
               const Icon(Icons.arrow_forward, size: 14, color: Tokens.fgTertiary),
-              Tag(_name(i.str('atCheckOut'), levels), tone: _tone(i.str('atCheckOut'))),
+              Tag(_name(i.str('atCheckOut')), tone: _tone(i.str('atCheckOut'))),
               if (i.str('review') != null)
                 Tag(switch (i.str('review')) {
                   'Pending' => t('Pending', 'Đang chờ'),
@@ -1402,10 +1401,14 @@ class _Charges extends StatelessWidget {
                 }, dot: false),
             ],
           ),
-          Text(
-            '${t('Real price', 'Giá thực')} ${money(i.number('unitPrice') ?? 0)} × ${i.number('percent') ?? 0}%',
-            style: const TextStyle(fontSize: 12.5, color: Tokens.fgSecondary),
-          ),
+          if ((i.number('sharedWith') ?? 1) > 1)
+            Text(
+              t(
+                '${money(i.number('fullAmount') ?? 0)} shared by ${i.number('sharedWith')} residents',
+                '${money(i.number('fullAmount') ?? 0)} chia cho ${i.number('sharedWith')} người ở',
+              ),
+              style: const TextStyle(fontSize: 12.5, color: Tokens.fgSecondary),
+            ),
           if (i.str('note') != null)
             Text(
               '${t('Note', 'Ghi chú')}: ${i.text('note')}',
@@ -1424,8 +1427,8 @@ class _Charges extends StatelessWidget {
             Icons.chair_outlined,
             t('Furniture charges', 'Tiền đền nội thất'),
             t(
-              'Only what got worse while you lived here is charged; items that were already damaged and normal wear are not.',
-              'Chỉ tính phần xấu đi trong thời gian bạn ở; món hỏng từ trước và hao mòn tự nhiên không bị tính.',
+              'Only damage by residents since the last record is charged, shared among who lived with it; wear is not.',
+              'Chỉ tính hư hỏng do người ở gây ra kể từ lần ghi nhận gần nhất, chia cho những người đã ở cùng; hao mòn không bị tính.',
             ),
           ),
           ...[

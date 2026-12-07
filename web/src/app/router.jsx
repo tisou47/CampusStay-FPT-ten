@@ -67,6 +67,9 @@ const Furniture = () => import('@/pages/staff/Furniture')
 const RoomClassesByTerm = () => import('@/pages/manager/RoomClassesByTerm')
 const MaintenanceQueue = () => import('@/pages/staff/MaintenanceQueue')
 const MaintenanceDetail = () => import('@/pages/staff/MaintenanceDetail')
+const NeedsRepair = () => import('@/pages/staff/NeedsRepair')
+const MaintenanceSupply = () => import('@/pages/manager/MaintenanceSupply')
+const AwaitingConfirmation = () => import('@/pages/manager/AwaitingConfirmation')
 const RoomChangeQueue = () => import('@/pages/staff/RoomChangeQueue')
 const SwapRequests = () => import('@/pages/staff/SwapRequests')
 const TermTransition = () => import('@/pages/transition/TermTransition')
@@ -118,7 +121,7 @@ const RoomClasses = () => import('@/pages/admin/RoomClasses')
 const FurnitureTypes = () => import('@/pages/admin/FurnitureTypes')
 const EligibilityRules = () => import('@/pages/admin/EligibilityRules')
 const MatchingCriteria = () => import('@/pages/admin/MatchingCriteria')
-const InspectionChecklists = () => import('@/pages/admin/InspectionChecklists')
+
 const NotificationTemplates = () => import('@/pages/admin/NotificationTemplates')
 const SendEmail = () => import('@/pages/admin/SendEmail')
 const SystemParameters = () => import('@/pages/admin/SystemParameters')
@@ -258,6 +261,7 @@ export const router = createBrowserRouter([
         { path: 'meter-readings', ...page(MeterReadings) },
         { path: 'maintenance', ...page(MaintenanceQueue) },
         { path: 'maintenance/:id', ...page(MaintenanceDetail) },
+        { path: 'needs-repair', ...page(NeedsRepair) },
         { path: 'inspections', ...page(InspectionChecklist) },
         { path: 'inspections/:runId/rooms/:roomCode', ...page(InspectionRoomPage) },
         { path: 'room-changes', ...page(RoomChangeQueue) },
@@ -310,7 +314,10 @@ export const router = createBrowserRouter([
         { path: 'door-codes', ...page(DoorCodes) },
         { path: 'furniture', ...page(Furniture) },
         { path: 'maintenance', ...page(MaintenanceQueue) },
+        { path: 'maintenance/supply', ...page(MaintenanceSupply) },
+        { path: 'maintenance/awaiting', ...page(AwaitingConfirmation) },
         { path: 'maintenance/:id', ...page(MaintenanceDetail) },
+        { path: 'needs-repair', ...page(NeedsRepair) },
         { path: 'inspections', ...page(InspectionSchedule) },
         ...checkinReportRoutes,
         { path: 'finance', ...page(BlockFinance) },
@@ -356,7 +363,7 @@ export const router = createBrowserRouter([
         { path: 'utility', element: <Navigate to="/admin/system-parameters#utility-billing" replace /> },
         { path: 'eligibility', ...page(EligibilityRules) },
         { path: 'matching', ...page(MatchingCriteria) },
-        { path: 'inspection-checklists', ...page(InspectionChecklists) },
+
         { path: 'notifications', ...page(NotificationTemplates) },
         { path: 'notifications/send', ...page(SendEmail) },
         { path: 'system-parameters', ...page(SystemParameters) },

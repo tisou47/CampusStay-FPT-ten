@@ -418,7 +418,7 @@ void main() {
       'POST /students/me/door-code/reveal': {'code': '4821'},
       '/students/me/furniture': {
         'items': [
-          {'assetCode': 'F-1', 'type': 'Bed', 'status': 'In use'},
+          {'assetCode': 'F-1', 'type': 'Bed', 'status': 'Active'},
         ],
       },
       '/students/me/late-check-in': {'request': null, 'canRequest': false},
@@ -826,22 +826,6 @@ void main() {
     expect(find.text('In the shared kitchen.'), findsOneWidget);
   });
 
-  testWidgets('New maintenance request: category, title and description are required', (tester) async {
-    useApi({
-      '/maintenance-requests/options': {
-        'categories': ['Electrical', 'Plumbing'],
-        'locations': ['Bathroom'],
-        'furniture': <Object>[],
-      },
-    });
-    await show(tester, const NewMaintenanceScreen());
-    await tester.tap(find.text('Submit request'));
-    await tester.pumpAndSettle();
-    expect(find.text('Choose a category.'), findsOneWidget);
-    expect(find.text('Enter a short title.'), findsOneWidget);
-    expect(calls.where((c) => c.startsWith('POST')), isEmpty);
-  });
-
   testWidgets('Family Days: the list opens a Family Day where guests are registered for a slot', (tester) async {
     useApi({
       '/students/me/family-days': {
@@ -984,7 +968,7 @@ void main() {
             'type': 'Air conditioner',
             'typeVi': 'Điều hoà',
             'personal': false,
-            'condition': 'Good',
+            'condition': 'Usable',
             'photos': [
               {'id': 'p1', 'url': 'http://localhost/files/1'},
             ],
@@ -1002,7 +986,7 @@ void main() {
     await tester.tap(find.text('Which condition?').first);
     await tester.pumpAndSettle();
     expect(find.text('E.g. A loose or cracked leg, a broken seat or back.'), findsOneWidget);
-    await tester.tap(find.text('Broken or not working properly: it needs a repair.'));
+    await tester.tap(find.text('Broken or not working properly: someone has to fix it.'));
     await tester.pumpAndSettle();
     expect(find.textContaining('2 of 2 items answered'), findsOneWidget);
     expect(find.text('What do you see?'), findsOneWidget);
@@ -1033,8 +1017,8 @@ void main() {
             'type': 'Chair',
             'personal': true,
             'bed': '1',
-            'condition': 'Good',
-            'staffCondition': 'Worn',
+            'condition': 'Usable',
+            'staffCondition': 'Needs repair',
             'staffNote': 'Scratches',
             'photos': <Object>[],
           },
@@ -1047,7 +1031,7 @@ void main() {
     expect(find.text('Final report: your handover record until check-out'), findsOneWidget);
     expect(find.text('Room visit with Staff'), findsOneWidget);
     expect(find.text('Checked with Staff'), findsOneWidget);
-    expect(find.text('Worn'), findsOneWidget);
+    expect(find.text('Needs repair'), findsOneWidget);
     expect(find.text('Checked with Staff: 121'), findsOneWidget);
   });
 
@@ -1072,7 +1056,7 @@ void main() {
       '/students/me/check-out': {'saved': false, 'claims': <Object>[]},
       '/students/me/furniture': {
         'items': [
-          {'itemId': '7', 'type': 'Chair', 'status': 'In use', 'bed': '1', 'personal': true, 'reportable': true},
+          {'itemId': '7', 'type': 'Chair', 'status': 'Active', 'bed': '1', 'personal': true, 'reportable': true},
         ],
       },
       'PUT /students/me/furniture/report': {
@@ -1080,7 +1064,7 @@ void main() {
           {
             'itemId': '7',
             'type': 'Chair',
-            'status': 'In use',
+            'status': 'Active',
             'bed': '1',
             'personal': true,
             'reportable': true,
@@ -1093,7 +1077,7 @@ void main() {
     await show(tester, const RoomScreen());
     await tester.tap(find.textContaining('Furniture & equipment ('));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Declare damaged / missing'));
+    await tester.tap(find.text('Declare needs repair / missing'));
     await tester.pumpAndSettle();
     expect(find.text('Check-out furniture report'), findsOneWidget);
     expect(calls, isNot(contains('PUT /students/me/furniture/report')));
@@ -1142,7 +1126,9 @@ void main() {
     expect(find.text('Answer now'), findsNothing);
   });
 
-  testWidgets('Check-out: the period, the furniture report Good by default, and a photo before saving', (tester) async {
+  testWidgets('Check-out: the period, the furniture report Usable by default, and a photo before saving', (
+    tester,
+  ) async {
     final items = [
       {'itemId': 'i1', 'assetCode': 'BED-1', 'type': 'Bed', 'personal': true, 'bed': '1', 'reportable': true},
       {'itemId': 'i2', 'assetCode': 'CH-1', 'type': 'Chair', 'personal': false, 'reportable': true},
@@ -1159,7 +1145,7 @@ void main() {
       'PUT /students/me/furniture/report': {
         'items': [
           items[0],
-          {...items[1], 'reportedCondition': 'Damaged', 'reportedNote': 'Broken leg'},
+          {...items[1], 'reportedCondition': 'Needs repair', 'reportedNote': 'Broken leg'},
         ],
       },
     });
@@ -1171,9 +1157,9 @@ void main() {
     expect(find.textContaining('Take the photos still missing'), findsOneWidget);
     expect(find.text('Next: submit to check out'), findsOneWidget);
 
-    await tester.ensureVisible(find.text('Damaged').last);
+    await tester.ensureVisible(find.text('Needs repair').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Damaged').last);
+    await tester.tap(find.text('Needs repair').last);
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, 'Broken leg');
     await tester.pumpAndSettle();
@@ -1199,7 +1185,7 @@ void main() {
             'assetCode': 'CH-1',
             'type': 'Chair',
             'reportable': true,
-            'reportedCondition': 'Damaged',
+            'reportedCondition': 'Needs repair',
             'reportedNote': 'Broken leg',
             'reportedPhotos': [
               {'id': 'p1', 'url': 'http://localhost/files/p1'},
@@ -1215,7 +1201,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Take another photo'), findsOneWidget);
     expect(find.byType(PhotoThumbs), findsOneWidget);
-    expect(find.text('Take a photo'), findsOneWidget); // the Bed, Good, needs one too
+    expect(find.text('Take a photo'), findsOneWidget); // the Bed, Usable, needs one too
     await tester.enterText(find.byType(TextField).first, 'Broken leg and seat');
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Save declaration (1)'));

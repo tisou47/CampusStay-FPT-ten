@@ -1,10 +1,15 @@
 import { Link, useNavigate, useParams } from 'react-router'
+import { Wrench } from 'lucide-react'
+import { api } from '@/api/endpoints'
+import { useMutation } from '@/api/hooks'
+import { useToast } from '@/app/toast'
 import { ErrorState } from '@/components/ui/States'
 import { Button } from '@/components/ui/Button'
+import { StatusTag } from '@/components/ui/Tag'
 import { t } from '@/i18n'
 import { cx } from '@/lib/cx'
 import { formatDateTime, formatNumber } from '@/lib/format'
-import { conditionName, typeName } from '@/lib/furniture'
+import { conditionLabel, conditionName, isFixture, typeName } from '@/lib/furniture'
 import { StatusBadge } from './components/Badges'
 import { FocusTopBar, ReportActionPanel, useReportActions } from './components/ReportUI'
 import { photoCount, signedDelta, usePhotoCaptureConfig, useQueuePosition, useReport, useReportsBase, useShortcuts } from './checkinReports'
@@ -25,6 +30,45 @@ function Number3({ label, value, warn }) {
       <span className={cx('text-[28px] leading-9 font-semibold tabular-nums', warn ? 'text-warning-fg' : 'text-fg')}>{value}</span>
       <span className="text-xs text-fg-secondary">{t(label)}</span>
     </div>
+  )
+}
+
+/**
+ * A line of a final check-in report that says Needs repair or Missing: Staff open its request (spec 2026-12-07 §3,
+ * origin Check-in, also in an occupied Room), or follow the one opened from it.
+ */
+function LineRequest({ detail, item }) {
+  const { notify, notifyError } = useToast()
+  const create = useMutation(
+    () => {
+      const data = new FormData()
+      const fixture = isFixture(item.itemId)
+      data.set('targetKind', fixture ? 'FIXTURE' : 'ITEM')
+      data.set('targetId', String(item.itemId).replace(/^fixture-/, ''))
+      data.set('kind', conditionLabel(item.verified ?? item.condition) === 'Missing' ? 'MISSING' : 'REPAIR')
+      data.set('handoverId', String(Number(String(detail.row.id).replace(/^HO-/, ''))))
+      data.set('description', item.verifiedNote || item.note || t('Found in the check-in report {id}.', { id: detail.row.id }))
+      return api.maintenance.create(data)
+    },
+    {
+      invalidates: ['handovers', 'maintenance'],
+      onSuccess: (res) => notify({ title: 'Request created', message: t('{id} was created from this line.', { id: res?.id }) }),
+      onError: (e) => notifyError(e, 'Could not create the request'),
+    },
+  )
+  if (item.requestId) {
+    return (
+      <Link to={`/staff/maintenance/${item.requestId}`} className="flex items-center gap-1.5 text-xs font-medium text-fg-link hover:underline">
+        {item.requestId}
+        {item.requestStatus && <StatusTag status={item.requestStatus} />}
+      </Link>
+    )
+  }
+  if (!item.canCreateRequest) return null
+  return (
+    <Button size="sm" icon={Wrench} disabled={create.pending} onClick={() => create.run()}>
+      Create request
+    </Button>
   )
 }
 
@@ -187,7 +231,10 @@ export default function ReportDetailPage() {
                           </div>
                         </td>
                         <td className="px-4 py-3">
-                          <StatusBadge value={value(i)} />
+                          <div className="flex flex-col items-start gap-1.5">
+                            <StatusBadge value={value(i)} />
+                            {n === '3' && <LineRequest detail={detail} item={i.raw} />}
+                          </div>
                         </td>
                       </tr>
                     )

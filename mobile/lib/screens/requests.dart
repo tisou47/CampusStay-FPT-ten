@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../api.dart';
 import '../common.dart';
 import '../files.dart';
+import 'handover.dart' show conditionName;
 import 'payments.dart';
 
 /// Requests (web SCR-MNT-01, phone Activity › Requests): Maintenance and Room changes (next-Term requests: room
@@ -185,12 +186,12 @@ class _RequestsListState extends State<RequestsList> {
   }
 }
 
-/// A request the dormitory office opened in the student's Room (an inspection finding, `reportedByYou: false`) is
-/// followed and, once Resolved, confirmed or reopened by any student living there.
-bool _canConfirm(Json r) => r.str('status') == 'Resolved';
+/// A request waits for this student's confirmation (`toConfirm`): the fix is done and they confirm it; one the
+/// dormitory office opened in their Room (`reportedByYou: false`) is followed the same way.
+bool _canConfirm(Json r) => r.flag('toConfirm');
 
 Widget _maintenanceStatus(Json r) => _canConfirm(r)
-    ? Tag(t('Resolved · confirm the fix', 'Đã xử lý · hãy xác nhận'), tone: Tone.success)
+    ? Tag(t('Awaiting confirmation · confirm the fix', 'Chờ xác nhận · hãy xác nhận đã sửa'), tone: Tone.success)
     : StatusChip(r.str('status'));
 
 /// Runs one answer at a time: [builder] gets whether one is running and the way to start one (MOB-25).
@@ -240,8 +241,8 @@ class _SmallButton extends StatelessWidget {
   }
 }
 
-/// "Is it fixed?" for the first Resolved request: confirm closes it, reopen sends it back.
-/// `POST /maintenance-requests/{id}/confirm { fixed }`.
+/// "Is it fixed?" for the first request waiting for the student's confirmation (spec 2026-12-07 §3): confirming
+/// completes it; if it is not fixed the student reports it again. `POST /maintenance-requests/{id}/confirm`.
 class _ConfirmFix extends StatefulWidget {
   const _ConfirmFix({required this.request, required this.done});
 
@@ -263,7 +264,7 @@ class _ConfirmFixState extends State<_ConfirmFix> {
       border: Tone.success.mark.withValues(alpha: 0.35),
       padding: const EdgeInsets.all(12),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 8,
         children: [
           Row(
@@ -278,56 +279,65 @@ class _ConfirmFixState extends State<_ConfirmFix> {
               ),
             ],
           ),
-          Row(
-            spacing: 8,
-            children: [
-              Expanded(
-                child: BusyButton(
-                  label: t('Reopen', 'Mở lại'),
-                  outlined: true,
-                  onPressed: _busy ? null : () => _confirm(false),
-                ),
-              ),
-              Expanded(
-                child: BusyButton(
-                  label: t('Confirm fixed', 'Đã sửa xong'),
-                  busy: _busy,
-                  onPressed: () => _confirm(true),
-                ),
-              ),
-            ],
-          ),
+          BusyButton(label: t('Confirm the fix', 'Xác nhận đã sửa'), busy: _busy, onPressed: _confirm),
         ],
       ),
     );
   }
 
-  Future<void> _confirm(bool fixed) async {
+  Future<void> _confirm() async {
     setState(() => _busy = true);
-    final id = widget.request.text('id');
-    final ok = await confirmMaintenance(id, fixed);
-    if (ok) await widget.done();
+    if (await confirmMaintenance(widget.request.text('id'))) await widget.done();
     if (mounted) setState(() => _busy = false);
   }
 }
 
-/// Confirms or reopens a Resolved maintenance request; true when it worked.
-Future<bool> confirmMaintenance(String id, bool fixed) async {
+/// Confirms the fix of a request waiting for the student; true when it worked.
+Future<bool> confirmMaintenance(String id) async {
   final ok = await attempt(
-    () => Api.post('/maintenance-requests/${Uri.encodeComponent(id)}/confirm', {'fixed': fixed}),
-    success: fixed
-        ? t('Thanks for confirming. $id is now closed.', 'Cảm ơn bạn. $id đã đóng.')
-        : t('$id goes back to the maintenance staff.', '$id được chuyển lại cho nhân viên kỹ thuật.'),
+    () => Api.post('/maintenance-requests/${Uri.encodeComponent(id)}/confirm'),
+    success: t('Thanks for confirming. $id is now completed.', 'Cảm ơn bạn. $id đã hoàn tất.'),
   );
   return ok != null;
 }
 
-/// A maintenance request (web Request drawer): status, details, progress, the office's updates and, once Resolved,
-/// confirm the fix or not. `GET /maintenance-requests/{id}`.
+/// A maintenance request (web Request drawer): status, details, progress, the office's updates; Confirm when the fix
+/// waits for the student, Cancel (with a reason) while nobody has started on a request of theirs.
+/// `GET /maintenance-requests/{id}`, `POST …/confirm`, `POST …/cancel { reason }`.
 class MaintenanceScreen extends StatelessWidget {
   const MaintenanceScreen({super.key, required this.id});
 
   final String id;
+
+  Future<bool> _cancel(BuildContext context) async {
+    final reason = TextEditingController();
+    final ok = await confirm(
+      context,
+      title: t('Cancel $id?', 'Huỷ $id?'),
+      body: t(
+        'Nobody has started on it. The request is cancelled and nobody comes.',
+        'Chưa ai bắt đầu xử lý. Yêu cầu bị huỷ và sẽ không có ai đến.',
+      ),
+      content: TextField(
+        controller: reason,
+        maxLength: 500,
+        decoration: InputDecoration(labelText: t('Why do you cancel it?', 'Vì sao bạn huỷ?')),
+      ),
+      yes: t('Cancel request', 'Huỷ yêu cầu'),
+      no: t('Keep it', 'Giữ lại'),
+      danger: true,
+    );
+    // not disposed: the dialog still reads it while it closes
+    final why = reason.text.trim();
+    if (!ok) return false;
+    if (why.isEmpty) {
+      toast(t('Say why you cancel it.', 'Hãy cho biết lý do huỷ.'), error: true);
+      return false;
+    }
+    final path = '/maintenance-requests/${Uri.encodeComponent(id)}/cancel';
+    return await attempt(() => Api.post(path, {'reason': why}), success: t('Request cancelled', 'Đã huỷ yêu cầu')) !=
+        null;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -337,7 +347,10 @@ class MaintenanceScreen extends StatelessWidget {
         fetch: () => Api.get('/maintenance-requests/${Uri.encodeComponent(id)}'),
         builder: (context, r, reload) {
           final status = r.str('status');
-          final fixed = status == 'Resolved' || status == 'Closed';
+          final mine = r['reportedByYou'] != false;
+          final cancelled = status == 'Cancelled';
+          final completed = status == 'Completed';
+          final fixed = completed || status == 'Awaiting confirmation';
           final updates = r.objects('events').where((e) => e.str('message') != null).toList();
           return Cards(
             children: [
@@ -345,22 +358,27 @@ class MaintenanceScreen extends StatelessWidget {
                 title: r.text('title'),
                 subtitle: joinDot([r.str('id'), label(r.str('category')), label(r.str('location'))]),
                 children: [
-                  Row(
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       _maintenanceStatus(r),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          t('Reported ', 'Báo lúc ') + moment(r.str('reportedAt')),
-                          style: const TextStyle(fontSize: 13, color: Tokens.fgTertiary),
-                        ),
+                      Text(
+                        t('Reported ', 'Báo lúc ') + moment(r.str('reportedAt')),
+                        style: const TextStyle(fontSize: 13, color: Tokens.fgTertiary),
                       ),
                     ],
                   ),
+                  if (!mine)
+                    Note(
+                      t(
+                        'The dormitory office opened this request in your Room. Maintenance staff will come in to fix it.',
+                        'Văn phòng KTX đã mở yêu cầu này trong phòng của bạn. Nhân viên kỹ thuật sẽ vào phòng để sửa.',
+                      ),
+                    ),
                   Line(t('Room', 'Phòng'), r.str('room') ?? '—'),
-                  Line(t('Location', 'Vị trí'), label(r.str('location')).isEmpty ? '—' : label(r.str('location'))),
-                  Line(t('Category', 'Loại sự cố'), label(r.str('category')).isEmpty ? '—' : label(r.str('category'))),
-                  if (r.str('assignee') != null) Line(t('Assigned to', 'Người xử lý'), r.text('assignee')),
+                  if (r.str('assignee') != null) Line(t('Being fixed by', 'Người xử lý'), r.text('assignee')),
                   if (r.str('visitWindow') != null) Line(t('Visit window', 'Lịch đến'), r.text('visitWindow')),
                   Text(r.str('description') ?? '—', style: const TextStyle(color: Tokens.fgSecondary)),
                 ],
@@ -370,36 +388,35 @@ class MaintenanceScreen extends StatelessWidget {
                 children: [
                   Timeline(
                     items: [
-                      (t('Submitted', 'Đã gửi'), moment(r.str('reportedAt')), 'done'),
                       (
-                        r.str('assignee') != null
-                            ? t('Assigned to ${r.text('assignee')}', 'Giao cho ${r.text('assignee')}')
-                            : t('Assigned to maintenance staff', 'Giao cho nhân viên kỹ thuật'),
-                        status == 'Submitted'
-                            ? t('Usually within 24 hours', 'Thường trong 24 giờ')
-                            : r.str('visitWindow') != null
-                            ? t('Visit ', 'Lịch đến ') + r.text('visitWindow')
-                            : t('Done', 'Xong'),
-                        status == 'Submitted' ? 'current' : 'done',
+                        mine ? t('Created', 'Đã tạo') : t('Opened by the dormitory office', 'Do văn phòng KTX mở'),
+                        moment(r.str('reportedAt')),
+                        'done',
                       ),
-                      (
-                        t('Fixed by maintenance staff', 'Nhân viên kỹ thuật đã sửa'),
-                        status == 'In progress' ? t('Work in progress', 'Đang sửa') : null,
-                        fixed
-                            ? 'done'
-                            : (status == 'Assigned' || status == 'In progress')
-                            ? 'current'
-                            : 'upcoming',
-                      ),
-                      (
-                        t('Confirmed by you', 'Bạn xác nhận'),
-                        status == 'Closed' ? t('Closed', 'Đã đóng') : null,
-                        status == 'Closed'
-                            ? 'done'
-                            : status == 'Resolved'
-                            ? 'current'
-                            : 'upcoming',
-                      ),
+                      if (cancelled)
+                        (t('Cancelled', 'Đã huỷ'), label(r.str('cancelReason')), 'done')
+                      else ...[
+                        (
+                          r.str('assignee') != null
+                              ? t('Being fixed by ${r.text('assignee')}', '${r.text('assignee')} đang sửa')
+                              : t('Fixed by maintenance staff', 'Nhân viên kỹ thuật sửa'),
+                          r.str('visitWindow') != null
+                              ? t('Visit ', 'Lịch đến ') + r.text('visitWindow')
+                              : status == 'Created'
+                              ? t('Usually within 24 hours', 'Thường trong 24 giờ')
+                              : null,
+                          fixed ? 'done' : 'current',
+                        ),
+                        (
+                          t('Confirmed', 'Đã xác nhận'),
+                          completed ? t('Completed', 'Hoàn tất') : null,
+                          completed
+                              ? 'done'
+                              : fixed
+                              ? 'current'
+                              : 'upcoming',
+                        ),
+                      ],
                     ],
                   ),
                 ],
@@ -424,52 +441,22 @@ class MaintenanceScreen extends StatelessWidget {
                 ),
               if (_canConfirm(r))
                 _OneAtATime(
-                  builder: (busy, run) => Row(
-                    spacing: 8,
-                    children: [
-                      Expanded(
-                        child: BusyButton(
-                          label: t('Not fixed yet', 'Chưa sửa xong'),
-                          outlined: true,
-                          busy: busy,
-                          onPressed: () => run(() async {
-                            if (await confirmMaintenance(id, false)) await reload();
-                          }),
-                        ),
-                      ),
-                      Expanded(
-                        child: BusyButton(
-                          label: t('Confirm the fix', 'Xác nhận đã sửa'),
-                          busy: busy,
-                          onPressed: () => run(() async {
-                            if (await confirmMaintenance(id, true)) await reload();
-                          }),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              if (r['reportedByYou'] != false && (status == 'Submitted' || status == 'Assigned'))
-                _OneAtATime(
                   builder: (busy, run) => BusyButton(
-                    label: t('Withdraw request', 'Rút yêu cầu'),
-                    outlined: true,
+                    label: t('Confirm the fix', 'Xác nhận đã sửa'),
                     busy: busy,
                     onPressed: () => run(() async {
-                      final ok = await confirm(
-                        context,
-                        title: t('Withdraw $id?', 'Rút $id?'),
-                        body: t(
-                          'Nobody has started on it. The request is closed and nobody comes.',
-                          'Chưa ai bắt đầu xử lý. Yêu cầu được đóng và sẽ không có ai đến.',
-                        ),
-                        yes: t('Withdraw request', 'Rút yêu cầu'),
-                      );
-                      if (!ok) return;
-                      final path = '/maintenance-requests/${Uri.encodeComponent(id)}/withdraw';
-                      if (await attempt(() => Api.post(path)) != null) await reload();
+                      if (await confirmMaintenance(id)) await reload();
                     }),
                   ),
+                ),
+              // The dialog asks first, so no busy state: a second tap cannot reach the button behind it.
+              if (mine && status == 'Created')
+                BusyButton(
+                  label: t('Cancel request', 'Huỷ yêu cầu'),
+                  outlined: true,
+                  onPressed: () async {
+                    if (await _cancel(context)) await reload();
+                  },
                 ),
             ],
           );
@@ -479,9 +466,11 @@ class MaintenanceScreen extends StatelessWidget {
   }
 }
 
-/// Reporting a problem in the student's Room (web SCR-MNT-02, `POST /maintenance-requests`, multipart): category,
-/// where, optionally the furniture item (A-49), title, description, urgency, whether Staff may enter, up to five
-/// photos. Pops `true` when sent.
+/// Reporting a problem in the student's Room (web SCR-MNT-02, spec 2026-12-07 §3): one thing of the Room or the Bed (a
+/// furniture item or a room fixture), whether an item needs repair or is missing, a description, urgency, whether
+/// Staff may enter, up to five photos. A thing with an open request cannot be reported again. Pops `true` when sent.
+/// `GET /maintenance-requests/options?for=student` → `{ things: [{ kind, id, label, labelVi, condition, openRequest }] }`,
+/// `POST /maintenance-requests` (multipart) `targetKind, targetId, kind, description, urgency, staffMayEnter, photos`.
 class NewMaintenanceScreen extends StatelessWidget {
   const NewMaintenanceScreen({super.key});
 
@@ -508,13 +497,11 @@ class _MaintenanceForm extends StatefulWidget {
 
 class _MaintenanceFormState extends State<_MaintenanceForm> {
   static const _maxPhotos = 5;
-  final _title = TextEditingController();
   final _description = TextEditingController();
-  String? _category;
-  String? _location;
+  Json? _thing;
+  bool _missing = false;
   bool _urgent = false;
   bool _entry = true;
-  Json? _furniture;
   final List<Picked> _photos = [];
   Map<String, String> _errors = const {};
   String? _message;
@@ -523,26 +510,27 @@ class _MaintenanceFormState extends State<_MaintenanceForm> {
 
   @override
   void dispose() {
-    _title.dispose();
     _description.dispose();
     super.dispose();
   }
 
+  String _name(Json x) => (isVietnamese() ? x.str('labelVi') : null) ?? x.text('label');
+
   Future<void> _send() async {
     setState(() => _touched = true);
-    if (_title.text.trim().isEmpty || _description.text.trim().isEmpty || _category == null) return;
+    final thing = _thing;
+    if (thing == null || _description.text.trim().isEmpty) return;
     setState(() => _busy = true);
     try {
       final result = await Api.multipart(
         '/maintenance-requests',
         {
-          'title': _title.text.trim(),
+          'targetKind': thing.text('kind'),
+          'targetId': thing.text('id'),
+          'kind': _missing && thing.str('kind') == 'ITEM' ? 'MISSING' : 'REPAIR',
           'description': _description.text.trim(),
-          'category': _category ?? '',
-          'location': _location ?? '',
           'urgency': _urgent ? 'Urgent' : 'Normal',
           'staffMayEnter': '$_entry',
-          if (_furniture != null) 'furnitureItemId': _furniture!.text('id'),
         },
         [for (final p in _photos) ('photos', p.path)],
       );
@@ -561,10 +549,30 @@ class _MaintenanceFormState extends State<_MaintenanceForm> {
     if (mounted) setState(() => _busy = false);
   }
 
+  Widget _thingTile(Json x) {
+    final open = x.str('openRequest');
+    final selected = identical(_thing, x);
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      enabled: open == null,
+      leading: Icon(
+        selected ? Icons.radio_button_checked : Icons.radio_button_off,
+        color: selected ? Tokens.primary : Tokens.fgTertiary,
+      ),
+      title: Text(_name(x)),
+      subtitle: Text(open != null ? t('$open is open', '$open đang mở') : conditionName(x.str('condition'))),
+      onTap: () => setState(() {
+        _thing = x;
+        if (x.str('kind') != 'ITEM') _missing = false;
+      }),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final furniture = widget.options.objects('furniture');
-    String? required(TextEditingController c, String message) => _touched && c.text.trim().isEmpty ? message : null;
+    final things = widget.options.objects('things');
+    final items = things.where((x) => x.str('kind') == 'ITEM').toList();
+    final fixtures = things.where((x) => x.str('kind') == 'FIXTURE').toList();
     final form = ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -572,44 +580,54 @@ class _MaintenanceFormState extends State<_MaintenanceForm> {
           spacing: 14,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Choice<String>(
-              name: t('Category', 'Loại sự cố'),
-              values: widget.options.strings('categories'),
-              text: label,
-              value: _category,
-              error:
-                  _errors['category'] ??
-                  (_touched && _category == null ? t('Choose a category.', 'Hãy chọn loại sự cố.') : null),
-              onChanged: (v) => setState(() => _category = v),
+            Text(t('What needs repair?', 'Món nào cần sửa?'), style: const TextStyle(fontWeight: FontWeight.w600)),
+            Text(
+              t(
+                'A request names one thing. Something with an open request cannot be reported again.',
+                'Mỗi yêu cầu chỉ nói về một món. Món đang có yêu cầu mở thì không báo lại được.',
+              ),
+              style: const TextStyle(fontSize: 13, color: Tokens.fgSecondary),
             ),
-            Choice<String>(
-              name: t('Where in the Room', 'Vị trí trong phòng'),
-              values: widget.options.strings('locations'),
-              text: label,
-              value: _location,
-              error: _errors['location'],
-              onChanged: (v) => setState(() => _location = v),
-            ),
-            if (furniture.isNotEmpty)
-              Choice<Json>(
-                name: t('Furniture item (optional)', 'Đồ nội thất (không bắt buộc)'),
-                values: furniture,
-                text: (f) => '${furnitureName(f)} · ${f.text('assetCode')}',
-                value: _furniture,
-                error: _errors['furnitureItemId'],
-                onChanged: (v) => setState(() => _furniture = v),
+            if (things.isEmpty) Note(t('You have no Room to report on.', 'Bạn chưa có phòng để báo hỏng.')),
+            if (items.isNotEmpty) ...[
+              Text(t('Furniture', 'Nội thất'), style: const TextStyle(fontWeight: FontWeight.w500)),
+              Column(children: [for (final x in items) _thingTile(x)]),
+            ],
+            if (fixtures.isNotEmpty) ...[
+              Text(
+                t('Room fixtures', 'Thiết bị cố định của phòng'),
+                style: const TextStyle(fontWeight: FontWeight.w500),
+              ),
+              Column(children: [for (final x in fixtures) _thingTile(x)]),
+            ],
+            if (_touched && _thing == null) Note(t('Choose what needs repair.', 'Hãy chọn món cần sửa.'), error: true),
+            if (_errors['targetId'] != null) Note(_errors['targetId']!, error: true),
+            if (_thing?.str('kind') == 'ITEM')
+              Wrap(
+                spacing: 8,
+                children: [
+                  ChoiceChip(
+                    label: Text(conditionName('NEEDS_REPAIR')),
+                    selected: !_missing,
+                    onSelected: (_) => setState(() => _missing = false),
+                  ),
+                  ChoiceChip(
+                    label: Text(conditionName('MISSING')),
+                    selected: _missing,
+                    onSelected: (_) => setState(() => _missing = true),
+                  ),
+                ],
               ),
             Input(
-              controller: _title,
-              label: t('Title', 'Tiêu đề'),
-              error: _errors['title'] ?? required(_title, t('Enter a short title.', 'Hãy nhập tiêu đề ngắn.')),
-            ),
-            Input(
               controller: _description,
-              label: t('Description', 'Mô tả'),
+              label: t('What is wrong?', 'Có vấn đề gì?'),
               lines: 3,
               maxLength: 2000,
-              error: _errors['description'] ?? required(_description, t('Describe the problem.', 'Hãy mô tả sự cố.')),
+              error:
+                  _errors['description'] ??
+                  (_touched && _description.text.trim().isEmpty
+                      ? t('Describe the problem.', 'Hãy mô tả sự cố.')
+                      : null),
             ),
             Text(t('Urgency', 'Mức độ'), style: const TextStyle(fontWeight: FontWeight.w500)),
             Wrap(
@@ -685,8 +703,8 @@ class _MaintenanceFormState extends State<_MaintenanceForm> {
             BusyButton(label: t('Submit request', 'Gửi yêu cầu'), busy: _busy, onPressed: _send),
             Note(
               t(
-                'Next: Submitted → Assigned to Staff → In progress → Resolved → You confirm the fix.',
-                'Tiếp theo: Đã gửi → Giao nhân viên → Đang sửa → Đã xử lý → Bạn xác nhận.',
+                'Next: Created → Being fixed → You confirm the fix.',
+                'Tiếp theo: Đã tạo → Đang sửa → Bạn xác nhận đã sửa.',
               ),
             ),
           ],
@@ -694,7 +712,7 @@ class _MaintenanceFormState extends State<_MaintenanceForm> {
       ],
     );
     return LeaveGuard(
-      dirty: () => _title.text.trim().isNotEmpty || _description.text.trim().isNotEmpty || _photos.isNotEmpty,
+      dirty: () => _thing != null || _description.text.trim().isNotEmpty || _photos.isNotEmpty,
       child: form,
     );
   }

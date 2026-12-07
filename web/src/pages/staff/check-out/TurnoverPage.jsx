@@ -11,9 +11,9 @@ import { QueryState } from '@/components/ui/States'
 import { Table, TBody, THead, Td, Th, Tr } from '@/components/ui/Table'
 import { Tag } from '@/components/ui/Tag'
 import { formatDateTime, formatNumber } from '@/lib/format'
+import { conditionOptions, isFixture } from '@/lib/furniture'
 import { t } from '@/i18n'
 
-const CONDITIONS = ['Good', 'Worn', 'Damaged', 'Missing']
 
 /** Rooms Staff should visit at the turnover (spec 2026-12-06 R5), the check-out reports side by side. */
 export default function TurnoverPage() {
@@ -97,7 +97,7 @@ function RoomCard({ room, block }) {
                 <Select
                   aria-label={t('Your record')}
                   value={record[id] ?? ''}
-                  options={[{ value: '', label: t('Choose') }, ...CONDITIONS.map((c) => ({ value: c, label: c }))]}
+                  options={[{ value: '', label: t('Choose') }, ...conditionOptions(null, { fixture: isFixture(id) })]}
                   onChange={(e) => setRecord((m) => ({ ...m, [id]: e.target.value }))}
                 />
               </Td>

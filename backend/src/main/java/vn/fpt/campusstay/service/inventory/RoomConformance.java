@@ -76,7 +76,7 @@ class RoomConformance {
         jdbc.sql("""
                 SELECT i.room_id, i.furniture_type_id, count(*) AS n
                 FROM inv_furniture_item i JOIN inv_furniture_type t ON t.id = i.furniture_type_id
-                WHERE t.defines_class AND i.room_id IN (:rooms) AND i.status IN ('IN_USE', 'BROKEN', 'IN_REPAIR')
+                WHERE t.defines_class AND i.room_id IN (:rooms) AND i.status = 'ACTIVE'
                 GROUP BY i.room_id, i.furniture_type_id
                 """)
                 .param("rooms", List.copyOf(rooms))

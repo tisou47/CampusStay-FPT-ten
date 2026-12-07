@@ -8,9 +8,10 @@ import { Alert } from '@/components/ui/Display'
 import { Field, Input, Select, Textarea } from '@/components/ui/Field'
 import { formatDateTime } from '@/lib/format'
 import { parseReading } from '@/lib/numbers'
+import { conditionOptions, fineCondition, isFixture, isWorse } from '@/lib/furniture'
 import { t } from '@/i18n'
 
-const CONDITIONS = ['Good', 'Worn', 'Damaged', 'Missing']
+const CAUSE_CODE = { Wear: 'WEAR', 'Student damage': 'STUDENT_DAMAGE' }
 
 /**
  * After the student checked out alone (spec 2026-12-06 R6): Staff flag the report for verification, then verify it
@@ -23,6 +24,10 @@ export function VerificationSection({ allocationId, data }) {
   const [electricity, setElectricity] = useState('')
   const [water, setWater] = useState('')
   const [items, setItems] = useState({})
+  // Staff mark a line Wear (never charged); anything else found worse is student damage
+  const [causes, setCauses] = useState({})
+  const causeOf = (l) => causes[l.itemId] ?? CAUSE_CODE[l.cause] ?? 'STUDENT_DAMAGE'
+  const conditionOf = (l) => items[l.itemId] ?? l.atCheckOut ?? fineCondition(l.itemId)
 
   const flagIt = useMutation(() => api.checkOutFurniture.flag(allocationId, { note }), {
     invalidates: ['check-out', 'check-out-furniture', 'refunds'],
@@ -34,10 +39,11 @@ export function VerificationSection({ allocationId, data }) {
       api.checkOutFurniture.verify(allocationId, {
         electricity: electricity === '' ? null : parseReading(electricity),
         water: water === '' ? null : parseReading(water),
-        items: Object.keys(items).length
+        items: Object.keys(items).length || Object.keys(causes).length
           ? (data?.items ?? []).map((l) => ({
               itemId: l.itemId,
-              condition: items[l.itemId] ?? l.atCheckOut,
+              condition: conditionOf(l),
+              cause: isWorse(conditionOf(l)) ? causeOf(l) : undefined,
               // Keep what Staff or the student wrote, and an amount Staff set by hand.
               note: l.note ?? undefined,
               ...(l.source === 'OVERRIDE' ? { amount: l.amount, overrideReason: l.note } : {}),
@@ -95,14 +101,29 @@ export function VerificationSection({ allocationId, data }) {
             </Field>
           </div>
           {(data?.items ?? []).map((l) => (
-            <Field key={l.itemId} label={`${l.assetCode} · ${l.type}`}>
+            <Field key={l.itemId} label={[l.assetCode, l.type].filter(Boolean).join(' · ')}>
               {(id) => (
-                <Select
-                  id={id}
-                  value={items[l.itemId] ?? l.atCheckOut ?? 'Good'}
-                  options={(data?.conditionLevels?.map((c) => c.name) ?? CONDITIONS).map((c) => ({ value: c, label: c }))}
-                  onChange={(e) => setItems((m) => ({ ...m, [l.itemId]: e.target.value }))}
-                />
+                <div className="flex flex-wrap gap-2">
+                  <Select
+                    id={id}
+                    wrapperClassName="w-44"
+                    value={conditionOf(l)}
+                    options={conditionOptions(null, { fixture: isFixture(l.itemId) })}
+                    onChange={(e) => setItems((m) => ({ ...m, [l.itemId]: e.target.value }))}
+                  />
+                  {isWorse(conditionOf(l)) && (
+                    <Select
+                      wrapperClassName="w-44"
+                      aria-label={t('Cause')}
+                      value={causeOf(l)}
+                      options={[
+                        { value: 'STUDENT_DAMAGE', label: t('Student damage') },
+                        { value: 'WEAR', label: t('Wear') },
+                      ]}
+                      onChange={(e) => setCauses((m) => ({ ...m, [l.itemId]: e.target.value }))}
+                    />
+                  )}
+                </div>
               )}
             </Field>
           ))}

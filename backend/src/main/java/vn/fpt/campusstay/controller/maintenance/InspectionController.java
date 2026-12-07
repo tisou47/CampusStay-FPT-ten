@@ -22,7 +22,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-import vn.fpt.campusstay.service.maintenance.ChecklistService;
 import vn.fpt.campusstay.service.maintenance.InspectionRunService;
 import vn.fpt.campusstay.service.maintenance.InspectionPhotos;
 import vn.fpt.campusstay.service.maintenance.InspectionRuns;
@@ -30,75 +29,26 @@ import vn.fpt.campusstay.service.maintenance.InspectionScheduleService;
 import vn.fpt.campusstay.dto.PageQuery;
 
 /**
- * Inspections: checklists (Admin), schedules (Block Manager) and runs (Staff). Checklists are
- * addressed by their key ({@code CL-3}), runs by their code ({@code INS-12}).
+ * Inspections: schedules (Managers) and runs (Staff) with fixed content (spec 2026-12-07 §4); runs are addressed by
+ * their code ({@code INS-12}).
  */
 @RestController
 class InspectionController {
 
-    record NameRequest(@Size(max = 150, message = "Enter a name of at most 150 characters.") String name) {
-    }
-
-    record PublishRequest(@Size(max = 100, message = "Use at most 100 items.") List<ChecklistService.ItemInput> items) {
-    }
-
     /** {@code meters}: the Room's readings (needed in a pre-arrival inspection). */
-    record RoomRequest(@Size(max = 100) List<InspectionRunService.Result> results, InspectionRunService.Meters meters) {
+    record RoomRequest(@Size(max = 200) List<InspectionRunService.Finding> findings, InspectionRunService.Meters meters) {
     }
 
-    private final ChecklistService checklists;
     private final InspectionScheduleService schedules;
     private final InspectionRunService runs;
     private final InspectionPhotos inspectionPhotos;
     private final InspectionRuns inspectionRuns;
 
-    InspectionController(ChecklistService checklists, InspectionScheduleService schedules, InspectionRunService runs, InspectionPhotos inspectionPhotos, InspectionRuns inspectionRuns) {
-        this.checklists = checklists;
+    InspectionController(InspectionScheduleService schedules, InspectionRunService runs, InspectionPhotos inspectionPhotos, InspectionRuns inspectionRuns) {
         this.schedules = schedules;
         this.runs = runs;
         this.inspectionPhotos = inspectionPhotos;
         this.inspectionRuns = inspectionRuns;
-    }
-
-    // ---------------------------------------------------------------- checklists
-
-    @GetMapping("/inspection-checklists")
-    ChecklistService.Page checklists() {
-        return checklists.list();
-    }
-
-    @PostMapping("/inspection-checklists")
-    ChecklistService.Created createChecklist(@Valid @RequestBody NameRequest body) {
-        return checklists.create(body.name());
-    }
-
-    @PostMapping("/inspection-checklists/{id}/publish")
-    ChecklistService.Published publish(@PathVariable String id, @Valid @RequestBody PublishRequest body) {
-        return checklists.publish(id, body.items());
-    }
-
-    @PostMapping("/inspection-checklists/{id}/archive")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    void archive(@PathVariable String id) {
-        checklists.archive(id);
-    }
-
-    @PutMapping("/inspection-checklists/{id}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    void renameChecklist(@PathVariable String id, @Valid @RequestBody NameRequest body) {
-        checklists.rename(id, body.name());
-    }
-
-    @PostMapping("/inspection-checklists/{id}/restore")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    void restoreChecklist(@PathVariable String id) {
-        checklists.restore(id);
-    }
-
-    @DeleteMapping("/inspection-checklists/{id}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    void deleteChecklist(@PathVariable String id) {
-        checklists.delete(id);
     }
 
     // ---------------------------------------------------------------- schedules
@@ -178,7 +128,7 @@ class InspectionController {
     @PutMapping("/inspection-runs/{id}/rooms/{room}")
     InspectionRunService.Saved saveRoom(@PathVariable String id, @PathVariable String room,
             @Valid @RequestBody RoomRequest body) {
-        return runs.saveRoom(id, room, body.results(), body.meters());
+        return runs.saveRoom(id, room, body.findings(), body.meters());
     }
 
     @PostMapping("/inspection-runs/{id}/rooms/{room}/unreachable")

@@ -11,7 +11,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-import static vn.fpt.campusstay.TestAuth.ADMIN;
 import static vn.fpt.campusstay.TestAuth.MANAGER_A;
 import static vn.fpt.campusstay.TestAuth.MANAGER_B;
 import static vn.fpt.campusstay.TestAuth.STAFF_A;
@@ -37,7 +36,7 @@ import org.springframework.test.web.servlet.ResultActions;
 
 import vn.fpt.campusstay.service.maintenance.InspectionScheduleService;
 
-/** Inspections: checklists (Admin), schedules (Block Manager) and runs (Staff) (TC-MNT-004…007). */
+/** Inspections: schedules (Managers) and runs (Staff) with fixed content (TC-MNT-005…010, 301…305). */
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
@@ -84,47 +83,6 @@ class InspectionIT {
         return JsonPath.read(result.andReturn().getResponse().getContentAsString(), path);
     }
 
-    /** TC-MNT-004: the seeded checklist; a Draft is published as v1; editing publishes v2 and keeps v1 as Replaced. */
-    @Test
-    void checklistsAreVersioned() throws Exception {
-        String admin = bearer(mvc, ADMIN);
-        getAs("/inspection-checklists", admin).andExpect(status().isOk())
-                .andExpect(jsonPath("$.items[?(@.id == 'CL-ROOM')].status").value(hasItem("Active")))
-                .andExpect(jsonPath("$.items[?(@.id == 'CL-ROOM')].items[0].severity").value(hasItem("Critical")))
-                .andExpect(jsonPath("$.categories").value(hasItem("Electrical")))
-                .andExpect(jsonPath("$.severities", contains("Critical", "Major", "Minor", "Trivial")));
-
-        stay.postJson("/inspection-checklists", admin, "{\"name\":\"room safety check\"}")
-                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.details.fields.name").exists());
-        String id = read(stay.postJson("/inspection-checklists", admin, "{\"name\":\"Kitchen check\"}")
-                .andExpect(status().isOk()), "$.id");
-        assertThat(id).startsWith("CL-");
-        String item = "$.items[?(@.id == '" + id + "')]";
-        getAs("/inspection-checklists", admin).andExpect(jsonPath(item + ".status").value(hasItem("Draft")));
-
-        stay.postJson("/inspection-checklists/" + id + "/publish", admin, "{\"items\":[]}")
-                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.details.fields.items").exists());
-        stay.postJson("/inspection-checklists/" + id + "/publish", admin,
-                "{\"items\":[{\"label\":\"Stove works\",\"category\":\"Cooking\",\"severity\":\"Major\"}]}")
-                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.details.fields.items").exists());
-        stay.postJson("/inspection-checklists/" + id + "/publish", admin,
-                "{\"items\":[{\"label\":\"Stove works\",\"category\":\"Electrical\",\"severity\":\"Major\"}]}")
-                .andExpect(status().isOk()).andExpect(jsonPath("$.version").value(1));
-        stay.postJson("/inspection-checklists/" + id + "/publish", admin, """
-                {"items":[{"label":"Stove works","category":"Electrical","severity":"Major"},
-                          {"label":"Sink drains","category":"Plumbing","severity":"Minor"}]}""")
-                .andExpect(status().isOk()).andExpect(jsonPath("$.version").value(2));
-        getAs("/inspection-checklists", admin)
-                .andExpect(jsonPath(item + ".status").value(hasItem("Active")))
-                .andExpect(jsonPath(item + ".version").value(hasItem(2)))
-                .andExpect(jsonPath(item + ".items[1].label").value(hasItem("Sink drains")))
-                .andExpect(jsonPath(item + ".replaced[0].version").value(hasItem(1)))
-                .andExpect(jsonPath(item + ".replaced[0].itemCount").value(hasItem(1)));
-
-        getAs("/inspection-checklists", bearer(mvc, MANAGER_A)).andExpect(status().isForbidden());
-        stay.postJson("/inspection-checklists/CL-NONE/archive", admin, "{}").andExpect(status().isNotFound());
-    }
-
     /**
      * TC-MNT-005: a schedule starts its first run at once and notifies residents; Staff record the Rooms with their own
      * checks (people, furniture), a failed item creates a Maintenance Request with the severity's priority (a failed
@@ -137,14 +95,13 @@ class InspectionIT {
         String manager = bearer(mvc, MANAGER_A);
         long a2 = stay.userId(STAFF_A2);
         getAs("/inspection-schedules?block=A", manager).andExpect(status().isOk())
-                .andExpect(jsonPath("$.options.checklists[*].value").value(hasItem("CL-ROOM")))
                 .andExpect(jsonPath("$.options.scopes[*].value").value(hasItem("FLOOR_4")))
                 .andExpect(jsonPath("$.options.repeats[*].label").value(hasItem("Every week")))
                 .andExpect(jsonPath("$.options.assignees[*].value").value(hasItem(String.valueOf(a2))));
 
         String body = """
-                {"block":"A","name":"Floor 4 safety","checklistId":"CL-ROOM","scope":"%s","repeat":"WEEKLY",
-                 "assignee":"%d","dueWithinDays":%d,"createRequests":true,"notifyResidents":true}""";
+                {"block":"A","name":"Floor 4 safety","scope":"%s","repeat":"WEEKLY",
+                 "assignee":"%d","dueWithinDays":%d,"notifyResidents":true}""";
         stay.postJson("/inspection-schedules", manager, body.formatted("FLOOR_9", stay.userId(STAFF_B1), 0))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.details.fields.scope").exists())
@@ -168,8 +125,6 @@ class InspectionIT {
         String current = getAs("/inspection-runs/current?block=A", staff).andExpect(status().isOk())
                 .andExpect(jsonPath("$.run.scheduleName").value("Floor 4 safety"))
                 .andExpect(jsonPath("$.run.scope").value("Floor 4"))
-                .andExpect(jsonPath("$.run.checklist.version").value("v1"))
-                .andExpect(jsonPath("$.run.checklist.items", hasSize(6)))
                 .andExpect(jsonPath("$.run.inspectorName").value("Vo Thanh Tung"))
                 .andReturn().getResponse().getContentAsString();
         String run = JsonPath.read(current, "$.run.id");
@@ -184,47 +139,34 @@ class InspectionIT {
         getAs("/inspection-runs/" + run + "/rooms?pageSize=100", otherStaff)
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("INSPECTION_NOT_ASSIGNED"));
-        putAs("/inspection-runs/" + run + "/rooms/A-401", otherStaff, "{\"results\":[]}")
+        putAs("/inspection-runs/" + run + "/rooms/A-401", otherStaff, "{\"findings\":[]}")
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("INSPECTION_NOT_ASSIGNED"));
         stay.postJson("/inspection-runs/" + run + "/submit", otherStaff, "{}")
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("INSPECTION_NOT_ASSIGNED"));
-        List<String> itemIds = JsonPath.read(current, "$.run.checklist.items[*].id");
         String rooms = getAs("/inspection-runs/" + run + "/rooms?pageSize=100", staff).andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[?(@.room == 'A-401')].status").value(hasItem("To do")))
-                .andExpect(jsonPath("$.items[?(@.room == 'A-401')].checks[0].kind").value(hasItem("people")))
-                .andExpect(jsonPath("$.items[?(@.room == 'A-401')].checks[0].expected").value(hasItem(org.hamcrest.Matchers.greaterThanOrEqualTo(0))))
+                .andExpect(jsonPath("$.items[?(@.room == 'A-401')].occupied").value(hasItem(true)))
                 .andReturn().getResponse().getContentAsString();
-        List<String> checks401 = JsonPath.read(rooms, "$.items[?(@.room == 'A-401')].checks[*].id");
-        assertThat(checks401).contains("people").anyMatch(c -> c.startsWith("furniture-"));
-
-        StringBuilder results = new StringBuilder();
-        for (int i = 0; i < itemIds.size(); i++) {
-            results.append(i == 0 ? "" : ",").append("{\"itemId\":\"").append(itemIds.get(i)).append("\",\"result\":\"")
-                    .append(i == 0 ? "Fail\",\"note\":\"No beep when tested\"}" : "Pass\"}");
-        }
-        for (String check : checks401) {
-            results.append(",{\"itemId\":\"").append(check).append("\",\"result\":\"Pass\"}");
-        }
-        String saved = putAs("/inspection-runs/" + run + "/rooms/A-401", staff, "{\"results\":[" + results + "]}")
-                .andExpect(status().isOk()).andExpect(jsonPath("$.createdRequests", hasSize(1)))
-                .andReturn().getResponse().getContentAsString();
-        String request = JsonPath.read(saved, "$.createdRequests[0]");
-        Map<String, Object> mr = jdbc.sql("SELECT priority, urgency, source, category, description, status, assignee_id FROM mnt_request WHERE code = :c")
-                .param("c", request).query().singleRow();
-        assertThat(mr).containsEntry("priority", "HIGH").containsEntry("urgency", "URGENT")
-                .containsEntry("source", "INSPECTION").containsEntry("category", "ELECTRICAL")
-                .containsEntry("description", "No beep when tested").containsEntry("status", "ASSIGNED")
-                .containsEntry("assignee_id", stay.userId(STAFF_A2));
-        putAs("/inspection-runs/" + run + "/rooms/A-401", staff, "{\"results\":[" + results + "]}")
+        String wiring = fixtureId(rooms, "A-401", "WIRING");
+        String broken = "{\"kind\":\"FIXTURE\",\"id\":\"" + wiring + "\",\"condition\":\"NEEDS_REPAIR\"}";
+        // students live there: a thing found worse needs a cause (spec 2026-12-07 §4)
+        putAs("/inspection-runs/" + run + "/rooms/A-401", staff, findings(rooms, "A-401", wiring, broken))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("CAUSE_REQUIRED"));
+        String worn = broken.replace("}", ",\"cause\":\"WEAR\"}");
+        putAs("/inspection-runs/" + run + "/rooms/A-401", staff, findings(rooms, "A-401", wiring, worn))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.charged").value(0));
+        assertThat(jdbc.sql("SELECT condition FROM inv_room_fixture WHERE id = :f").param("f", Long.parseLong(wiring))
+                .query(String.class).single()).isEqualTo("NEEDS_REPAIR");
+        putAs("/inspection-runs/" + run + "/rooms/A-401", staff, findings(rooms, "A-401", wiring, worn))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ROOM_DONE"));
 
+        putAs("/inspection-runs/" + run + "/rooms/A-402", staff, "{\"findings\":[{\"kind\":\"FIXTURE\",\"id\":\""
+                + fixtureId(rooms, "A-402", "TOILET") + "\",\"condition\":\"OK\"}]}").andExpect(status().isOk());
         putAs("/inspection-runs/" + run + "/rooms/A-402", staff,
-                "{\"results\":[{\"itemId\":\"" + itemIds.get(1) + "\",\"result\":\"Pass\"}]}")
-                .andExpect(status().isOk()).andExpect(jsonPath("$.createdRequests", hasSize(0)));
-        putAs("/inspection-runs/" + run + "/rooms/A-402", staff, "{\"results\":[{\"itemId\":\"999999\",\"result\":\"Pass\"}]}")
-                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.details.fields.results").exists());
+                "{\"findings\":[{\"kind\":\"ITEM\",\"id\":\"999999\",\"condition\":\"USABLE\"}]}")
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.details.fields.findings").exists());
         stay.postJson("/inspection-runs/" + run + "/rooms/A-403/unreachable", staff, "{}").andExpect(status().isNoContent());
         getAs("/inspection-runs/" + run + "/rooms?pageSize=100", staff)
                 .andExpect(jsonPath("$.items[?(@.room == 'A-401')].status").value(hasItem("Done")))
@@ -234,8 +176,6 @@ class InspectionIT {
                 .andExpect(jsonPath("$.run.inspected").value(1))
                 .andExpect(jsonPath("$.run.failed").value(1))
                 .andExpect(jsonPath("$.run.unreachable").value(1));
-
-        roomChecks(run, staff, itemIds, rooms);
 
         getAs("/inspection-runs/" + run + "/rooms", bearer(mvc, TestAuth.STAFF_B2)).andExpect(status().isForbidden());
         // Rooms are left unfinished: sending needs the inspector's confirmation (BE-OPS-16).
@@ -272,8 +212,8 @@ class InspectionIT {
         String manager = bearer(mvc, MANAGER_A);
         long a2 = stay.userId(STAFF_A2);
         String body = """
-                {"block":"A","name":"%s","checklistId":"CL-ROOM","scope":"%s","repeat":"WEEKLY",
-                 "assignee":"%d","dueWithinDays":3,"createRequests":true,"notifyResidents":false}""";
+                {"block":"A","name":"%s","scope":"%s","repeat":"WEEKLY",
+                 "assignee":"%d","dueWithinDays":3,"notifyResidents":false}""";
         stay.postJson("/inspection-schedules", manager, body.formatted("Floor 2 check", "FLOOR_2", a2)).andExpect(status().isOk());
         stay.postJson("/inspection-schedules", manager, body.formatted("Floor 3 check", "FLOOR_3", a2)).andExpect(status().isOk());
 
@@ -291,7 +231,8 @@ class InspectionIT {
         String rooms = getAs("/inspection-runs/" + run + "/rooms?pageSize=100", staff).andReturn().getResponse()
                 .getContentAsString();
         String room = JsonPath.read(rooms, "$.items[0].room");
-        List<String> furniture = JsonPath.read(rooms, "$.items[0].checks[?(@.kind == 'furniture')].id");
+        List<String> furniture = JsonPath.<List<String>>read(rooms, "$.items[0].things[?(@.kind == 'ITEM')].id").stream()
+                .map(i -> "furniture-" + i).toList();
         org.springframework.mock.web.MockMultipartFile photo = new org.springframework.mock.web.MockMultipartFile("photo",
                 "item.png", "image/png", new byte[] { (byte) 0x89, 'P', 'N', 'G', 13, 10, 26, 10, 0, 0, 0, 13 });
         String added = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
@@ -330,30 +271,6 @@ class InspectionIT {
         jdbc.sql("DELETE FROM mnt_inspection_schedule WHERE id IN " + mine).update();
     }
 
-    /** TC-MNT-006: archiving a checklist pauses its schedules, which cannot resume until another is published. */
-    @Test
-    void archivingPausesSchedules() throws Exception {
-        String admin = bearer(mvc, ADMIN);
-        String checklist = read(stay.postJson("/inspection-checklists", admin, "{\"name\":\"Balcony check\"}"), "$.id");
-        stay.postJson("/inspection-checklists/" + checklist + "/publish", admin,
-                "{\"items\":[{\"label\":\"Railing is firm\",\"category\":\"Furniture\",\"severity\":\"Critical\"}]}")
-                .andExpect(status().isOk());
-        String manager = bearer(mvc, MANAGER_B);
-        String id = read(stay.postJson("/inspection-schedules", manager, """
-                {"block":"B","name":"Balconies","checklistId":"%s","scope":"FLOOR_1","repeat":"MONTHLY",
-                 "assignee":"%d","dueWithinDays":5}""".formatted(checklist, stay.userId(STAFF_B1)))
-                .andExpect(status().isOk()), "$.id");
-
-        stay.postJson("/inspection-checklists/" + checklist + "/archive", admin, "{}").andExpect(status().isNoContent());
-        getAs("/inspection-schedules?block=B", manager)
-                .andExpect(jsonPath("$.items[?(@.id == '" + id + "')].status").value(hasItem("Paused")))
-                .andExpect(jsonPath("$.options.checklists[*].value").value(not(hasItem(checklist))));
-        putAs("/inspection-schedules/" + id, manager, "{\"dueWithinDays\":null}").andExpect(status().isBadRequest());
-        putAs("/inspection-schedules/" + id, manager, "{\"status\":\"Active\"}").andExpect(status().isConflict())
-                .andExpect(jsonPath("$.code").value("CHECKLIST_NOT_PUBLISHED"));
-        stay.postJson("/inspection-checklists/" + checklist + "/archive", admin, "{}").andExpect(status().isConflict());
-    }
-
     /** TC-MNT-007 (permission): schedules are the Managers', for every Block (ADR-19); runs need Staff. */
     @Test
     void permissions() throws Exception {
@@ -364,59 +281,121 @@ class InspectionIT {
         getAs("/inspection-runs/current", bearer(mvc, StayFlow.student(2))).andExpect(status().isForbidden());
     }
 
-    /**
-     * Thematic runs (non-PRE_ARRIVAL) complete as soon as checklist items are answered (A-404), while explicit room
-     * checks (people + furniture) can still be submitted (A-405): a failed furniture item creates a Furniture
-     * Maintenance Request naming the item, and the item's history keeps the repair.
-     */
-    private void roomChecks(String run, String staff, List<String> itemIds, String rooms) throws Exception {
-        StringBuilder items = new StringBuilder();
-        for (int i = 0; i < itemIds.size(); i++) {
-            items.append(i == 0 ? "" : ",").append("{\"itemId\":\"").append(itemIds.get(i)).append("\",\"result\":\"Pass\"}");
-        }
-        putAs("/inspection-runs/" + run + "/rooms/A-404", staff, "{\"results\":[" + items + "]}")
-                .andExpect(status().isOk()).andExpect(jsonPath("$.createdRequests", hasSize(0)));
-        getAs("/inspection-runs/" + run + "/rooms?pageSize=100", staff)
-                .andExpect(jsonPath("$.items[?(@.room == 'A-404')].status").value(hasItem("Done")));
+    /** The id of the Room's fixture of the kind, from a rooms page. */
+    private static String fixtureId(String rooms, String room, String kind) {
+        List<String> ids = JsonPath.read(rooms, "$.items[?(@.room == '" + room + "')].things[?(@.code == '" + kind + "')].id");
+        return ids.getFirst();
+    }
 
-        List<String> checks = JsonPath.read(rooms, "$.items[?(@.room == 'A-405')].checks[*].id");
-        String furniture = checks.stream().filter(c -> c.startsWith("furniture-")).findFirst().orElseThrow();
-        StringBuilder own = new StringBuilder();
-        for (String check : checks) {
-            own.append(own.isEmpty() ? "" : ",").append("{\"itemId\":\"").append(check).append("\",\"result\":\"")
-                    .append(check.equals(furniture) ? "Fail\",\"note\":\"Door hinge broken\"}" : "Pass\"}");
+    /** Every thing of the Room found as it is (Usable / OK), but {@code exceptId} answered by {@code instead}. */
+    private static String findings(String rooms, String room, String exceptId, String instead) {
+        List<Map<String, Object>> things = JsonPath.read(rooms, "$.items[?(@.room == '" + room + "')].things[*]");
+        StringBuilder body = new StringBuilder();
+        for (Map<String, Object> t : things) {
+            body.append(body.isEmpty() ? "" : ",").append(t.get("id").equals(exceptId) ? instead
+                    : "{\"kind\":\"" + t.get("kind") + "\",\"id\":\"" + t.get("id") + "\",\"condition\":\""
+                            + ("FIXTURE".equals(t.get("kind")) ? "OK" : "USABLE") + "\"}");
         }
-        String saved = putAs("/inspection-runs/" + run + "/rooms/A-405", staff, "{\"results\":[" + own + "]}")
-                .andExpect(status().isOk()).andExpect(jsonPath("$.createdRequests", hasSize(1)))
+        return "{\"findings\":[" + body + "]}";
+    }
+
+    /**
+     * TC-MNT-301…305: a run lists every item and the six fixtures; an empty Room's fixture found Needs repair changes it
+     * and writes one Room-log line; no Maintenance Request is opened; in an occupied Room student damage is charged to
+     * who lived with the thing since its record; a thing an open request answers for is read only.
+     */
+    @Test
+    void fixedContent() throws Exception {
+        String manager = bearer(mvc, MANAGER_A);
+        String staff = bearer(mvc, STAFF_A2);
+        stay.livesIn(3, "A-102", "A", true);
+        jdbc.sql("""
+                UPDATE asg_allocation SET resident_at = now() - interval '60 days'
+                WHERE student_id = (SELECT id FROM auth_user WHERE email = :e) AND status = 'ACTIVE'
+                """).param("e", StayFlow.student(3)).update();
+        long fan = jdbc.sql("""
+                SELECT i.id FROM inv_furniture_item i JOIN inv_room r ON r.id = i.room_id WHERE r.code = 'A-102'
+                """).query(Long.class).single();
+        long earlier = jdbc.sql("""
+                INSERT INTO mnt_inspection_run (building_id, run_date, due_at, status, submitted_at)
+                SELECT id, current_date - 30, now() - interval '30 days', 'SUBMITTED', now() - interval '30 days'
+                FROM inv_building WHERE code = 'A' RETURNING id
+                """).query(Long.class).single();
+        jdbc.sql("""
+                WITH ir AS (INSERT INTO mnt_inspection_room (run_id, room_id, status, inspected_at)
+                            SELECT :run, id, 'INSPECTED', now() - interval '30 days' FROM inv_room WHERE code = 'A-102'
+                            RETURNING id)
+                INSERT INTO mnt_inspection_finding (inspection_room_id, furniture_item_id, condition)
+                SELECT id, :fan, 'USABLE' FROM ir
+                """).param("run", earlier).param("fan", fan).update();
+        long locked = jdbc.sql("""
+                SELECT i.id FROM inv_furniture_item i JOIN inv_room r ON r.id = i.room_id WHERE r.code = 'A-103'
+                """).query(Long.class).single();
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart("/maintenance-requests")
+                .param("targetKind", "ITEM").param("targetId", String.valueOf(locked)).param("description", "Broken")
+                .param("urgency", "Normal").header(HttpHeaders.AUTHORIZATION, staff)).andExpect(status().isCreated());
+
+        stay.postJson("/inspection-schedules", manager, """
+                {"block":"A","name":"Floor 1 things","scope":"FLOOR_1","repeat":"WEEKLY","assignee":"%d",
+                 "dueWithinDays":3,"notifyResidents":false}""".formatted(stay.userId(STAFF_A2))).andExpect(status().isOk());
+        String list = getAs("/inspection-runs?block=A", staff).andReturn().getResponse().getContentAsString();
+        String run = JsonPath.<List<String>>read(list, "$.items[?(@.scheduleName == 'Floor 1 things')].id").getFirst();
+        String rooms = getAs("/inspection-runs/" + run + "/rooms?pageSize=100", staff).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
-        String request = JsonPath.read(saved, "$.createdRequests[0]");
-        Map<String, Object> mr = jdbc.sql("SELECT category, furniture_item_id::text AS item, description FROM mnt_request WHERE code = :c")
-                .param("c", request).query().singleRow();
-        assertThat(mr).containsEntry("category", "FURNITURE").containsEntry("item", furniture.substring("furniture-".length()))
-                .containsEntry("description", "Door hinge broken");
-        getAs("/maintenance-requests/" + request, bearer(mvc, MANAGER_A))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.inspectionFinding.condition").value("Damaged"))
-                .andExpect(jsonPath("$.inspectionFinding.note").value("Door hinge broken"))
-                .andExpect(jsonPath("$.inspectionFinding.runId").value(run))
-                .andExpect(jsonPath("$.status").value("Assigned"))
-                .andExpect(jsonPath("$.assignee.id").value(String.valueOf(stay.userId(STAFF_A2))))
-                .andExpect(jsonPath("$.furnitureItemFixed").value(true))
-                .andExpect(jsonPath("$.events[*].text", hasItem("Assigned to Vo Thanh Tung (inspector)")));
-        patchAs("/maintenance-requests/" + request, bearer(mvc, MANAGER_A), "{\"furnitureItemId\":null}")
-                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("FURNITURE_ITEM_FIXED"));
+        List<String> kinds = JsonPath.read(rooms, "$.items[?(@.room == 'A-101')].things[?(@.kind == 'FIXTURE')].code");
+        assertThat(kinds).containsExactlyInAnyOrder("WATER_PIPES", "WIRING", "SOCKETS", "CEILING_LIGHTS", "TOILET",
+                "WASHBASIN");
+        assertThat(JsonPath.<List<Object>>read(rooms, "$.items[?(@.room == 'A-101')].things[?(@.kind == 'ITEM')]"))
+                .isNotEmpty();
+        long requestsBefore = jdbc.sql("SELECT count(*) FROM mnt_request").query(Long.class).single();
+
+        // TC-MNT-302/303: an empty Room
+        String basin = fixtureId(rooms, "A-101", "WASHBASIN");
+        putAs("/inspection-runs/" + run + "/rooms/A-101", staff, findings(rooms, "A-101", basin,
+                "{\"kind\":\"FIXTURE\",\"id\":\"" + basin + "\",\"condition\":\"NEEDS_REPAIR\",\"note\":\"Cracked\"}"))
+                .andExpect(status().isOk());
+        assertThat(jdbc.sql("SELECT condition FROM inv_room_fixture WHERE id = :f").param("f", Long.parseLong(basin))
+                .query(String.class).single()).isEqualTo("NEEDS_REPAIR");
+        assertThat(jdbc.sql("""
+                SELECT count(*) FROM inv_room_event e JOIN inv_room r ON r.id = e.room_id
+                WHERE r.code = 'A-101' AND e.kind = 'INSPECTION'
+                """).query(Long.class).single()).isOne();
+        assertThat(jdbc.sql("SELECT count(*) FROM mnt_request").query(Long.class).single()).isEqualTo(requestsBefore);
+
+        // TC-MNT-304: an occupied Room, student damage
+        String fanId = String.valueOf(fan);
+        String damaged = "{\"kind\":\"ITEM\",\"id\":\"" + fanId + "\",\"condition\":\"NEEDS_REPAIR\"}";
+        putAs("/inspection-runs/" + run + "/rooms/A-102", staff, findings(rooms, "A-102", fanId, damaged))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("CAUSE_REQUIRED"));
+        long fee = jdbc.sql("""
+                SELECT t.repair_fee FROM inv_furniture_item i JOIN inv_furniture_type t ON t.id = i.furniture_type_id
+                WHERE i.id = :i
+                """).param("i", fan).query(Long.class).single();
+        putAs("/inspection-runs/" + run + "/rooms/A-102", staff, findings(rooms, "A-102", fanId,
+                damaged.replace("}", ",\"cause\":\"STUDENT_DAMAGE\"}"))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.charged").value(fee));
+        assertThat(jdbc.sql("""
+                SELECT count(*) FROM bil_invoice WHERE type = 'DAMAGE' AND amount = :fee
+                  AND student_id = (SELECT id FROM auth_user WHERE email = :e)
+                """).param("fee", fee).param("e", StayFlow.student(3)).query(Long.class).single()).isOne();
+
+        // TC-MNT-305: a locked thing is read only, and the Room is done without it
+        String lockedId = String.valueOf(locked);
         getAs("/inspection-runs/" + run + "/rooms?pageSize=100", staff)
-                .andExpect(jsonPath("$.items[?(@.room == 'A-405')].status").value(hasItem("In progress")));
-        putAs("/inspection-runs/" + run + "/rooms/A-405", staff, "{\"results\":[" + items + "]}")
-                .andExpect(status().isOk()).andExpect(jsonPath("$.createdRequests", hasSize(0)));
+                .andExpect(jsonPath("$.items[?(@.room == 'A-103')].things[?(@.id == '" + lockedId + "' && @.kind == 'ITEM')].locked")
+                        .value(hasItem(true)));
+        putAs("/inspection-runs/" + run + "/rooms/A-103", staff, findings(rooms, "A-103", lockedId,
+                "{\"kind\":\"ITEM\",\"id\":\"" + lockedId + "\",\"condition\":\"MISSING\"}")).andExpect(status().isOk());
+        assertThat(jdbc.sql("SELECT condition FROM inv_furniture_item WHERE id = :i").param("i", locked)
+                .query(String.class).single()).isEqualTo("NEEDS_REPAIR");
+        assertThat(jdbc.sql("SELECT count(*) FROM mnt_inspection_finding WHERE furniture_item_id = :i")
+                .param("i", locked).query(Long.class).single()).isZero();
         getAs("/inspection-runs/" + run + "/rooms?pageSize=100", staff)
-                .andExpect(jsonPath("$.items[?(@.room == 'A-405')].status").value(hasItem("Done")));
-        getAs("/furniture/" + furniture.substring("furniture-".length()), staff)
-                .andExpect(jsonPath("$.history[?(@.kind == 'Repair')].from").value(hasItem(request)));
-        getAs("/maintenance-requests?block=A", staff)
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.items[?(@.id == '" + request + "')].room").value(hasItem("A-405")));
-        getAs("/inspection-runs/" + run + "/rooms?pageSize=100", staff)
-                .andExpect(jsonPath("$.items[?(@.room == 'A-405')].createdRequests[*]").value(hasItem(request)));
+                .andExpect(jsonPath("$.items[?(@.room == 'A-103')].status").value(hasItem("Done")));
+
+        // The other tests of this class read the first open run of staff.a2: this run goes.
+        String mine = "(SELECT id FROM mnt_inspection_schedule WHERE name = 'Floor 1 things')";
+        jdbc.sql("DELETE FROM mnt_inspection_run WHERE schedule_id IN " + mine).update();
+        jdbc.sql("DELETE FROM mnt_inspection_schedule WHERE id IN " + mine).update();
     }
 }

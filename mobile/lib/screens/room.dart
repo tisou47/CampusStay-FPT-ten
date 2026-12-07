@@ -268,7 +268,10 @@ class _RoomState extends State<_Room> {
                   ),
                   StatusRow(
                     icon: Icons.people_outline,
-                    title: t('Swap next-Term Beds with another student', 'Hoán đổi giường học kỳ sau với sinh viên khác'),
+                    title: t(
+                      'Swap next-Term Beds with another student',
+                      'Hoán đổi giường học kỳ sau với sinh viên khác',
+                    ),
                     onTap: () => _open(const SwapScreen()),
                   ),
                 ],
@@ -501,8 +504,8 @@ class _Roommates extends StatelessWidget {
 }
 
 /// Furniture & equipment (web `FurnitureCard`): one tile per type with its count, the status of its items (never the
-/// asset codes) and what the student declared; "Report broken equipment", and the in-stay declaration of a worn,
-/// damaged or missing item that Staff check at check-out. `PUT /students/me/furniture/report`.
+/// asset codes) and what the student declared; "Report broken equipment", and the in-stay declaration of an item that
+/// needs repair or is missing that Staff check at check-out. `PUT /students/me/furniture/report`.
 class _FurnitureCard extends StatelessWidget {
   const _FurnitureCard({required this.items, required this.report, required this.changed});
 
@@ -542,7 +545,7 @@ class _FurnitureCard extends StatelessWidget {
     Widget tile(MapEntry<String, List<Json>> g) {
       final statuses = <String, int>{};
       for (final i in g.value) {
-        statuses.update(i.str('status') ?? 'In use', (n) => n + 1, ifAbsent: () => 1);
+        statuses.update(i.str('status') ?? 'Active', (n) => n + 1, ifAbsent: () => 1);
       }
       return Container(
         padding: const EdgeInsets.all(12),
@@ -613,7 +616,7 @@ class _FurnitureCard extends StatelessWidget {
             ),
             if (reportable.isNotEmpty)
               BusyButton(
-                label: t('Declare damaged / missing', 'Kê khai hư hỏng / mất'),
+                label: t('Declare needs repair / missing', 'Kê khai cần sửa / thiếu'),
                 icon: Icons.edit_note,
                 outlined: true,
                 onPressed: () => _declare(context, reportable, null),
@@ -719,8 +722,8 @@ class _FurnitureCard extends StatelessWidget {
           ),
         Note(
           t(
-            'You can declare worn, damaged or missing furniture during your stay so Staff can verify it when you check out. Something to repair? Report it from Requests.',
-            'Bạn có thể kê khai nội thất hao mòn, hư hỏng hoặc mất trong quá trình ở để nhân viên đối chiếu khi trả phòng. Cần sửa chữa? Hãy báo trong mục Yêu cầu.',
+            'You can declare furniture that needs repair or is missing during your stay so Staff can verify it when you check out. Something to repair? Report it from Requests.',
+            'Bạn có thể kê khai nội thất cần sửa hoặc bị thiếu trong quá trình ở để nhân viên đối chiếu khi trả phòng. Cần sửa chữa? Hãy báo trong mục Yêu cầu.',
           ),
         ),
       ],
@@ -804,11 +807,7 @@ class _CheckOutCardState extends State<_CheckOutCard> {
             ],
           ),
           if (by != null && !checkedOut)
-            InfoRow(
-              icon: Icons.event_outlined,
-              name: t('Check out by', 'Trả phòng trước'),
-              value: day(by),
-            ),
+            InfoRow(icon: Icons.event_outlined, name: t('Check out by', 'Trả phòng trước'), value: day(by)),
           if (termination != null)
             InfoRow(
               icon: Icons.info_outline,
@@ -1191,10 +1190,7 @@ class _NextTermCard extends StatelessWidget {
             body: [
               t('Reason: ${label(n.str('endReason'))}.', 'Lý do: ${label(n.str('endReason'))}.'),
               if (n.str('checkOutBy') != null)
-                t(
-                  'Check out by ${day(n.str('checkOutBy'))}.',
-                  'Trả phòng trước ${day(n.str('checkOutBy'))}.',
-                ),
+                t('Check out by ${day(n.str('checkOutBy'))}.', 'Trả phòng trước ${day(n.str('checkOutBy'))}.'),
             ].join(' '),
           )
         else ...[

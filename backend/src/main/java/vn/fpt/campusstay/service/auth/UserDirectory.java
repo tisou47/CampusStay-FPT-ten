@@ -60,6 +60,9 @@ public interface UserDirectory {
     /** Active Staff assigned to any of the Blocks, by name (Managers have no Block, ADR-19). */
     List<StaffMember> staffOf(Collection<Long> buildingIds);
 
+    /** Active Managers (they have no Block, ADR-19), by id. */
+    List<Long> managers();
+
     Map<Long, Student> students(Collection<Long> userIds);
 
     /** Number of students in the directory flagged with each priority group key. */

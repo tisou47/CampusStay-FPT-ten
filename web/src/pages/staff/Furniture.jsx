@@ -17,7 +17,7 @@ import { QueryState, TableStatus } from '@/components/ui/States'
 import { Table, TBody, THead, Td, Th, Tr, TwoLine, stop } from '@/components/ui/Table'
 import { Segmented, Tabs } from '@/components/ui/Tabs'
 import { StatusTag, Tag } from '@/components/ui/Tag'
-import { conditionName, conditionTone, typeName } from '@/lib/furniture'
+import { conditionName, conditionOptions, conditionTone, isWorse, typeName } from '@/lib/furniture'
 import { cx } from '@/lib/cx'
 import { formatDateTime, formatNumber, formatVnd } from '@/lib/format'
 import { t, tr } from '@/i18n'
@@ -133,22 +133,28 @@ function RegisterModal({ types, blocks, onClose }) {
   )
 }
 
-function ItemDrawer({ id, statuses, onClose }) {
+// Spec 2026-12-07 §2: an item is Active, Lost or Disposed (both final); Disposed is set by hand for an item in a store.
+// Its condition (Usable / Needs repair / Missing) is changed here unless an open request answers for it.
+function ItemDrawer({ id, onClose }) {
   const { notify } = useToast()
   const query = useQuery(['furniture', 'item', id], ({ signal }) => api.furniture.get(id, { signal }))
   const item = query.data?.item
   const [status, setStatus] = useState(null)
+  const [condition, setCondition] = useState(null)
   const [reason, setReason] = useState('')
-  const save = useMutation(() => api.furniture.update(id, { status: status ?? item.status, reason: reason.trim() || undefined }), {
-    invalidates: ['furniture', 'inventory', 'room-classes'],
+  const changed = item && ((status && status !== item.status) || (condition && condition !== item.condition))
+  const save = useMutation(() => api.furniture.update(id, { status: status ?? undefined, condition: condition ?? undefined, reason: reason.trim() || undefined }), {
+    invalidates: ['furniture', 'inventory', 'room-classes', 'needs-repair'],
     onSuccess: () => {
       notify({ title: t('{code} saved', { code: item.assetCode }), message: 'The change is in its history.' })
       setStatus(null)
+      setCondition(null)
       setReason('')
     },
     onError: () => {},
   })
-  const disposed = item?.status === 'Disposed'
+  const disposed = item && item.status !== 'Active'
+  const inStore = item?.location?.kind === 'store'
   return (
     <Drawer
       open
@@ -160,8 +166,8 @@ function ItemDrawer({ id, statuses, onClose }) {
         !disposed && (
           <>
             <Button onClick={onClose}>Close</Button>
-            <Button variant="primary" icon={Check} onClick={() => save.run()} disabled={!item || save.pending || (status ?? item.status) === item.status || (status === 'Disposed' && !reason.trim())}>
-              Save status
+            <Button variant="primary" icon={Check} onClick={() => save.run()} disabled={!changed || save.pending || (status === 'Disposed' && !reason.trim())}>
+              Save
             </Button>
           </>
         )
@@ -175,11 +181,14 @@ function ItemDrawer({ id, statuses, onClose }) {
               <Note icon={ArrowRight}>{t('Planned move to {place}: {reason}', { place: placeLabel(data.item.plannedMove.to), reason: data.item.plannedMove.reason })}</Note>
             )}
             {disposed ? (
-              <Alert title="Disposed">A disposed item cannot change any more.</Alert>
+              <Alert title={data.item.status}>{t('A lost or disposed item cannot change any more.')}</Alert>
             ) : (
-              <div className="flex gap-3">
-                <Field label="Status" className="w-48" error={save.error?.fields?.status}>
-                  {(fid) => <Select id={fid} value={status ?? data.item.status} onChange={(e) => setStatus(e.target.value)} options={statuses.map((s) => ({ value: s, label: tr(s) }))} />}
+              <div className="flex flex-wrap gap-3">
+                <Field label="Item condition" className="w-44" error={save.error?.fields?.condition}>
+                  {(fid) => <Select id={fid} value={condition ?? data.item.condition ?? ''} onChange={(e) => setCondition(e.target.value)} options={conditionOptions()} />}
+                </Field>
+                <Field label="Status" className="w-40" error={save.error?.fields?.status} helper={inStore ? undefined : t('Move it to a store to dispose of it.')}>
+                  {(fid) => <Select id={fid} value={status ?? data.item.status} disabled={!inStore} onChange={(e) => setStatus(e.target.value)} options={['Active', 'Disposed'].map((s) => ({ value: s, label: tr(s) }))} />}
                 </Field>
                 <Field label="Reason" required={status === 'Disposed'} helper={status === 'Disposed' ? 'Disposing an item needs a reason.' : undefined} className="flex-1" error={save.error?.fields?.reason}>
                   {(fid) => <Input id={fid} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Does not cool" />}
@@ -216,6 +225,7 @@ function Items({ manages }) {
   const [location, setLocation] = useState('')
   const [typeId, setTypeId] = useState('')
   const [status, setStatus] = useState('')
+  const [condition, setCondition] = useState(params.get('condition') ?? '')
   const [q, setQ] = useState(targetRoom)
   const [search, setSearch] = useState(targetRoom)
   const [page, setPage] = useState(1)
@@ -234,7 +244,7 @@ function Items({ manages }) {
     }, 300)
     return () => clearTimeout(timer)
   }, [q])
-  const request = { block: block ?? undefined, location: location || undefined, typeId: typeId || undefined, status: status || undefined, q: search || undefined, page, pageSize }
+  const request = { block: block ?? undefined, location: location || undefined, typeId: typeId || undefined, status: status || undefined, condition: condition || undefined, q: search || undefined, page, pageSize }
   const query = useQuery(['furniture', request], ({ signal }) => api.furniture.list(request, { signal }))
   const d = query.data
   const isTargetRoomItem = (i) => Boolean(targetRoom) && i.location?.kind === 'Room' && i.location?.room?.toUpperCase() === targetRoom.toUpperCase()
@@ -251,7 +261,7 @@ function Items({ manages }) {
       .filter((i) => isTargetRoomItem(i) && i.status !== 'Disposed' && !i.plannedMove)
       .map((i) => i.id)
     setSelected(matchingIds)
-  }, [d, targetRoom, block, location, typeId, status, search, page, pageSize])
+  }, [d, targetRoom, block, location, typeId, status, condition, search, page, pageSize])
   const items = d?.items ?? []
   const movable = items.filter((i) => i.status !== 'Disposed' && !i.plannedMove)
   const allOnPage = movable.length > 0 && movable.every((i) => selected.includes(i.id))
@@ -290,6 +300,15 @@ function Items({ manages }) {
             setPage(1)
           }}
           options={[{ value: '', label: 'All' }, ...(d?.options?.statuses ?? []).map((s) => ({ value: s, label: `${tr(s)}${counts[s] != null ? ` · ${formatNumber(counts[s])}` : ''}` }))]}
+        />
+        <FilterSelect
+          label="Item condition"
+          value={condition}
+          onChange={(v) => {
+            setCondition(v)
+            setPage(1)
+          }}
+          options={[{ value: '', label: 'All' }, ...conditionOptions()]}
         />
         <SearchInput wrapperClassName="w-80" aria-label={t('Search')} placeholder="Asset code, room or type" value={q} onChange={(e) => setQ(e.target.value)} />
         <span className="flex-1" />
@@ -351,9 +370,9 @@ function Items({ manages }) {
                   <Td>
                     <div className="flex flex-wrap items-center gap-1.5">
                       <StatusTag status={i.status} />
-                      {i.condition && i.condition !== 'Good' && (
+                      {isWorse(i.condition) && (
                         <Tag tone={conditionTone[i.condition] ?? 'neutral'}>
-                          {conditionName(i.condition, d?.options?.conditionLevels)}
+                          {conditionName(i.condition)}
                         </Tag>
                       )}
                     </div>
@@ -401,7 +420,7 @@ function Items({ manages }) {
         <FurnitureLabels items={selected.length ? items.filter((i) => selected.includes(i.id)) : items} placeLabel={placeLabel} onClose={() => setModal(null)} />
       )}
       {modal?.type === 'register' && <RegisterModal types={d?.options?.types ?? []} blocks={d?.options?.blocks ?? []} onClose={() => setModal(null)} />}
-      {modal?.type === 'item' && <ItemDrawer id={modal.id} statuses={d?.options?.statuses ?? []} onClose={() => setModal(null)} />}
+      {modal?.type === 'item' && <ItemDrawer id={modal.id} onClose={() => setModal(null)} />}
     </>
   )
 }
@@ -487,7 +506,7 @@ function Moves() {
   )
 }
 
-// The stock of each furniture type per Block: store, rooms, broken or in repair, planned moves, and what the store is
+// The stock of each furniture type per Block: store, rooms, needing repair, planned moves, and what the store is
 // worth at the real prices of Admin › Furniture types (the prices check-out charges use).
 function Stock() {
   const { block } = useSession()
@@ -499,7 +518,7 @@ function Stock() {
     ? [
         { label: 'In stores', value: formatNumber(totals.inStore) },
         { label: 'In rooms', value: formatNumber(totals.inRooms) },
-        { label: 'Broken or in repair', value: formatNumber(totals.broken) },
+        { label: 'Needs repair', value: formatNumber(totals.broken) },
         { label: 'Store value', value: formatVnd(totals.storeValue) },
       ]
     : []
@@ -527,7 +546,7 @@ function Stock() {
             <Th className="w-36 text-right">Real price</Th>
             <Th className="w-24 text-right">In stores</Th>
             <Th className="w-24 text-right">In rooms</Th>
-            <Th className="w-28 text-right">Broken or in repair</Th>
+            <Th className="w-28 text-right">Needs repair</Th>
             <Th className="w-28 text-right">Planned moves</Th>
             <Th className="w-40 text-right">Store value</Th>
           </tr>

@@ -17,57 +17,42 @@ const printOptions = () => ({
   },
 })
 
-export function summary(r, total) {
-  const results = r.results ?? []
-  const failed = results.filter((x) => x.result === 'Fail').length
-  const checked = results.filter((x) => x.result && x.result !== 'Not checked').length
+/** How bad a condition code is: Usable / No problem 0, Needs repair 1, Missing 2. */
+export const RANK = { USABLE: 0, OK: 0, NEEDS_REPAIR: 1, MISSING: 2 }
+export const thingKey = (x) => `${x.kind}-${x.id}`
+/** Things found Needs repair or Missing in this run. */
+export const foundWorse = (room) => (room.things ?? []).some((x) => RANK[x.finding] > 0)
+
+export function summary(r) {
+  const things = r.things ?? []
+  const failed = things.filter((x) => RANK[x.finding] > 0).length
+  const checked = things.filter((x) => x.finding || x.locked).length
   if (!checked) return t('Not started')
-  if (failed) return t(failed === 1 ? '{n} item failed' : '{n} items failed', { n: failed })
-  return checked < total ? t('In progress') : t('All passed')
+  if (failed) return t(failed === 1 ? '{n} thing needs repair' : '{n} things need repair', { n: failed })
+  return checked < things.length ? t('In progress') : t('All fine')
 }
 
-/** The checklist's items; pre-arrival handover runs also include the Room's own checks (people count & furniture items). */
-export function roomItems(run, room) {
-  const checklist = (run.checklist?.items ?? []).map((i) => ({ id: String(i.id), label: tr(i.label), kind: 'checklist' }))
-  if (!room?.metersNeeded) {
-    return checklist
-  }
-  return [
-    ...checklist,
-    ...(room.checks ?? []).map((c) => {
-      const name = c.kind === 'people' ? t('Number of people matches the residents ({n})', { n: c.expected ?? 0 }) : typeName(c)
-      const scopeLabel = c.kind === 'furniture' ? (c.bed ? t('Bed {bed}', { bed: c.bed }) : t('Shared')) : null
-      return {
-        id: c.id,
-        kind: c.kind,
-        furniture: c.kind === 'furniture',
-        name,
-        assetCode: c.assetCode,
-        scopeLabel,
-        label:
-          c.kind === 'people'
-            ? name
-            : `${name} · ${c.assetCode} · ${scopeLabel}`,
-      }
-    }),
-  ]
+/**
+ * The Room's things (spec 2026-12-07 §4: fixed content): every furniture item, then the six fixtures, each with its
+ * condition now and what this run found (`finding`, a code), or `locked` when an open request answers for it.
+ */
+export function roomItems(_run, room) {
+  return (room?.things ?? []).map((x) => ({
+    ...x,
+    key: thingKey(x),
+    label: [typeName(x), x.code, x.bed ? t('Bed {bed}', { bed: x.bed }) : x.kind === 'ITEM' ? t('Shared') : null].filter(Boolean).join(' · '),
+  }))
 }
 
-/** Builds a printable room inspection sheet; leaves unchecked results, missing meter readings, and empty notes blank for hand-writing. */
+/** Builds a printable room inspection sheet; leaves things not inspected, missing meter readings, and empty notes blank for hand-writing. */
 export function buildRoomSheetHtml(run, room, { pageIndex, totalPages } = {}) {
-  const items = roomItems(run, room)
-  const results = Object.fromEntries((room.results ?? []).map((r) => [r.itemId, r]))
-  const cls = (r) => (r?.condition === 'Damaged' || r?.result === 'Fail' ? 'bad' : r?.condition === 'Missing' ? 'warn' : r?.result === 'Pass' ? 'ok' : '')
-  const hasAnswer = (it, r) => (it.furniture ? Boolean(r?.condition || (r?.result && r.result !== 'Not checked')) : Boolean(r?.result && r.result !== 'Not checked'))
-  const answer = (it, r) => (it.furniture ? conditionName(r?.condition) || (r?.result && r.result !== 'Not checked' ? t(r.result) : '') : r?.result && r.result !== 'Not checked' ? t(r.result) : '')
-  const rows = items
+  const cls = (code) => (RANK[code] === 1 ? 'bad' : RANK[code] === 2 ? 'warn' : code ? 'ok' : '')
+  const rows = roomItems(run, room)
     .map((it) => {
-      const r = results[it.id]
-      const answered = hasAnswer(it, r)
-      const resultCell = answered
-        ? `<td><span class="tag ${cls(r)}">${h(answer(it, r))}</span></td>`
+      const resultCell = it.finding
+        ? `<td><span class="tag ${cls(it.finding)}">${h(conditionName(it.finding))}</span></td>`
         : `<td style="height:26px">&nbsp;</td>`
-      const noteCell = r?.note ? `<td>${h(r.note)}</td>` : `<td style="height:26px">&nbsp;</td>`
+      const noteCell = it.note ? `<td>${h(it.note)}</td>` : `<td style="height:26px">&nbsp;</td>`
       return `<tr><td>${h(it.label)}</td>${resultCell}${noteCell}</tr>`
     })
     .join('')
@@ -85,14 +70,13 @@ export function buildRoomSheetHtml(run, room, { pageIndex, totalPages } = {}) {
       <div><b>${h(t('Status'))}:</b> ${h(t(room.status))}</div>
       <div><b>${h(t('Inspector'))}:</b> ${h(run.assigneeName ?? run.inspectorName ?? '')}</div>
       <div><b>${h(t('Inspected at'))}:</b> ${h(room.inspectedAt ? formatDateTime(room.inspectedAt) : '—')}</div>
-      <div><b>${h(t('Checklist'))}:</b> ${h(tr(run.checklist?.name) ?? '')} ${h(run.checklist?.version ?? '')}</div>
     </div>
     <h2>${h(t('Meters'))}</h2>
     <table><thead><tr><th>${h(t('Electricity (kWh)'))}</th><th>${h(t('Water (m³)'))}</th><th>${h(t('Previous reading'))}</th></tr></thead>
       <tbody><tr>${elecCell}${waterCell}
       <td>${room.previousMeters ? h(`${room.previousMeters.electricity} kWh · ${room.previousMeters.water} m³ (${formatDate(room.previousMeters.date)})`) : '—'}</td></tr></tbody></table>
     <h2>${h(t('Items'))}</h2>
-    <table><thead><tr><th>${h(t('Item'))}</th><th style="width:120px">${h(t('Result'))}</th><th>${h(t('Note'))}</th></tr></thead><tbody>${rows}</tbody></table>
+    <table><thead><tr><th>${h(t('Item'))}</th><th style="width:120px">${h(t('Condition'))}</th><th>${h(t('Note'))}</th></tr></thead><tbody>${rows}</tbody></table>
     <div class="sign"><div><b>${h(t('Inspector'))}</b><br><span class="muted">${h(run.assigneeName ?? run.inspectorName ?? '')}</span></div><div><b>${h(t('Manager'))}</b></div></div>
   </section>`
 }
@@ -153,14 +137,13 @@ export async function printBlankForms(run) {
       return `<section class="page-sheet">
         ${rooms.length > 1 ? `<div class="page-num">${h(t('Page {n} / {total}', { n: index + 1, total: rooms.length }))}</div>` : ''}
         <h1>${h(t('Room inspection report · {room}', { room: room.room }))}</h1>
-        <p class="muted">${h(t('Report 1 · paper form: write the condition (Good, Worn, Damaged, Missing) and a note for each item.'))}</p>
+        <p class="muted">${h(t('Report 1 · paper form: write the condition (Usable, Needs repair, Missing; fixtures: No problem, Needs repair) and a note for each thing.'))}</p>
         <div class="grid">
           <div><b>${h(t('Run'))}:</b> ${h(run.id)} · ${h(tr(run.scheduleName) ?? '')}</div>
           <div><b>${h(t('Block'))}:</b> ${h(run.block ?? '')}</div>
           <div><b>${h(t('Room'))}:</b> ${h(room.room)} · ${h([tr(room.roomTypeName), tr(room.roomClassName)].filter(Boolean).join(' '))}</div>
           <div><b>${h(t('Inspector'))}:</b> ${h(run.assigneeName ?? run.inspectorName ?? '')}</div>
           <div><b>${h(t('Date'))}:</b> ....../....../..........</div>
-          <div><b>${h(t('Checklist'))}:</b> ${h(tr(run.checklist?.name) ?? '')} ${h(run.checklist?.version ?? '')}</div>
         </div>
         ${meters}
         <h2>${h(t('Items'))}</h2>
@@ -175,21 +158,20 @@ export async function printBlankForms(run) {
 /** Every Room of the run with every answer, as a CSV file (Excel opens it with the Vietnamese accents). */
 export async function exportRun(run) {
   const rooms = await fetchAllRunRooms(run.id)
-  const header = [t('Run'), t('Block'), t('Room'), t('Status'), t('Item'), t('Condition or result'), t('Note'), t('Photos'), t('Electricity (kWh)'), t('Water (m³)'), t('Inspected at')]
+  const header = [t('Run'), t('Block'), t('Room'), t('Status'), t('Item'), t('Condition'), t('Cause'), t('Note'), t('Photos'), t('Electricity (kWh)'), t('Water (m³)'), t('Inspected at')]
   const rows = [header]
   for (const room of rooms) {
-    const results = Object.fromEntries((room.results ?? []).map((r) => [r.itemId, r]))
     for (const it of roomItems(run, room)) {
-      const r = results[it.id]
       rows.push([
         run.id,
         run.block ?? '',
         room.room,
         t(room.status),
         it.label,
-        it.furniture && r?.condition ? conditionName(r.condition) : t(r?.result ?? 'Not checked'),
-        r?.note ?? '',
-        (room.photos ?? []).filter((p) => p.itemId === it.id).length,
+        it.finding ? conditionName(it.finding) : t('Not checked'),
+        it.cause ? t(it.cause === 'WEAR' ? 'Wear by age' : 'Damaged by a student') : '',
+        it.note ?? '',
+        (room.photos ?? []).filter((p) => it.kind === 'ITEM' && p.itemId === `furniture-${it.id}`).length,
         room.meters?.electricity ?? '',
         room.meters?.water ?? '',
         room.inspectedAt ? formatDateTime(room.inspectedAt) : '',

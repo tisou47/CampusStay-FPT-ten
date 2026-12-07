@@ -260,9 +260,10 @@ public class CheckOutVerificationService {
             throw ApiException.notFound("This Room does not exist.");
         }
         long roomId = beds.values().iterator().next().roomId();
-        Map<Long, String> staff = new java.util.HashMap<>();
+        Map<HandoverCore.Key, String> staff = new java.util.HashMap<>();
         for (CheckOutFurnitureService.Answer a : answers) {
-            staff.put(StudentHandoverService.parseItem(a.itemId()), StudentHandoverService.condition(a.condition()));
+            HandoverCore.Key key = StudentHandoverService.parseItem(a.itemId());
+            staff.put(key, HandoverCore.condition(key.kind(), a.condition()));
         }
         int n = jdbc.sql("""
                 INSERT INTO asg_room_record (room_id, term_id, recorded_by) VALUES (:r, :t, :by)
@@ -289,16 +290,16 @@ public class CheckOutVerificationService {
                 continue;
             }
             long checkOutId = locked.id();
-            Map<Long, CheckOutChargeStore.Saved> saved = store.saved(checkOutId);
+            Map<HandoverCore.Key, CheckOutChargeStore.Saved> saved = store.saved(checkOutId);
             boolean differs = saved.values().stream().anyMatch(v -> v.condition() != null
-                    && staff.containsKey(v.itemId()) && !staff.get(v.itemId()).equals(v.condition()));
+                    && staff.containsKey(v.key()) && !staff.get(v.key()).equals(v.condition()));
             if (!differs) {
                 continue;
             }
             List<CheckOutFurnitureService.Answer> merged = saved.values().stream().filter(v -> v.condition() != null)
-                    .map(v -> new CheckOutFurnitureService.Answer(String.valueOf(v.itemId()),
-                            staff.getOrDefault(v.itemId(), v.condition()), v.note(),
-                            "OVERRIDE".equals(v.source()) ? v.amount() : null, v.overrideReason()))
+                    .map(v -> new CheckOutFurnitureService.Answer(v.key().text(),
+                            staff.getOrDefault(v.key(), v.condition()), v.note(),
+                            "OVERRIDE".equals(v.source()) ? v.amount() : null, v.overrideReason(), v.cause()))
                     .toList();
             CheckOutChargeStore.Target t = store.targetOf(s.allocationId());
             long before = jdbc.sql("SELECT damage_charge FROM asg_check_out WHERE id = :c").param("c", checkOutId)

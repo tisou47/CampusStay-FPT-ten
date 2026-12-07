@@ -74,6 +74,12 @@ class JdbcUserDirectory implements UserDirectory {
     }
 
     @Override
+    public List<Long> managers() {
+        return jdbc.sql("SELECT id FROM auth_user WHERE role = 'MANAGER' AND status = 'ACTIVE' ORDER BY id")
+                .query(Long.class).list();
+    }
+
+    @Override
     public List<StaffMember> staffOf(Collection<Long> buildingIds) {
         if (buildingIds == null || buildingIds.isEmpty()) {
             return List.of();
