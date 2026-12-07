@@ -1,0 +1,476 @@
+<mxfile host="Electron" agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) draw.io/29.6.6 Chrome/144.0.7559.236 Electron/40.8.4 Safari/537.36" version="29.6.6">
+  <diagram name="Context Diagram" id="ctx">
+    <mxGraphModel dx="1869" dy="1187" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1720" pageHeight="1220" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" parent="1" style="text;html=1;align=center;verticalAlign=middle;fontSize=18;fontStyle=1;" value="CampusStay FPT – Context Diagram (Level 0)" vertex="1">
+          <mxGeometry height="30" width="580" x="560" y="1160" as="geometry" />
+        </mxCell>
+        <mxCell id="sys" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=22;fillColor=#ffffff;strokeColor=#000000;" value="CAMPUSSTAY FPT&lt;br&gt;System" vertex="1">
+          <mxGeometry height="600" width="600" x="550" y="260" as="geometry" />
+        </mxCell>
+        <mxCell id="admin" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontSize=13;" value="Admin" vertex="1">
+          <mxGeometry height="145" width="260" x="40" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="student" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontSize=13;" value="Student" vertex="1">
+          <mxGeometry height="200" width="260" x="1400" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="google" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontSize=13;" value="Google Identity" vertex="1">
+          <mxGeometry height="75" width="220" x="40" y="395" as="geometry" />
+        </mxCell>
+        <mxCell id="gmail" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontSize=13;" value="Gmail SMTP" vertex="1">
+          <mxGeometry height="60" width="220" x="40" y="485" as="geometry" />
+        </mxCell>
+        <mxCell id="llm" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontSize=13;" value="Local AI (LLM)" vertex="1">
+          <mxGeometry height="60" width="220" x="40" y="560" as="geometry" />
+        </mxCell>
+        <mxCell id="vietqr" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontSize=13;" value="VietQR Image Service" vertex="1">
+          <mxGeometry height="60" width="220" x="1440" y="570" as="geometry" />
+        </mxCell>
+        <mxCell id="fcm" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontSize=13;" value="Firebase Cloud Messaging" vertex="1">
+          <mxGeometry height="40" width="220" x="1440" y="640" as="geometry" />
+        </mxCell>
+        <mxCell id="manager" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontSize=13;" value="Manager" vertex="1">
+          <mxGeometry height="225" width="260" x="40" y="920" as="geometry" />
+        </mxCell>
+        <mxCell id="staff" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontSize=13;" value="Staff" vertex="1">
+          <mxGeometry height="200" width="260" x="1400" y="920" as="geometry" />
+        </mxCell>
+        <mxCell id="f0" edge="1" parent="1" source="admin" style="html=1;rounded=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=1.0000;exitY=0.0828;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.4500;entryY=0.0025;entryDx=0;entryDy=0;entryPerimeter=0;" target="sys" value="Term Wizard: Room Types, Room Classes &amp; Fees">
+          <mxGeometry relative="1" x="-0.2872" as="geometry">
+            <Array as="points">
+              <mxPoint x="820" y="52" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f1" edge="1" parent="1" source="admin" style="html=1;rounded=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=1.0000;exitY=0.1931;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.4133;entryY=0.0076;entryDx=0;entryDy=0;entryPerimeter=0;" target="sys" value="Rules (eligibility, priority, matching, refunds)">
+          <mxGeometry relative="1" x="-0.283" as="geometry">
+            <Array as="points">
+              <mxPoint x="798" y="68" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f2" edge="1" parent="1" source="admin" style="html=1;rounded=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=1.0000;exitY=0.3034;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.3767;entryY=0.0154;entryDx=0;entryDy=0;entryPerimeter=0;" target="sys" value="Blocks, Rooms, Furniture Types &amp; Inspection Checklists">
+          <mxGeometry relative="1" x="-0.2802" as="geometry">
+            <Array as="points">
+              <mxPoint x="776" y="84" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f3" edge="1" parent="1" source="admin" style="html=1;rounded=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=1.0000;exitY=0.4138;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.3400;entryY=0.0263;entryDx=0;entryDy=0;entryPerimeter=0;" target="sys" value="Users, Roles, System Parameters &amp; Demo Reset">
+          <mxGeometry relative="1" x="-0.2791" as="geometry">
+            <Array as="points">
+              <mxPoint x="754" y="100" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f4" edge="1" parent="1" source="admin" style="html=1;rounded=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=1.0000;exitY=0.5241;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.3033;entryY=0.0403;entryDx=0;entryDy=0;entryPerimeter=0;" target="sys" value="Notification Texts, Emails &amp; Chatbot Knowledge">
+          <mxGeometry relative="1" x="-0.2802" as="geometry">
+            <Array as="points">
+              <mxPoint x="732" y="116" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f8" edge="1" parent="1" source="sys" style="html=1;rounded=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.1601;exitY=0.1333;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.7692;entryY=1.0000;entryDx=0;entryDy=0;entryPerimeter=0;" target="admin" value="Registration-Period Requests &amp; Term Dashboards">
+          <mxGeometry relative="1" x="-0.2763" as="geometry">
+            <Array as="points">
+              <mxPoint x="240" y="340" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f9" edge="1" parent="1" source="sys" style="html=1;rounded=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.1244;exitY=0.1700;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5385;entryY=1.0000;entryDx=0;entryDy=0;entryPerimeter=0;" target="admin" value="Audit Log, Reports, Exports &amp; System Health">
+          <mxGeometry relative="1" x="-0.2847" as="geometry">
+            <Array as="points">
+              <mxPoint x="180" y="362" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f11" edge="1" parent="1" source="student" style="html=1;rounded=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.0000;exitY=0.0600;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5500;entryY=0.0025;entryDx=0;entryDy=0;entryPerimeter=0;" target="sys" value="Sign-in Credentials &amp; Verification Form">
+          <mxGeometry relative="1" x="-0.2968" as="geometry">
+            <Array as="points">
+              <mxPoint x="880" y="42" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f12" edge="1" parent="1" source="student" style="html=1;rounded=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.0000;exitY=0.1450;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5833;entryY=0.0070;entryDx=0;entryDy=0;entryPerimeter=0;" target="sys" value="Emergency Contacts &amp; Refund Bank Account">
+          <mxGeometry relative="1" x="-0.291" as="geometry">
+            <Array as="points">
+              <mxPoint x="900" y="59" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f13" edge="1" parent="1" source="student" style="html=1;rounded=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.0000;exitY=0.2300;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.6167;entryY=0.0138;entryDx=0;entryDy=0;entryPerimeter=0;" target="sys" value="Term Application &amp; Roommate Invitation / Answer">
+          <mxGeometry relative="1" x="-0.286" as="geometry">
+            <Array as="points">
+              <mxPoint x="920" y="76" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f14" edge="1" parent="1" source="student" style="html=1;rounded=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.0000;exitY=0.3150;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.6500;entryY=0.0230;entryDx=0;entryDy=0;entryPerimeter=0;" target="sys" value="Payment Claim &amp; Round 2 or Refund Choice">
+          <mxGeometry relative="1" x="-0.2822" as="geometry">
+            <Array as="points">
+              <mxPoint x="940" y="93" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f15" edge="1" parent="1" source="student" style="html=1;rounded=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.0000;exitY=0.4000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.6833;entryY=0.0348;entryDx=0;entryDy=0;entryPerimeter=0;" target="sys" value="Room Handover Report, Photos &amp; Late Check-in Request">
+          <mxGeometry relative="1" x="-0.2797" as="geometry">
+            <Array as="points">
+              <mxPoint x="960" y="110" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f16" edge="1" parent="1" source="student" style="html=1;rounded=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.0000;exitY=0.4850;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.7167;entryY=0.0494;entryDx=0;entryDy=0;entryPerimeter=0;" target="sys" value="Maintenance Request &amp; Photos">
+          <mxGeometry relative="1" x="-0.2791" as="geometry">
+            <Array as="points">
+              <mxPoint x="980" y="127" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f17" edge="1" parent="1" source="student" style="html=1;rounded=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.0000;exitY=0.5700;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.7500;entryY=0.0670;entryDx=0;entryDy=0;entryPerimeter=0;" target="sys" value="Next-Term Requests &amp; Room Class Consent">
+          <mxGeometry relative="1" x="-0.2808" as="geometry">
+            <Array as="points">
+              <mxPoint x="1000" y="144" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f18" edge="1" parent="1" source="student" style="html=1;rounded=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.0000;exitY=0.6550;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.7833;entryY=0.0880;entryDx=0;entryDy=0;entryPerimeter=0;" target="sys" value="Check-out Furniture Agreement &amp; Damage-Claim Answer">
+          <mxGeometry relative="1" x="-0.2855" as="geometry">
+            <Array as="points">
+              <mxPoint x="1020" y="161" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f19" edge="1" parent="1" source="student" style="html=1;rounded=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.0000;exitY=0.7400;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.8167;entryY=0.1131;entryDx=0;entryDy=0;entryPerimeter=0;" target="sys" value="Family Day Guest Registration &amp; Safety Confirmation">
+          <mxGeometry relative="1" x="-0.2939" as="geometry">
+            <Array as="points">
+              <mxPoint x="1040" y="178" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f20" edge="1" parent="1" source="student" style="html=1;rounded=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.0000;exitY=0.8250;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.8500;entryY=0.1429;entryDx=0;entryDy=0;entryPerimeter=0;" target="sys" value="Chat Question">
+          <mxGeometry relative="1" x="-0.3072" as="geometry">
+            <Array as="points">
+              <mxPoint x="1060" y="195" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f22" edge="1" parent="1" source="sys" style="html=1;rounded=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.919;exitY=0.227;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.077;entryY=1.009;entryDx=0;entryDy=0;entryPerimeter=0;" target="student" value="Account &amp; Verification Status">
+          <mxGeometry relative="1" x="-0.3458" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="1420" y="396.2" />
+            </Array>
+            <mxPoint x="1100" y="399.6" as="sourcePoint" />
+            <mxPoint x="1421.06" y="239.99999999999997" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f23" edge="1" parent="1" style="html=1;rounded=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.9250;exitY=0.2367;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.156;entryY=1.013;entryDx=0;entryDy=0;entryPerimeter=0;" target="student" value="Term Timeline, Announcements &amp; Notifications">
+          <mxGeometry relative="1" x="-0.3521" as="geometry">
+            <Array as="points">
+              <mxPoint x="1439.99" y="412" />
+            </Array>
+            <mxPoint x="1106.99" y="412.02" as="sourcePoint" />
+            <mxPoint x="1440.0020000000002" y="240" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f24" edge="1" parent="1" style="html=1;rounded=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.9457;exitY=0.2733;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.25;entryY=1;entryDx=0;entryDy=0;" target="student" value="Application Status, Not-placed Notice &amp; Allocation">
+          <mxGeometry relative="1" x="-0.3702" as="geometry">
+            <Array as="points">
+              <mxPoint x="1466" y="434" />
+            </Array>
+            <mxPoint x="1117.42" y="433.98" as="sourcePoint" />
+            <mxPoint x="1465.9879999999998" y="240" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f25" edge="1" parent="1" style="html=1;rounded=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.9625;exitY=0.3100;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.357;entryY=1.002;entryDx=0;entryDy=0;entryPerimeter=0;" target="student" value="Invoices, VietQR Payment Info &amp; Refunds">
+          <mxGeometry relative="1" x="-0.3819" as="geometry">
+            <Array as="points">
+              <mxPoint x="1494" y="456" />
+            </Array>
+            <mxPoint x="1127.5" y="456" as="sourcePoint" />
+            <mxPoint x="1493.9899999999998" y="240" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f26" edge="1" parent="1" style="html=1;rounded=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.9759;exitY=0.3467;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.466;entryY=1.002;entryDx=0;entryDy=0;entryPerimeter=0;" target="student" value="Check-in Pass, Door Code &amp; Handover Result">
+          <mxGeometry relative="1" x="-0.3912" as="geometry">
+            <Array as="points">
+              <mxPoint x="1522" y="478" />
+            </Array>
+            <mxPoint x="1135.54" y="478.02" as="sourcePoint" />
+            <mxPoint x="1521.9920000000002" y="240" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f27" edge="1" parent="1" style="html=1;rounded=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.9862;exitY=0.3833;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.575;entryY=1.013;entryDx=0;entryDy=0;entryPerimeter=0;" target="student" value="Request Status &amp; Check-out Charges">
+          <mxGeometry relative="1" x="-0.3962" as="geometry">
+            <Array as="points">
+              <mxPoint x="1550" y="500" />
+            </Array>
+            <mxPoint x="1141.7200000000003" y="499.98" as="sourcePoint" />
+            <mxPoint x="1549.9940000000001" y="240" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f28" edge="1" parent="1" style="html=1;rounded=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.9936;exitY=0.4200;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.684;entryY=1.002;entryDx=0;entryDy=0;entryPerimeter=0;" target="student" value="Family Day QR Passes &amp; Guest Visit Status">
+          <mxGeometry relative="1" x="-0.4029" as="geometry">
+            <Array as="points">
+              <mxPoint x="1578" y="522" />
+            </Array>
+            <mxPoint x="1146.1599999999999" y="522" as="sourcePoint" />
+            <mxPoint x="1577.996" y="240" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f29" edge="1" parent="1" style="html=1;rounded=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.9981;exitY=0.4567;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.797;entryY=1.016;entryDx=0;entryDy=0;entryPerimeter=0;" target="student" value="AI Chat Response">
+          <mxGeometry relative="1" x="-0.4036" as="geometry">
+            <Array as="points">
+              <mxPoint x="1607.14" y="544" />
+            </Array>
+            <mxPoint x="1150.0000000000002" y="544.02" as="sourcePoint" />
+            <mxPoint x="1607.1380000000001" y="240" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f31" edge="1" parent="1" source="sys" style="html=1;rounded=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.0623;exitY=0.2583;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1.0000;entryY=0.2667;entryDx=0;entryDy=0;entryPerimeter=0;" target="google" value="Login Authorization Request">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f32" edge="1" parent="1" source="google" style="html=1;rounded=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=1.0000;exitY=0.7333;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.0348;entryY=0.3167;entryDx=0;entryDy=0;entryPerimeter=0;" target="sys" value="Authenticated User Identity">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f33" edge="1" parent="1" source="sys" style="html=1;rounded=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.0091;exitY=0.4050;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1.0000;entryY=0.3000;entryDx=0;entryDy=0;entryPerimeter=0;" target="gmail" value="E-mail Messages">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f34" edge="1" parent="1" source="gmail" style="html=1;rounded=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=1.0000;exitY=0.7500;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.0025;entryY=0.4500;entryDx=0;entryDy=0;entryPerimeter=0;" target="sys" value="Delivery Status">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f35" edge="1" parent="1" source="sys" style="html=1;rounded=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.0009;exitY=0.5300;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1.0000;entryY=0.3000;entryDx=0;entryDy=0;entryPerimeter=0;" target="llm" value="Prompt &amp; Context">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f36" edge="1" parent="1" source="llm" style="html=1;rounded=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=1.0000;exitY=0.7500;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.0057;entryY=0.5750;entryDx=0;entryDy=0;entryPerimeter=0;" target="sys" value="Generated Answer">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f37" edge="1" parent="1" source="sys" style="html=1;rounded=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.9983;exitY=0.5417;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.0000;entryY=0.2500;entryDx=0;entryDy=0;entryPerimeter=0;" target="vietqr" value="QR Image Request">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f38" edge="1" parent="1" source="vietqr" style="html=1;rounded=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.0000;exitY=0.7500;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.9915;entryY=0.5917;entryDx=0;entryDy=0;entryPerimeter=0;" target="sys" value="VietQR Image">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f39" edge="1" parent="1" source="sys" style="html=1;rounded=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.9714;exitY=0.6667;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.0000;entryY=0.5000;entryDx=0;entryDy=0;entryPerimeter=0;" target="fcm" value="Push Messages">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f40" edge="1" parent="1" source="staff" style="html=1;rounded=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.0000;exitY=0.1000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.8500;entryY=0.8571;entryDx=0;entryDy=0;entryPerimeter=0;" target="sys" value="Check-in / Check-out &amp; Handover Confirmation">
+          <mxGeometry relative="1" x="-0.3277" as="geometry">
+            <Array as="points">
+              <mxPoint x="1060" y="940" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f41" edge="1" parent="1" source="staff" style="html=1;rounded=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.0000;exitY=0.2100;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.8133;entryY=0.8896;entryDx=0;entryDy=0;entryPerimeter=0;" target="sys" value="Meter Readings">
+          <mxGeometry relative="1" x="-0.3173" as="geometry">
+            <Array as="points">
+              <mxPoint x="1038" y="962" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f42" edge="1" parent="1" source="staff" style="html=1;rounded=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.0000;exitY=0.3200;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.7767;entryY=0.9165;entryDx=0;entryDy=0;entryPerimeter=0;" target="sys" value="Maintenance Updates &amp; Inspection Results">
+          <mxGeometry relative="1" x="-0.312" as="geometry">
+            <Array as="points">
+              <mxPoint x="1016" y="984" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f43" edge="1" parent="1" source="staff" style="html=1;rounded=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.0000;exitY=0.4300;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.7400;entryY=0.9386;entryDx=0;entryDy=0;entryPerimeter=0;" target="sys" value="Door Codes, Furniture Moves &amp; Check-out Furniture">
+          <mxGeometry relative="1" x="-0.3105" as="geometry">
+            <Array as="points">
+              <mxPoint x="994" y="1006" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f44" edge="1" parent="1" source="staff" style="html=1;rounded=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.0000;exitY=0.5400;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.7033;entryY=0.9568;entryDx=0;entryDy=0;entryPerimeter=0;" target="sys" value="Next-Term Decisions &amp; Operational Moves (own Block)">
+          <mxGeometry relative="1" x="-0.3118" as="geometry">
+            <Array as="points">
+              <mxPoint x="972" y="1028" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f45" edge="1" parent="1" source="staff" style="html=1;rounded=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.0000;exitY=0.6500;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.6667;entryY=0.9714;entryDx=0;entryDy=0;entryPerimeter=0;" target="sys" value="Announcements">
+          <mxGeometry relative="1" x="-0.3152" as="geometry">
+            <Array as="points">
+              <mxPoint x="950" y="1050" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f46" edge="1" parent="1" source="staff" style="html=1;rounded=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.0000;exitY=0.7600;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.6300;entryY=0.9828;entryDx=0;entryDy=0;entryPerimeter=0;" target="sys" value="Guest Pass Scan, Check-in / Check-out &amp; Close Note">
+          <mxGeometry relative="1" x="-0.3202" as="geometry">
+            <Array as="points">
+              <mxPoint x="928" y="1072" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f47" edge="1" parent="1" source="staff" style="html=1;rounded=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.0000;exitY=0.8700;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5933;entryY=0.9912;entryDx=0;entryDy=0;entryPerimeter=0;" target="sys" value="Sign-in (duty) &amp; Shift Confirmation">
+          <mxGeometry relative="1" x="-0.3263" as="geometry">
+            <Array as="points">
+              <mxPoint x="906" y="1094" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f48" edge="1" parent="1" source="sys" style="html=1;rounded=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.9506;exitY=0.7167;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.9231;entryY=0.0000;entryDx=0;entryDy=0;entryPerimeter=0;" target="staff" value="Arrivals, Leavers &amp; Handover Reports">
+          <mxGeometry relative="1" x="-0.3068" as="geometry">
+            <Array as="points">
+              <mxPoint x="1640" y="690" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f49" edge="1" parent="1" source="sys" style="html=1;rounded=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.9340;exitY=0.7483;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.7692;entryY=0.0000;entryDx=0;entryDy=0;entryPerimeter=0;" target="staff" value="Maintenance Requests, Inspection Runs &amp; Door-Code Tasks">
+          <mxGeometry relative="1" x="-0.3012" as="geometry">
+            <Array as="points">
+              <mxPoint x="1600" y="709" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f50" edge="1" parent="1" source="sys" style="html=1;rounded=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.9142;exitY=0.7800;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.6154;entryY=0.0000;entryDx=0;entryDy=0;entryPerimeter=0;" target="staff" value="Next-Term Requests of the Block">
+          <mxGeometry relative="1" x="-0.293" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="1560" y="728" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f51" edge="1" parent="1" source="sys" style="html=1;rounded=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.8910;exitY=0.8117;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.4615;entryY=0.0000;entryDx=0;entryDy=0;entryPerimeter=0;" target="staff" value="Week Schedule &amp; Reassigned Work">
+          <mxGeometry relative="1" x="-0.2843" as="geometry">
+            <Array as="points">
+              <mxPoint x="1520" y="747" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f52" edge="1" parent="1" source="sys" style="html=1;rounded=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.8635;exitY=0.8433;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.3077;entryY=0.0000;entryDx=0;entryDy=0;entryPerimeter=0;" target="staff" value="Dashboards, Exports &amp; Family Day Visitor List">
+          <mxGeometry relative="1" x="-0.2721" as="geometry">
+            <Array as="points">
+              <mxPoint x="1480" y="766" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f53" edge="1" parent="1" source="manager" style="html=1;rounded=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=1.0000;exitY=0.0889;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.1500;entryY=0.8571;entryDx=0;entryDy=0;entryPerimeter=0;" target="sys" value="Registration-Period Requests">
+          <mxGeometry relative="1" x="-0.3277" as="geometry">
+            <Array as="points">
+              <mxPoint x="640" y="940" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f54" edge="1" parent="1" source="manager" style="html=1;rounded=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=1.0000;exitY=0.1867;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.1867;entryY=0.8896;entryDx=0;entryDy=0;entryPerimeter=0;" target="sys" value="Student Verification, List Import &amp; Reconciliation">
+          <mxGeometry relative="1" x="-0.3173" as="geometry">
+            <Array as="points">
+              <mxPoint x="662" y="962" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f55" edge="1" parent="1" source="manager" style="html=1;rounded=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=1.0000;exitY=0.2844;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.2233;entryY=0.9165;entryDx=0;entryDy=0;entryPerimeter=0;" target="sys" value="Application Decisions, Assignment Run &amp; Approval">
+          <mxGeometry relative="1" x="-0.312" as="geometry">
+            <Array as="points">
+              <mxPoint x="684" y="984" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f56" edge="1" parent="1" source="manager" style="html=1;rounded=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=1.0000;exitY=0.3822;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.2600;entryY=0.9386;entryDx=0;entryDy=0;entryPerimeter=0;" target="sys" value="Payment Claim, Refund &amp; Late Check-in Decisions">
+          <mxGeometry relative="1" x="-0.3105" as="geometry">
+            <Array as="points">
+              <mxPoint x="706" y="1006" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f57" edge="1" parent="1" source="manager" style="html=1;rounded=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=1.0000;exitY=0.4800;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.2967;entryY=0.9568;entryDx=0;entryDy=0;entryPerimeter=0;" target="sys" value="Termination &amp; Check-out Charge Decisions">
+          <mxGeometry relative="1" x="-0.3118" as="geometry">
+            <Array as="points">
+              <mxPoint x="728" y="1028" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f58" edge="1" parent="1" source="manager" style="html=1;rounded=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=1.0000;exitY=0.5778;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.3333;entryY=0.9714;entryDx=0;entryDy=0;entryPerimeter=0;" target="sys" value="Next-Term Fees, Room Classes &amp; Furniture Register">
+          <mxGeometry relative="1" x="-0.3152" as="geometry">
+            <Array as="points">
+              <mxPoint x="750" y="1050" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f59" edge="1" parent="1" source="manager" style="html=1;rounded=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=1.0000;exitY=0.6756;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.3700;entryY=0.9828;entryDx=0;entryDy=0;entryPerimeter=0;" target="sys" value="Routing, Time Limits, Block Settings &amp; Inspection Schedules">
+          <mxGeometry relative="1" x="-0.3202" as="geometry">
+            <Array as="points">
+              <mxPoint x="772" y="1072" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f60" edge="1" parent="1" source="manager" style="html=1;rounded=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=1.0000;exitY=0.7733;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.4067;entryY=0.9912;entryDx=0;entryDy=0;entryPerimeter=0;" target="sys" value="Staff Accounts, Week Schedules &amp; Work Reassignment">
+          <mxGeometry relative="1" x="-0.3263" as="geometry">
+            <Array as="points">
+              <mxPoint x="794" y="1094" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f61" edge="1" parent="1" source="manager" style="html=1;rounded=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=1.0000;exitY=0.8711;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.4433;entryY=0.9968;entryDx=0;entryDy=0;entryPerimeter=0;" target="sys" value="Family Day Setup, Publish, Cancel &amp; Close">
+          <mxGeometry relative="1" x="-0.3333" as="geometry">
+            <Array as="points">
+              <mxPoint x="816" y="1116" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f62" edge="1" parent="1" source="sys" style="html=1;rounded=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.0230;exitY=0.6500;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.0769;entryY=0.0000;entryDx=0;entryDy=0;entryPerimeter=0;" target="manager" value="Applications &amp; Pending Accounts">
+          <mxGeometry relative="1" x="-0.3489" as="geometry">
+            <Array as="points">
+              <mxPoint x="60" y="650" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f63" edge="1" parent="1" source="sys" style="html=1;rounded=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.0362;exitY=0.6867;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.2308;entryY=0.0000;entryDx=0;entryDy=0;entryPerimeter=0;" target="manager" value="Assignment Proposal &amp; Conflicts">
+          <mxGeometry relative="1" x="-0.3446" as="geometry">
+            <Array as="points">
+              <mxPoint x="100" y="672" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f64" edge="1" parent="1" style="html=1;rounded=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.0526;exitY=0.7233;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.38;entryY=0.004;entryDx=0;entryDy=0;entryPerimeter=0;" target="manager" value="Payment Claims, Collections &amp; Refunds">
+          <mxGeometry relative="1" x="-0.3427" as="geometry">
+            <Array as="points">
+              <mxPoint x="140" y="690.02" />
+            </Array>
+            <mxPoint x="581.56" y="690" as="sourcePoint" />
+            <mxPoint x="139.9960000000001" y="916.02" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f65" edge="1" parent="1" source="sys" style="html=1;rounded=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.068;exitY=0.75;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="manager" value="Escalations &amp; Check-out Reviews">
+          <mxGeometry relative="1" x="-0.3215" as="geometry">
+            <Array as="points">
+              <mxPoint x="170" y="710" />
+            </Array>
+            <mxPoint x="583.74" y="710" as="sourcePoint" />
+            <mxPoint x="170.01" y="914" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f66" edge="1" parent="1" source="sys" style="html=1;rounded=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.092;exitY=0.783;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.654;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;" target="manager" value="Staff Workload, Block Queue &amp; Staff Activity">
+          <mxGeometry relative="1" x="-0.3141" as="geometry">
+            <Array as="points">
+              <mxPoint x="210" y="730" />
+            </Array>
+            <mxPoint x="598.5" y="730.02" as="sourcePoint" />
+            <mxPoint x="209.99800000000005" y="912" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f67" edge="1" parent="1" style="html=1;rounded=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.1273;exitY=0.8333;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.808;entryY=-0.01;entryDx=0;entryDy=0;entryPerimeter=0;" target="manager" value="Dashboards, Reports &amp; Schedule Reminders">
+          <mxGeometry relative="1" x="-0.3147" as="geometry">
+            <Array as="points">
+              <mxPoint x="250" y="750.02" />
+            </Array>
+            <mxPoint x="616.3800000000001" y="750" as="sourcePoint" />
+            <mxPoint x="250.01199999999994" y="910.02" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ZjNPuGkhjWlwgtec1ElI-2" edge="1" parent="1" source="sys" style="html=1;rounded=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=0;exitY=1;exitDx=0;exitDy=0;entryX=0.925;entryY=-0.01;entryDx=0;entryDy=0;entryPerimeter=0;" target="manager" value="Family Day Registrations, Visitors &amp; Stats">
+          <mxGeometry relative="1" x="-0.2863" as="geometry">
+            <Array as="points">
+              <mxPoint x="280" y="770" />
+            </Array>
+            <mxPoint x="646" y="770" as="sourcePoint" />
+            <mxPoint x="280" y="930" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

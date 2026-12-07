@@ -1,0 +1,926 @@
+<mxfile host="Electron" agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) draw.io/29.6.6 Chrome/144.0.7559.236 Electron/40.8.4 Safari/537.36" version="29.6.6">
+  <diagram name="Usecase Diagram" id="uc">
+    <mxGraphModel dx="1869" dy="1187" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2250" pageHeight="2610" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="bnd" parent="1" style="swimlane;whiteSpace=wrap;html=1;startSize=30;fontSize=16;" value="CampusStay FPT" vertex="1">
+          <mxGeometry height="2290" width="1490" x="290" y="190" as="geometry" />
+        </mxCell>
+        <mxCell id="uc62" parent="bnd" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Expire Unpaid Applications" vertex="1">
+          <mxGeometry height="60" width="170" x="50" y="1750" as="geometry" />
+        </mxCell>
+        <mxCell id="user" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fontSize=13;fontStyle=2;" value="User" vertex="1">
+          <mxGeometry height="60" width="30" x="1010" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="uc1" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Sign In (Password / Google)" vertex="1">
+          <mxGeometry height="60" width="170" x="590" y="240" as="geometry" />
+        </mxCell>
+        <mxCell id="auc1" edge="1" parent="1" source="user" style="endArrow=none;html=1;rounded=0;" target="uc1" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc2" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Reset / Change Password" vertex="1">
+          <mxGeometry height="60" width="170" x="780" y="240" as="geometry" />
+        </mxCell>
+        <mxCell id="auc2" edge="1" parent="1" source="user" style="endArrow=none;html=1;rounded=0;" target="uc2" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc3" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="View Notifications" vertex="1">
+          <mxGeometry height="60" width="170" x="970" y="240" as="geometry" />
+        </mxCell>
+        <mxCell id="auc3" edge="1" parent="1" source="user" style="endArrow=none;html=1;rounded=0;" target="uc3" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc4" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Switch Language (VI / EN)" vertex="1">
+          <mxGeometry height="60" width="170" x="1160" y="240" as="geometry" />
+        </mxCell>
+        <mxCell id="auc4" edge="1" parent="1" source="user" style="endArrow=none;html=1;rounded=0;" target="uc4" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc5" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Update Profile" vertex="1">
+          <mxGeometry height="60" width="170" x="1350" y="240" as="geometry" />
+        </mxCell>
+        <mxCell id="auc5" edge="1" parent="1" source="user" style="endArrow=none;html=1;rounded=0;" target="uc5" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc6" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Sign Up with Google &amp; Complete Verification" vertex="1">
+          <mxGeometry height="60" width="170" x="340" y="360" as="geometry" />
+        </mxCell>
+        <mxCell id="uc7" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Submit Dormitory Application" vertex="1">
+          <mxGeometry height="60" width="170" x="560" y="400" as="geometry" />
+        </mxCell>
+        <mxCell id="uc8" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Respond to Roommate Invitation" vertex="1">
+          <mxGeometry height="60" width="170" x="340" y="440" as="geometry" />
+        </mxCell>
+        <mxCell id="uc9" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Choose Round 2 or a Refund" vertex="1">
+          <mxGeometry height="60" width="170" x="560" y="480" as="geometry" />
+        </mxCell>
+        <mxCell id="uc10" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Pay Invoice via VietQR &amp; Claim Payment" vertex="1">
+          <mxGeometry height="60" width="170" x="340" y="520" as="geometry" />
+        </mxCell>
+        <mxCell id="uc11" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="View Invoices &amp; Refunds" vertex="1">
+          <mxGeometry height="60" width="170" x="560" y="560" as="geometry" />
+        </mxCell>
+        <mxCell id="uc12" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Manage Emergency Contacts &amp; Refund Account" vertex="1">
+          <mxGeometry height="60" width="170" x="340" y="600" as="geometry" />
+        </mxCell>
+        <mxCell id="uc13" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="View My Room, Allocation &amp; Door Code" vertex="1">
+          <mxGeometry height="60" width="170" x="560" y="640" as="geometry" />
+        </mxCell>
+        <mxCell id="uc14" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Submit Room Handover Report &amp; Photos" vertex="1">
+          <mxGeometry height="60" width="170" x="340" y="680" as="geometry" />
+        </mxCell>
+        <mxCell id="uc15" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Request Late Check-in" vertex="1">
+          <mxGeometry height="60" width="170" x="560" y="720" as="geometry" />
+        </mxCell>
+        <mxCell id="uc16" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Submit Maintenance Request" vertex="1">
+          <mxGeometry height="60" width="170" x="340" y="760" as="geometry" />
+        </mxCell>
+        <mxCell id="uc17" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Submit Next-Term Requests (Stay, Room Change, Class Consent)" vertex="1">
+          <mxGeometry height="60" width="170" x="560" y="800" as="geometry" />
+        </mxCell>
+        <mxCell id="uc18" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Track Request Status" vertex="1">
+          <mxGeometry height="60" width="170" x="340" y="840" as="geometry" />
+        </mxCell>
+        <mxCell id="uc19" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Answer Check-out Furniture &amp; Damage Claims" vertex="1">
+          <mxGeometry height="60" width="170" x="560" y="880" as="geometry" />
+        </mxCell>
+        <mxCell id="uc20" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Ask AI Assistant" vertex="1">
+          <mxGeometry height="60" width="170" x="340" y="920" as="geometry" />
+        </mxCell>
+        <mxCell id="uc21" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Register Family Day Guests" vertex="1">
+          <mxGeometry height="60" width="170" x="560" y="960" as="geometry" />
+        </mxCell>
+        <mxCell id="student" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fontSize=13;" value="Student" vertex="1">
+          <mxGeometry height="60" width="30" x="150" y="660" as="geometry" />
+        </mxCell>
+        <mxCell id="auc6" edge="1" parent="1" source="student" style="endArrow=none;html=1;rounded=0;" target="uc6" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="325" y="390" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="auc7" edge="1" parent="1" source="student" style="endArrow=none;html=1;rounded=0;" target="uc7" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="325" y="430" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="auc8" edge="1" parent="1" source="student" style="endArrow=none;html=1;rounded=0;" target="uc8" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="325" y="470" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="auc9" edge="1" parent="1" source="student" style="endArrow=none;html=1;rounded=0;" target="uc9" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="325" y="510" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="auc10" edge="1" parent="1" source="student" style="endArrow=none;html=1;rounded=0;" target="uc10" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="325" y="550" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="auc11" edge="1" parent="1" source="student" style="endArrow=none;html=1;rounded=0;" target="uc11" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="325" y="590" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="auc12" edge="1" parent="1" source="student" style="endArrow=none;html=1;rounded=0;" target="uc12" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="325" y="630" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="auc13" edge="1" parent="1" source="student" style="endArrow=none;html=1;rounded=0;" target="uc13" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="325" y="670" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="auc14" edge="1" parent="1" source="student" style="endArrow=none;html=1;rounded=0;" target="uc14" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="325" y="710" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="auc15" edge="1" parent="1" source="student" style="endArrow=none;html=1;rounded=0;" target="uc15" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="325" y="750" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="auc16" edge="1" parent="1" source="student" style="endArrow=none;html=1;rounded=0;" target="uc16" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="325" y="790" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="auc17" edge="1" parent="1" source="student" style="endArrow=none;html=1;rounded=0;" target="uc17" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="325" y="830" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="auc18" edge="1" parent="1" source="student" style="endArrow=none;html=1;rounded=0;" target="uc18" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="325" y="870" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="auc19" edge="1" parent="1" source="student" style="endArrow=none;html=1;rounded=0;" target="uc19" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="325" y="910" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="auc20" edge="1" parent="1" source="student" style="endArrow=none;html=1;rounded=0;" target="uc20" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="325" y="950" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="auc21" edge="1" parent="1" source="student" style="endArrow=none;html=1;rounded=0;" target="uc21" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="325" y="990" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="uc22" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Validate Eligibility" vertex="1">
+          <mxGeometry height="60" width="170" x="790" y="370" as="geometry" />
+        </mxCell>
+        <mxCell id="i1" edge="1" parent="1" source="uc7" style="endArrow=open;endSize=10;dashed=1;html=1;rounded=0;fontSize=11;labelBackgroundColor=#ffffff;" target="uc22" value="«include»">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc23" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Invite Roommate" vertex="1">
+          <mxGeometry height="60" width="170" x="790" y="450" as="geometry" />
+        </mxCell>
+        <mxCell id="i2" edge="1" parent="1" source="uc23" style="endArrow=open;endSize=10;dashed=1;html=1;rounded=0;fontSize=11;labelBackgroundColor=#ffffff;" target="uc7" value="«extend»">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc27" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Request Registration Period" vertex="1">
+          <mxGeometry height="60" width="170" x="1550" y="360" as="geometry" />
+        </mxCell>
+        <mxCell id="uc28" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Reconcile Enrolment List" vertex="1">
+          <mxGeometry height="60" width="170" x="1330" y="400" as="geometry" />
+        </mxCell>
+        <mxCell id="uc29" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Review Applications" vertex="1">
+          <mxGeometry height="60" width="170" x="1550" y="440" as="geometry" />
+        </mxCell>
+        <mxCell id="uc30" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Run Assignment &amp; Resolve Conflicts" vertex="1">
+          <mxGeometry height="60" width="170" x="1330" y="480" as="geometry" />
+        </mxCell>
+        <mxCell id="uc31" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Approve Assignment Proposal" vertex="1">
+          <mxGeometry height="60" width="170" x="1550" y="520" as="geometry" />
+        </mxCell>
+        <mxCell id="uc32" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Confirm Payment Claims" vertex="1">
+          <mxGeometry height="60" width="170" x="1330" y="560" as="geometry" />
+        </mxCell>
+        <mxCell id="uc33" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Decide Refunds &amp; Late Check-ins" vertex="1">
+          <mxGeometry height="60" width="170" x="1550" y="600" as="geometry" />
+        </mxCell>
+        <mxCell id="uc34" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Keep / Drop Check-out Charges" vertex="1">
+          <mxGeometry height="60" width="170" x="1330" y="640" as="geometry" />
+        </mxCell>
+        <mxCell id="uc35" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Manage Terminations" vertex="1">
+          <mxGeometry height="60" width="170" x="1550" y="680" as="geometry" />
+        </mxCell>
+        <mxCell id="uc36" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Issue Next-Term Fees" vertex="1">
+          <mxGeometry height="60" width="170" x="1330" y="720" as="geometry" />
+        </mxCell>
+        <mxCell id="uc37" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Set Room Classes per Term" vertex="1">
+          <mxGeometry height="60" width="170" x="1550" y="760" as="geometry" />
+        </mxCell>
+        <mxCell id="uc38" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Register &amp; Transfer Furniture" vertex="1">
+          <mxGeometry height="60" width="170" x="1330" y="800" as="geometry" />
+        </mxCell>
+        <mxCell id="uc39" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Configure Routing, Timers &amp; Block Settings" vertex="1">
+          <mxGeometry height="60" width="170" x="1550" y="840" as="geometry" />
+        </mxCell>
+        <mxCell id="uc40" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Schedule Room Inspections" vertex="1">
+          <mxGeometry height="60" width="170" x="1330" y="880" as="geometry" />
+        </mxCell>
+        <mxCell id="uc41" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Handle Escalations" vertex="1">
+          <mxGeometry height="60" width="170" x="1550" y="920" as="geometry" />
+        </mxCell>
+        <mxCell id="uc42" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Plan &amp; Send Week Schedule" vertex="1">
+          <mxGeometry height="60" width="170" x="1330" y="960" as="geometry" />
+        </mxCell>
+        <mxCell id="uc43" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Monitor Workload &amp; Reassign Work" vertex="1">
+          <mxGeometry height="60" width="170" x="1550" y="1000" as="geometry" />
+        </mxCell>
+        <mxCell id="uc44" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Review Staff Activity" vertex="1">
+          <mxGeometry height="60" width="170" x="1330" y="1040" as="geometry" />
+        </mxCell>
+        <mxCell id="uc45" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Organise Family Days" vertex="1">
+          <mxGeometry height="60" width="170" x="1550" y="1080" as="geometry" />
+        </mxCell>
+        <mxCell id="manager" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fontSize=13;" value="Manager" vertex="1">
+          <mxGeometry height="60" width="30" x="2000" y="720" as="geometry" />
+        </mxCell>
+        <mxCell id="auc27" edge="1" parent="1" source="manager" style="endArrow=none;html=1;rounded=0;" target="uc27" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1735" y="390" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="auc28" edge="1" parent="1" source="manager" style="endArrow=none;html=1;rounded=0;" target="uc28" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1735" y="430" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="auc29" edge="1" parent="1" source="manager" style="endArrow=none;html=1;rounded=0;" target="uc29" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1735" y="470" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="auc30" edge="1" parent="1" source="manager" style="endArrow=none;html=1;rounded=0;" target="uc30" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1735" y="510" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="auc31" edge="1" parent="1" source="manager" style="endArrow=none;html=1;rounded=0;" target="uc31" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1735" y="550" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="auc32" edge="1" parent="1" source="manager" style="endArrow=none;html=1;rounded=0;" target="uc32" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1735" y="590" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="auc33" edge="1" parent="1" source="manager" style="endArrow=none;html=1;rounded=0;" target="uc33" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1735" y="630" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="auc34" edge="1" parent="1" source="manager" style="endArrow=none;html=1;rounded=0;" target="uc34" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1735" y="670" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="auc35" edge="1" parent="1" source="manager" style="endArrow=none;html=1;rounded=0;" target="uc35" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1735" y="710" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="auc36" edge="1" parent="1" source="manager" style="endArrow=none;html=1;rounded=0;" target="uc36" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1735" y="750" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="auc37" edge="1" parent="1" source="manager" style="endArrow=none;html=1;rounded=0;" target="uc37" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1735" y="790" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="auc38" edge="1" parent="1" source="manager" style="endArrow=none;html=1;rounded=0;" target="uc38" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1735" y="830" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="auc39" edge="1" parent="1" source="manager" style="endArrow=none;html=1;rounded=0;" target="uc39" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1735" y="870" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="auc40" edge="1" parent="1" source="manager" style="endArrow=none;html=1;rounded=0;" target="uc40" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1735" y="910" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="auc41" edge="1" parent="1" source="manager" style="endArrow=none;html=1;rounded=0;" target="uc41" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1735" y="950" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="auc42" edge="1" parent="1" source="manager" style="endArrow=none;html=1;rounded=0;" target="uc42" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1735" y="990" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="auc43" edge="1" parent="1" source="manager" style="endArrow=none;html=1;rounded=0;" target="uc43" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1735" y="1030" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="auc44" edge="1" parent="1" source="manager" style="endArrow=none;html=1;rounded=0;" target="uc44" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1735" y="1070" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="auc45" edge="1" parent="1" source="manager" style="endArrow=none;html=1;rounded=0;" target="uc45" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1735" y="1110" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="uc46" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Verify &amp; Import Students" vertex="1">
+          <mxGeometry height="60" width="170" x="840" y="1190" as="geometry" />
+        </mxCell>
+        <mxCell id="uc47" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Manage Staff Accounts" vertex="1">
+          <mxGeometry height="60" width="170" x="1060" y="1230" as="geometry" />
+        </mxCell>
+        <mxCell id="uc48" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="View Reports, Finance &amp; Exports" vertex="1">
+          <mxGeometry height="60" width="170" x="840" y="1270" as="geometry" />
+        </mxCell>
+        <mxCell id="uc49" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="View Term Dashboards" vertex="1">
+          <mxGeometry height="60" width="170" x="1060" y="1310" as="geometry" />
+        </mxCell>
+        <mxCell id="uc50" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Configure Term (Wizard) &amp; Deadlines" vertex="1">
+          <mxGeometry height="60" width="170" x="340" y="1390" as="geometry" />
+        </mxCell>
+        <mxCell id="uc51" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Review Registration-Period Requests" vertex="1">
+          <mxGeometry height="60" width="170" x="560" y="1430" as="geometry" />
+        </mxCell>
+        <mxCell id="uc52" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Configure Room Types, Classes &amp; Fees" vertex="1">
+          <mxGeometry height="60" width="170" x="340" y="1470" as="geometry" />
+        </mxCell>
+        <mxCell id="uc53" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Configure Eligibility, Matching, Stay &amp; Refund Rules" vertex="1">
+          <mxGeometry height="60" width="170" x="560" y="1510" as="geometry" />
+        </mxCell>
+        <mxCell id="uc54" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Configure Utility Prices" vertex="1">
+          <mxGeometry height="60" width="170" x="340" y="1550" as="geometry" />
+        </mxCell>
+        <mxCell id="uc55" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Manage Buildings, Rooms &amp; Furniture Types" vertex="1">
+          <mxGeometry height="60" width="170" x="560" y="1590" as="geometry" />
+        </mxCell>
+        <mxCell id="uc56" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Manage Inspection Checklists" vertex="1">
+          <mxGeometry height="60" width="170" x="340" y="1630" as="geometry" />
+        </mxCell>
+        <mxCell id="uc57" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Manage Users &amp; Roles" vertex="1">
+          <mxGeometry height="60" width="170" x="560" y="1670" as="geometry" />
+        </mxCell>
+        <mxCell id="uc58" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Manage Notification Templates &amp; Send Emails" vertex="1">
+          <mxGeometry height="60" width="170" x="340" y="1710" as="geometry" />
+        </mxCell>
+        <mxCell id="uc59" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Set System Parameters" vertex="1">
+          <mxGeometry height="60" width="170" x="560" y="1750" as="geometry" />
+        </mxCell>
+        <mxCell id="uc60" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Read Audit Log &amp; System Health" vertex="1">
+          <mxGeometry height="60" width="170" x="340" y="1790" as="geometry" />
+        </mxCell>
+        <mxCell id="uc61" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Reset Demo Data" vertex="1">
+          <mxGeometry height="60" width="170" x="560" y="1830" as="geometry" />
+        </mxCell>
+        <mxCell id="admin" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fontSize=13;" value="Admin" vertex="1">
+          <mxGeometry height="60" width="30" x="150" y="1610" as="geometry" />
+        </mxCell>
+        <mxCell id="auc50" edge="1" parent="1" source="admin" style="endArrow=none;html=1;rounded=0;" target="uc50" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="325" y="1420" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="auc51" edge="1" parent="1" source="admin" style="endArrow=none;html=1;rounded=0;" target="uc51" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="325" y="1460" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="auc52" edge="1" parent="1" source="admin" style="endArrow=none;html=1;rounded=0;" target="uc52" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="325" y="1500" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="auc53" edge="1" parent="1" source="admin" style="endArrow=none;html=1;rounded=0;" target="uc53" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="325" y="1540" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="auc54" edge="1" parent="1" source="admin" style="endArrow=none;html=1;rounded=0;" target="uc54" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="325" y="1580" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="auc55" edge="1" parent="1" source="admin" style="endArrow=none;html=1;rounded=0;" target="uc55" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="325" y="1620" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="auc56" edge="1" parent="1" source="admin" style="endArrow=none;html=1;rounded=0;" target="uc56" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="325" y="1660" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="auc57" edge="1" parent="1" source="admin" style="endArrow=none;html=1;rounded=0;" target="uc57" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="325" y="1700" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="auc58" edge="1" parent="1" source="admin" style="endArrow=none;html=1;rounded=0;" target="uc58" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="325" y="1740" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="auc59" edge="1" parent="1" source="admin" style="endArrow=none;html=1;rounded=0;" target="uc59" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="325" y="1780" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="auc60" edge="1" parent="1" source="admin" style="endArrow=none;html=1;rounded=0;" target="uc60" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="325" y="1820" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="auc61" edge="1" parent="1" source="admin" style="endArrow=none;html=1;rounded=0;" target="uc61" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="325" y="1860" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="uc63" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Release Door Code after Payment" vertex="1">
+          <mxGeometry height="60" width="170" x="560" y="1990" as="geometry" />
+        </mxCell>
+        <mxCell id="uc64" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Forfeit No-shows &amp; End Terminations" vertex="1">
+          <mxGeometry height="60" width="170" x="340" y="2030" as="geometry" />
+        </mxCell>
+        <mxCell id="uc65" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Mark Overdue Invoices" vertex="1">
+          <mxGeometry height="60" width="170" x="560" y="2070" as="geometry" />
+        </mxCell>
+        <mxCell id="uc66" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Send Payment &amp; Meter Reminders" vertex="1">
+          <mxGeometry height="60" width="170" x="340" y="2110" as="geometry" />
+        </mxCell>
+        <mxCell id="uc67" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Open / Close Renewal Window &amp; Cancel Unpaid Fees" vertex="1">
+          <mxGeometry height="60" width="170" x="560" y="2150" as="geometry" />
+        </mxCell>
+        <mxCell id="uc68" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Scan SLA &amp; Escalate Requests" vertex="1">
+          <mxGeometry height="60" width="170" x="340" y="2190" as="geometry" />
+        </mxCell>
+        <mxCell id="uc69" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Expire Swap Invitations" vertex="1">
+          <mxGeometry height="60" width="170" x="560" y="2230" as="geometry" />
+        </mxCell>
+        <mxCell id="uc70" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Open Due Inspection Runs" vertex="1">
+          <mxGeometry height="60" width="170" x="340" y="2270" as="geometry" />
+        </mxCell>
+        <mxCell id="uc71" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Take Idle Staff off Duty" vertex="1">
+          <mxGeometry height="60" width="170" x="560" y="2310" as="geometry" />
+        </mxCell>
+        <mxCell id="uc72" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Remind Managers to Send Week Schedule" vertex="1">
+          <mxGeometry height="60" width="170" x="340" y="2350" as="geometry" />
+        </mxCell>
+        <mxCell id="uc73" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Remind Pending Handover Reports" vertex="1">
+          <mxGeometry height="60" width="170" x="560" y="2390" as="geometry" />
+        </mxCell>
+        <mxCell id="system" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fontSize=13;" value="System (scheduled jobs)" vertex="1">
+          <mxGeometry height="60" width="30" x="150" y="2170" as="geometry" />
+        </mxCell>
+        <mxCell id="auc62" edge="1" parent="1" source="system" style="endArrow=none;html=1;rounded=0;" target="uc62" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="325" y="1980" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="auc63" edge="1" parent="1" source="system" style="endArrow=none;html=1;rounded=0;" target="uc63" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="325" y="2020" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="auc64" edge="1" parent="1" source="system" style="endArrow=none;html=1;rounded=0;" target="uc64" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="325" y="2060" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="auc65" edge="1" parent="1" source="system" style="endArrow=none;html=1;rounded=0;" target="uc65" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="325" y="2100" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="auc66" edge="1" parent="1" source="system" style="endArrow=none;html=1;rounded=0;" target="uc66" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="325" y="2140" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="auc67" edge="1" parent="1" source="system" style="endArrow=none;html=1;rounded=0;" target="uc67" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="325" y="2180" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="auc68" edge="1" parent="1" source="system" style="endArrow=none;html=1;rounded=0;" target="uc68" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="325" y="2220" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="auc69" edge="1" parent="1" source="system" style="endArrow=none;html=1;rounded=0;" target="uc69" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="325" y="2260" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="auc70" edge="1" parent="1" source="system" style="endArrow=none;html=1;rounded=0;" target="uc70" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="325" y="2300" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="auc71" edge="1" parent="1" source="system" style="endArrow=none;html=1;rounded=0;" target="uc71" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="325" y="2340" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="auc72" edge="1" parent="1" source="system" style="endArrow=none;html=1;rounded=0;" target="uc72" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="325" y="2380" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="auc73" edge="1" parent="1" source="system" style="endArrow=none;html=1;rounded=0;" target="uc73" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="325" y="2420" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="uc75" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="View Rooms, Beds &amp; Room Hub" vertex="1">
+          <mxGeometry height="60" width="170" x="1330" y="1430" as="geometry" />
+        </mxCell>
+        <mxCell id="uc76" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="View Student Accounts" vertex="1">
+          <mxGeometry height="60" width="170" x="1550" y="1470" as="geometry" />
+        </mxCell>
+        <mxCell id="uc77" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Send Announcements" vertex="1">
+          <mxGeometry height="60" width="170" x="1330" y="1510" as="geometry" />
+        </mxCell>
+        <mxCell id="uc78" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Process Maintenance Requests" vertex="1">
+          <mxGeometry height="60" width="170" x="1550" y="1550" as="geometry" />
+        </mxCell>
+        <mxCell id="uc79" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Review Room Handover Reports" vertex="1">
+          <mxGeometry height="60" width="170" x="1330" y="1590" as="geometry" />
+        </mxCell>
+        <mxCell id="uc80" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Decide Next-Term Requests &amp; Swaps" vertex="1">
+          <mxGeometry height="60" width="170" x="1550" y="1630" as="geometry" />
+        </mxCell>
+        <mxCell id="uc81" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Move Residents (operational)" vertex="1">
+          <mxGeometry height="60" width="170" x="1330" y="1670" as="geometry" />
+        </mxCell>
+        <mxCell id="uc82" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Manage Door Codes" vertex="1">
+          <mxGeometry height="60" width="170" x="1550" y="1710" as="geometry" />
+        </mxCell>
+        <mxCell id="uc83" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Manage Furniture &amp; Room Status" vertex="1">
+          <mxGeometry height="60" width="170" x="1330" y="1750" as="geometry" />
+        </mxCell>
+        <mxCell id="uc84" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Receive Family Day Guests (pass, check-in / out)" vertex="1">
+          <mxGeometry height="60" width="170" x="1550" y="1790" as="geometry" />
+        </mxCell>
+        <mxCell id="uc85" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="View Family Day Statistics" vertex="1">
+          <mxGeometry height="60" width="170" x="1330" y="1830" as="geometry" />
+        </mxCell>
+        <mxCell id="uc86" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Record Meter Readings" vertex="1">
+          <mxGeometry height="60" width="170" x="1550" y="1870" as="geometry" />
+        </mxCell>
+        <mxCell id="uc87" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Check Students In / Out" vertex="1">
+          <mxGeometry height="60" width="170" x="1330" y="1910" as="geometry" />
+        </mxCell>
+        <mxCell id="uc88" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Carry Out Room Inspections" vertex="1">
+          <mxGeometry height="60" width="170" x="1550" y="1950" as="geometry" />
+        </mxCell>
+        <mxCell id="uc89" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="View My Week Schedule" vertex="1">
+          <mxGeometry height="60" width="170" x="1330" y="1990" as="geometry" />
+        </mxCell>
+        <mxCell id="uc90" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Confirm Work Outside Shift" vertex="1">
+          <mxGeometry height="60" width="170" x="1550" y="2030" as="geometry" />
+        </mxCell>
+        <mxCell id="staff" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fontSize=13;" value="Staff" vertex="1">
+          <mxGeometry height="60" width="30" x="2000" y="1710" as="geometry" />
+        </mxCell>
+        <mxCell id="auc75" edge="1" parent="1" source="staff" style="endArrow=none;html=1;rounded=0;" target="uc75" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1735" y="1460" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="auc76" edge="1" parent="1" source="staff" style="endArrow=none;html=1;rounded=0;" target="uc76" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1735" y="1500" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="auc77" edge="1" parent="1" source="staff" style="endArrow=none;html=1;rounded=0;" target="uc77" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1735" y="1540" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="auc78" edge="1" parent="1" source="staff" style="endArrow=none;html=1;rounded=0;" target="uc78" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1735" y="1580" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="auc79" edge="1" parent="1" source="staff" style="endArrow=none;html=1;rounded=0;" target="uc79" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1735" y="1620" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="auc80" edge="1" parent="1" source="staff" style="endArrow=none;html=1;rounded=0;" target="uc80" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1735" y="1660" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="auc81" edge="1" parent="1" source="staff" style="endArrow=none;html=1;rounded=0;" target="uc81" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1735" y="1700" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="auc82" edge="1" parent="1" source="staff" style="endArrow=none;html=1;rounded=0;" target="uc82" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1735" y="1740" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="auc83" edge="1" parent="1" source="staff" style="endArrow=none;html=1;rounded=0;" target="uc83" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1735" y="1780" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="auc84" edge="1" parent="1" source="staff" style="endArrow=none;html=1;rounded=0;" target="uc84" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1735" y="1820" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="auc85" edge="1" parent="1" source="staff" style="endArrow=none;html=1;rounded=0;" target="uc85" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1735" y="1860" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="auc86" edge="1" parent="1" source="staff" style="endArrow=none;html=1;rounded=0;" target="uc86" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1735" y="1900" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="auc87" edge="1" parent="1" source="staff" style="endArrow=none;html=1;rounded=0;" target="uc87" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1735" y="1940" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="auc88" edge="1" parent="1" source="staff" style="endArrow=none;html=1;rounded=0;" target="uc88" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1735" y="1980" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="auc89" edge="1" parent="1" source="staff" style="endArrow=none;html=1;rounded=0;" target="uc89" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1735" y="2020" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="auc90" edge="1" parent="1" source="staff" style="endArrow=none;html=1;rounded=0;" target="uc90" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1735" y="2060" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="uc91" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;" value="Record Check-out Furniture &amp; Damage" vertex="1">
+          <mxGeometry height="60" width="170" x="1090" y="1910" as="geometry" />
+        </mxCell>
+        <mxCell id="i6" edge="1" parent="1" source="uc87" style="endArrow=open;endSize=10;dashed=1;html=1;rounded=0;fontSize=11;labelBackgroundColor=#ffffff;" target="uc91" value="«include»">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="amuc46" edge="1" parent="1" source="manager" style="endArrow=none;html=1;rounded=0;" target="uc46" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1735" y="1220" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="aauc46" edge="1" parent="1" source="admin" style="endArrow=none;html=1;rounded=0;" target="uc46" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="325" y="1220" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="amuc47" edge="1" parent="1" source="manager" style="endArrow=none;html=1;rounded=0;" target="uc47" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1735" y="1260" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="aauc47" edge="1" parent="1" source="admin" style="endArrow=none;html=1;rounded=0;" target="uc47" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="325" y="1260" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="amuc48" edge="1" parent="1" source="manager" style="endArrow=none;html=1;rounded=0;" target="uc48" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1735" y="1300" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="aauc48" edge="1" parent="1" source="admin" style="endArrow=none;html=1;rounded=0;" target="uc48" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="325" y="1300" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="amuc49" edge="1" parent="1" source="manager" style="endArrow=none;html=1;rounded=0;" target="uc49" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1735" y="1340" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="aauc49" edge="1" parent="1" source="admin" style="endArrow=none;html=1;rounded=0;" target="uc49" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="325" y="1340" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="g1" edge="1" parent="1" source="student" style="endArrow=block;endFill=0;endSize=14;html=1;rounded=0;" target="user" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="165" y="70" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="g2" edge="1" parent="1" source="staff" style="endArrow=block;endFill=0;endSize=14;html=1;rounded=0;" target="user" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="2090" y="1740" />
+              <mxPoint x="2090" y="70" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="g3" edge="1" parent="1" source="manager" style="endArrow=block;endFill=0;endSize=14;html=1;rounded=0;" target="staff" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="g4" edge="1" parent="1" source="admin" style="endArrow=block;endFill=0;endSize=14;html=1;rounded=0;" target="user" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="80" y="1640" />
+              <mxPoint x="80" y="55" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="title" parent="1" style="text;html=1;align=center;fontSize=18;fontStyle=1;" value="CampusStay FPT – Use Case Diagram&amp;nbsp;" vertex="1">
+          <mxGeometry height="30" width="700" x="685" y="2530" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

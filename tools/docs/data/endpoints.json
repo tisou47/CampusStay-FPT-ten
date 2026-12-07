@@ -1,0 +1,3323 @@
+[
+ {
+  "method": "GET",
+  "path": "/applications/eligibility",
+  "handler": "eligibility",
+  "controller": "ApplicationController",
+  "requires": [],
+  "feature": "application",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/applications/roommate-check",
+  "handler": "roommateCheck",
+  "controller": "ApplicationController",
+  "requires": [],
+  "feature": "application",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/applications",
+  "handler": "create",
+  "controller": "ApplicationController",
+  "requires": [],
+  "feature": "application",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/applications/{id}",
+  "handler": "detail",
+  "controller": "ApplicationController",
+  "requires": [],
+  "feature": "application",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/applications",
+  "handler": "queue",
+  "controller": "ApplicationController",
+  "requires": [],
+  "feature": "application",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/applications/{id}/start-review",
+  "handler": "startReview",
+  "controller": "ApplicationController",
+  "requires": [],
+  "feature": "application",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/applications/{id}/review",
+  "handler": "review",
+  "controller": "ApplicationController",
+  "requires": [],
+  "feature": "application",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/applications/bulk-review",
+  "handler": "bulkReview",
+  "controller": "ApplicationController",
+  "requires": [],
+  "feature": "application",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/applications/{id}/round2",
+  "handler": "toRound2",
+  "controller": "ApplicationController",
+  "requires": [],
+  "feature": "application",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/applications/{id}/cancel",
+  "handler": "cancel",
+  "controller": "ApplicationController",
+  "requires": [],
+  "feature": "application",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/roommate-invitations/{id}/respond",
+  "handler": "respond",
+  "controller": "ApplicationController",
+  "requires": [],
+  "feature": "application",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/round2/offers",
+  "handler": "offers",
+  "controller": "Round2Controller",
+  "requires": [],
+  "feature": "application",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/applications/{id}/withdraw",
+  "handler": "withdraw",
+  "controller": "Round2Controller",
+  "requires": [],
+  "feature": "application",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/students/me/round2-offer",
+  "handler": "mine",
+  "controller": "Round2Controller",
+  "requires": [],
+  "feature": "application",
+  "access": "STUDENT"
+ },
+ {
+  "method": "POST",
+  "path": "/round2-offers/{id}/respond",
+  "handler": "respond",
+  "controller": "Round2Controller",
+  "requires": [],
+  "feature": "application",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/students/me/home",
+  "handler": "home",
+  "controller": "StudentController",
+  "requires": [],
+  "feature": "application",
+  "access": "STUDENT"
+ },
+ {
+  "method": "GET",
+  "path": "/students/me/profile",
+  "handler": "profile",
+  "controller": "StudentController",
+  "requires": [],
+  "feature": "application",
+  "access": "STUDENT"
+ },
+ {
+  "method": "GET",
+  "path": "/students/me/applications",
+  "handler": "applications",
+  "controller": "StudentController",
+  "requires": [],
+  "feature": "application",
+  "access": "STUDENT"
+ },
+ {
+  "method": "GET",
+  "path": "/students/me/roommate-invitation",
+  "handler": "roommateInvitation",
+  "controller": "StudentController",
+  "requires": [],
+  "feature": "application",
+  "access": "STUDENT"
+ },
+ {
+  "method": "GET",
+  "path": "/assignment-rounds",
+  "handler": "rounds",
+  "controller": "AssignmentController",
+  "requires": [],
+  "feature": "assignment",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/assignment-rounds/{termId}/{round}/publish",
+  "handler": "publish",
+  "controller": "AssignmentController",
+  "requires": [],
+  "feature": "assignment",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/assignment-runs",
+  "handler": "runs",
+  "controller": "AssignmentController",
+  "requires": [],
+  "feature": "assignment",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/assignment-runs",
+  "handler": "start",
+  "controller": "AssignmentController",
+  "requires": [],
+  "feature": "assignment",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/assignment-runs/{runId}/proposal",
+  "handler": "proposal",
+  "controller": "AssignmentController",
+  "requires": [],
+  "feature": "assignment",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/assignment-runs/{runId}/conflicts/{applicationId}",
+  "handler": "conflict",
+  "controller": "AssignmentController",
+  "requires": [],
+  "feature": "assignment",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/assignment-runs/{runId}/conflicts/{applicationId}/resolve",
+  "handler": "resolve",
+  "controller": "AssignmentController",
+  "requires": [],
+  "feature": "assignment",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/assignment-runs/{runId}/commit",
+  "handler": "commit",
+  "controller": "AssignmentController",
+  "requires": [],
+  "feature": "assignment",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/assignment-runs/{runId}/rooms",
+  "handler": "rooms",
+  "controller": "AssignmentController",
+  "requires": [],
+  "feature": "assignment",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/assignment-runs/{runId}/approve",
+  "handler": "approve",
+  "controller": "AssignmentController",
+  "requires": [],
+  "feature": "assignment",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/assignment-runs/{runId}/return",
+  "handler": "returnToStaff",
+  "controller": "AssignmentController",
+  "requires": [],
+  "feature": "assignment",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/approvals/assignment",
+  "handler": "approval",
+  "controller": "AssignmentController",
+  "requires": [],
+  "feature": "assignment",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/check-outs/{allocationId}/furniture",
+  "handler": "view",
+  "controller": "CheckOutFurnitureController",
+  "requires": [],
+  "feature": "assignment",
+  "access": "signed in"
+ },
+ {
+  "method": "PUT",
+  "path": "/check-outs/{allocationId}/furniture",
+  "handler": "record",
+  "controller": "CheckOutFurnitureController",
+  "requires": [],
+  "feature": "assignment",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/students/me/check-out",
+  "handler": "mine",
+  "controller": "CheckOutFurnitureController",
+  "requires": [],
+  "feature": "assignment",
+  "access": "STUDENT"
+ },
+ {
+  "method": "POST",
+  "path": "/students/me/check-out/meters/photos",
+  "handler": "addMeterPhoto",
+  "controller": "CheckOutFurnitureController",
+  "requires": [],
+  "feature": "assignment",
+  "access": "STUDENT"
+ },
+ {
+  "method": "POST",
+  "path": "/students/me/check-out/submit",
+  "handler": "submitDeclaration",
+  "controller": "CheckOutFurnitureController",
+  "requires": [],
+  "feature": "assignment",
+  "access": "STUDENT"
+ },
+ {
+  "method": "POST",
+  "path": "/check-outs/{allocationId}/flag",
+  "handler": "flag",
+  "controller": "CheckOutVerificationController",
+  "requires": [],
+  "feature": "assignment",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/check-outs/{allocationId}/verification",
+  "handler": "verify",
+  "controller": "CheckOutVerificationController",
+  "requires": [],
+  "feature": "assignment",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/check-outs/turnover",
+  "handler": "turnover",
+  "controller": "CheckOutVerificationController",
+  "requires": [],
+  "feature": "assignment",
+  "access": "signed in"
+ },
+ {
+  "method": "PUT",
+  "path": "/check-outs/turnover/{room}",
+  "handler": "recordRoom",
+  "controller": "CheckOutVerificationController",
+  "requires": [],
+  "feature": "assignment",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/check-in/today",
+  "handler": "today",
+  "controller": "DeskController",
+  "requires": [],
+  "feature": "assignment",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/check-in/lookup",
+  "handler": "lookup",
+  "controller": "DeskController",
+  "requires": [],
+  "feature": "assignment",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/check-in",
+  "handler": "checkIn",
+  "controller": "DeskController",
+  "requires": [],
+  "feature": "assignment",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/check-out",
+  "handler": "checkOutList",
+  "controller": "DeskController",
+  "requires": [],
+  "feature": "assignment",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/check-out/{allocationId}",
+  "handler": "checkOutDetail",
+  "controller": "DeskController",
+  "requires": [],
+  "feature": "assignment",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/check-out/{allocationId}",
+  "handler": "checkOut",
+  "controller": "DeskController",
+  "requires": [],
+  "feature": "assignment",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/check-out/readings",
+  "handler": "roomReadings",
+  "controller": "DeskController",
+  "requires": [],
+  "feature": "assignment",
+  "access": "signed in"
+ },
+ {
+  "method": "PUT",
+  "path": "/check-out/readings",
+  "handler": "saveRoomReadings",
+  "controller": "DeskController",
+  "requires": [],
+  "feature": "assignment",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/check-out/readings/template",
+  "handler": "roomReadingsTemplate",
+  "controller": "DeskController",
+  "requires": [],
+  "feature": "assignment",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/check-out/readings",
+  "handler": "uploadRoomReadings",
+  "controller": "DeskController",
+  "requires": [],
+  "feature": "assignment",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/students/me/handover",
+  "handler": "mine",
+  "controller": "HandoverController",
+  "requires": [],
+  "feature": "assignment",
+  "access": "STUDENT"
+ },
+ {
+  "method": "POST",
+  "path": "/students/me/handover/start",
+  "handler": "start",
+  "controller": "HandoverController",
+  "requires": [],
+  "feature": "assignment",
+  "access": "STUDENT"
+ },
+ {
+  "method": "PUT",
+  "path": "/students/me/handover",
+  "handler": "save",
+  "controller": "HandoverController",
+  "requires": [],
+  "feature": "assignment",
+  "access": "STUDENT"
+ },
+ {
+  "method": "POST",
+  "path": "/students/me/handover/photos",
+  "handler": "addPhoto",
+  "controller": "HandoverController",
+  "requires": [],
+  "feature": "assignment",
+  "access": "STUDENT"
+ },
+ {
+  "method": "DELETE",
+  "path": "/students/me/handover/photos/{id}",
+  "handler": "removePhoto",
+  "controller": "HandoverController",
+  "requires": [],
+  "feature": "assignment",
+  "access": "STUDENT"
+ },
+ {
+  "method": "POST",
+  "path": "/students/me/handover/submit",
+  "handler": "submit",
+  "controller": "HandoverController",
+  "requires": [],
+  "feature": "assignment",
+  "access": "STUDENT"
+ },
+ {
+  "method": "POST",
+  "path": "/students/me/handover/agree",
+  "handler": "agree",
+  "controller": "HandoverController",
+  "requires": [],
+  "feature": "assignment",
+  "access": "STUDENT"
+ },
+ {
+  "method": "POST",
+  "path": "/students/me/handover/late",
+  "handler": "late",
+  "controller": "HandoverController",
+  "requires": [],
+  "feature": "assignment",
+  "access": "STUDENT"
+ },
+ {
+  "method": "GET",
+  "path": "/handovers",
+  "handler": "list",
+  "controller": "HandoverController",
+  "requires": [],
+  "feature": "assignment",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/handovers/{id}",
+  "handler": "detail",
+  "controller": "HandoverController",
+  "requires": [],
+  "feature": "assignment",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/handovers/{id}/confirm",
+  "handler": "confirm",
+  "controller": "HandoverController",
+  "requires": [],
+  "feature": "assignment",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/handovers/{id}/visit",
+  "handler": "visit",
+  "controller": "HandoverController",
+  "requires": [],
+  "feature": "assignment",
+  "access": "signed in"
+ },
+ {
+  "method": "PUT",
+  "path": "/handovers/{id}/verification",
+  "handler": "verification",
+  "controller": "HandoverController",
+  "requires": [],
+  "feature": "assignment",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/handovers/{id}/cancel",
+  "handler": "cancel",
+  "controller": "HandoverController",
+  "requires": [],
+  "feature": "assignment",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/handovers/{id}/late",
+  "handler": "acceptLate",
+  "controller": "HandoverController",
+  "requires": [],
+  "feature": "assignment",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/late-check-ins",
+  "handler": "create",
+  "controller": "LateCheckInController",
+  "requires": [],
+  "feature": "assignment",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/students/me/late-check-in",
+  "handler": "mine",
+  "controller": "LateCheckInController",
+  "requires": [],
+  "feature": "assignment",
+  "access": "STUDENT"
+ },
+ {
+  "method": "POST",
+  "path": "/students/me/late-check-in",
+  "handler": "request",
+  "controller": "LateCheckInController",
+  "requires": [],
+  "feature": "assignment",
+  "access": "STUDENT"
+ },
+ {
+  "method": "GET",
+  "path": "/late-check-ins",
+  "handler": "list",
+  "controller": "LateCheckInController",
+  "requires": [],
+  "feature": "assignment",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/late-check-ins/{id}/decision",
+  "handler": "decide",
+  "controller": "LateCheckInController",
+  "requires": [],
+  "feature": "assignment",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/renewals",
+  "handler": "windows",
+  "controller": "RenewalController",
+  "requires": [],
+  "feature": "assignment",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/renewals/overview",
+  "handler": "overview",
+  "controller": "RenewalController",
+  "requires": [],
+  "feature": "assignment",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/next-term-fees",
+  "handler": "preview",
+  "controller": "RenewalController",
+  "requires": [],
+  "feature": "assignment",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/next-term-fees/issue",
+  "handler": "issue",
+  "controller": "RenewalController",
+  "requires": [],
+  "feature": "assignment",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/next-term-fees/debtors/{allocationId}/remind",
+  "handler": "",
+  "controller": "RenewalController",
+  "requires": [],
+  "feature": "assignment",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/next-term-fees/debtors/{allocationId}/end",
+  "handler": "",
+  "controller": "RenewalController",
+  "requires": [],
+  "feature": "assignment",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/turnover",
+  "handler": "turnover",
+  "controller": "RenewalController",
+  "requires": [],
+  "feature": "assignment",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/turnover/meter-cuts",
+  "handler": "meterCut",
+  "controller": "RenewalController",
+  "requires": [],
+  "feature": "assignment",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/students/me/allocation",
+  "handler": "mine",
+  "controller": "StudentAllocationController",
+  "requires": [],
+  "feature": "assignment",
+  "access": "STUDENT"
+ },
+ {
+  "method": "GET",
+  "path": "/terminations",
+  "handler": "list",
+  "controller": "TerminationController",
+  "requires": [],
+  "feature": "assignment",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/terminations",
+  "handler": "start",
+  "controller": "TerminationController",
+  "requires": [],
+  "feature": "assignment",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/terminations/{id}/cancel",
+  "handler": "cancel",
+  "controller": "TerminationController",
+  "requires": [],
+  "feature": "assignment",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/students/me/assistant",
+  "handler": "status",
+  "controller": "AssistantController",
+  "requires": [],
+  "feature": "assistant",
+  "access": "STUDENT"
+ },
+ {
+  "method": "POST",
+  "path": "/students/me/assistant/chat",
+  "handler": "chat",
+  "controller": "AssistantController",
+  "requires": [],
+  "feature": "assistant",
+  "access": "STUDENT"
+ },
+ {
+  "method": "POST",
+  "path": "/students/me/assistant/chat/stream",
+  "handler": "stream",
+  "controller": "AssistantController",
+  "requires": [],
+  "feature": "assistant",
+  "access": "STUDENT"
+ },
+ {
+  "method": "GET",
+  "path": "/admin/users",
+  "handler": "list",
+  "controller": "AdminUserController",
+  "requires": [],
+  "feature": "auth",
+  "access": "ADMIN"
+ },
+ {
+  "method": "POST",
+  "path": "/admin/users",
+  "handler": "invite",
+  "controller": "AdminUserController",
+  "requires": [],
+  "feature": "auth",
+  "access": "ADMIN"
+ },
+ {
+  "method": "PUT",
+  "path": "/admin/users/{id}",
+  "handler": "update",
+  "controller": "AdminUserController",
+  "requires": [],
+  "feature": "auth",
+  "access": "ADMIN"
+ },
+ {
+  "method": "GET",
+  "path": "/admin/permissions",
+  "handler": "permissions",
+  "controller": "AdminUserController",
+  "requires": [],
+  "feature": "auth",
+  "access": "ADMIN"
+ },
+ {
+  "method": "GET",
+  "path": "/admin/audit-log",
+  "handler": "auditLog",
+  "controller": "AdminUserController",
+  "requires": [],
+  "feature": "auth",
+  "access": "ADMIN"
+ },
+ {
+  "method": "POST",
+  "path": "/auth/sign-in",
+  "handler": "signIn",
+  "controller": "AuthController",
+  "requires": [],
+  "feature": "auth",
+  "access": "public"
+ },
+ {
+  "method": "POST",
+  "path": "/auth/google",
+  "handler": "google",
+  "controller": "AuthController",
+  "requires": [],
+  "feature": "auth",
+  "access": "public"
+ },
+ {
+  "method": "POST",
+  "path": "/auth/sign-out",
+  "handler": "signOut",
+  "controller": "AuthController",
+  "requires": [],
+  "feature": "auth",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/auth/me",
+  "handler": "me",
+  "controller": "AuthController",
+  "requires": [],
+  "feature": "auth",
+  "access": "signed in"
+ },
+ {
+  "method": "PUT",
+  "path": "/auth/me/locale",
+  "handler": "locale",
+  "controller": "AuthController",
+  "requires": [],
+  "feature": "auth",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/auth/password/forgot",
+  "handler": "forgot",
+  "controller": "AuthController",
+  "requires": [],
+  "feature": "auth",
+  "access": "public"
+ },
+ {
+  "method": "POST",
+  "path": "/auth/password/check-link",
+  "handler": "checkLink",
+  "controller": "AuthController",
+  "requires": [],
+  "feature": "auth",
+  "access": "public"
+ },
+ {
+  "method": "POST",
+  "path": "/auth/password/reset",
+  "handler": "reset",
+  "controller": "AuthController",
+  "requires": [],
+  "feature": "auth",
+  "access": "public"
+ },
+ {
+  "method": "POST",
+  "path": "/auth/password/set",
+  "handler": "setFirst",
+  "controller": "AuthController",
+  "requires": [],
+  "feature": "auth",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/auth/password/change",
+  "handler": "change",
+  "controller": "AuthController",
+  "requires": [],
+  "feature": "auth",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/block-staff",
+  "handler": "list",
+  "controller": "BlockStaffController",
+  "requires": [],
+  "feature": "auth",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/block-staff/me",
+  "handler": "me",
+  "controller": "BlockStaffController",
+  "requires": [],
+  "feature": "auth",
+  "access": "signed in"
+ },
+ {
+  "method": "PUT",
+  "path": "/block-staff/{id}",
+  "handler": "update",
+  "controller": "BlockStaffController",
+  "requires": [],
+  "feature": "auth",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/block-staff/{id}/work",
+  "handler": "work",
+  "controller": "BlockStaffController",
+  "requires": [],
+  "feature": "auth",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/block-staff/{id}/work/reassign",
+  "handler": "reassign",
+  "controller": "BlockStaffController",
+  "requires": [],
+  "feature": "auth",
+  "access": "signed in"
+ },
+ {
+  "method": "PUT",
+  "path": "/block-staff/{id}/shifts",
+  "handler": "setShifts",
+  "controller": "BlockStaffController",
+  "requires": [],
+  "feature": "auth",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/week-schedule",
+  "handler": "nextWeek",
+  "controller": "BlockStaffController",
+  "requires": [],
+  "feature": "auth",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/week-schedule/plan",
+  "handler": "plan",
+  "controller": "BlockStaffController",
+  "requires": [],
+  "feature": "auth",
+  "access": "signed in"
+ },
+ {
+  "method": "PUT",
+  "path": "/week-schedule/plan/{staffId}",
+  "handler": "planWeek",
+  "controller": "BlockStaffController",
+  "requires": [],
+  "feature": "auth",
+  "access": "signed in"
+ },
+ {
+  "method": "DELETE",
+  "path": "/week-schedule/plan/{staffId}",
+  "handler": "resetWeek",
+  "controller": "BlockStaffController",
+  "requires": [],
+  "feature": "auth",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/week-schedule/me",
+  "handler": "mySchedule",
+  "controller": "BlockStaffController",
+  "requires": [],
+  "feature": "auth",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/week-schedule/send",
+  "handler": "sendWeek",
+  "controller": "BlockStaffController",
+  "requires": [],
+  "feature": "auth",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/staff-activity",
+  "handler": "activity",
+  "controller": "BlockStaffController",
+  "requires": [],
+  "feature": "auth",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/staff-account-requests",
+  "handler": "requestAccount",
+  "controller": "BlockStaffController",
+  "requires": [],
+  "feature": "auth",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/students/me/privacy",
+  "handler": "status",
+  "controller": "PrivacyController",
+  "requires": [],
+  "feature": "auth",
+  "access": "STUDENT"
+ },
+ {
+  "method": "POST",
+  "path": "/students/me/privacy/consent",
+  "handler": "consent",
+  "controller": "PrivacyController",
+  "requires": [],
+  "feature": "auth",
+  "access": "STUDENT"
+ },
+ {
+  "method": "GET",
+  "path": "/students/me/privacy/export",
+  "handler": "export",
+  "controller": "PrivacyController",
+  "requires": [],
+  "feature": "auth",
+  "access": "STUDENT"
+ },
+ {
+  "method": "POST",
+  "path": "/students/me/privacy/erasure",
+  "handler": "erasure",
+  "controller": "PrivacyController",
+  "requires": [],
+  "feature": "auth",
+  "access": "STUDENT"
+ },
+ {
+  "method": "GET",
+  "path": "/privacy/erasure-requests",
+  "handler": "requests",
+  "controller": "PrivacyController",
+  "requires": [],
+  "feature": "auth",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/privacy/erasure-requests/{id}/decision",
+  "handler": "decide",
+  "controller": "PrivacyController",
+  "requires": [],
+  "feature": "auth",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/reconciliations",
+  "handler": "overview",
+  "controller": "ReconciliationController",
+  "requires": [],
+  "feature": "auth",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/reconciliations/template",
+  "handler": "template",
+  "controller": "ReconciliationController",
+  "requires": [],
+  "feature": "auth",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/reconciliations",
+  "handler": "upload",
+  "controller": "ReconciliationController",
+  "requires": [],
+  "feature": "auth",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/reconciliations/{id}",
+  "handler": "detail",
+  "controller": "ReconciliationController",
+  "requires": [],
+  "feature": "auth",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/reconciliations/{id}/items/{itemId}/resolve",
+  "handler": "resolve",
+  "controller": "ReconciliationController",
+  "requires": [],
+  "feature": "auth",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/students/me/refund-account",
+  "handler": "mine",
+  "controller": "RefundAccountController",
+  "requires": [],
+  "feature": "auth",
+  "access": "STUDENT"
+ },
+ {
+  "method": "PUT",
+  "path": "/students/me/refund-account",
+  "handler": "save",
+  "controller": "RefundAccountController",
+  "requires": [],
+  "feature": "auth",
+  "access": "STUDENT"
+ },
+ {
+  "method": "GET",
+  "path": "/banks",
+  "handler": "banks",
+  "controller": "RefundAccountController",
+  "requires": [],
+  "feature": "auth",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/staff-accounts",
+  "handler": "list",
+  "controller": "StaffAccountController",
+  "requires": [],
+  "feature": "auth",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/staff-accounts",
+  "handler": "create",
+  "controller": "StaffAccountController",
+  "requires": [],
+  "feature": "auth",
+  "access": "signed in"
+ },
+ {
+  "method": "PUT",
+  "path": "/staff-accounts/{id}",
+  "handler": "update",
+  "controller": "StaffAccountController",
+  "requires": [],
+  "feature": "auth",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/staff-accounts/{id}/invitation",
+  "handler": "resendInvitation",
+  "controller": "StaffAccountController",
+  "requires": [],
+  "feature": "auth",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/student-accounts",
+  "handler": "list",
+  "controller": "StudentAccountController",
+  "requires": [],
+  "feature": "auth",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/student-accounts/{id}",
+  "handler": "hub",
+  "controller": "StudentAccountController",
+  "requires": [],
+  "feature": "auth",
+  "access": "signed in"
+ },
+ {
+  "method": "PUT",
+  "path": "/student-accounts/{id}",
+  "handler": "edit",
+  "controller": "StudentAccountController",
+  "requires": [],
+  "feature": "auth",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/student-accounts/{id}/verify",
+  "handler": "verify",
+  "controller": "StudentAccountController",
+  "requires": [],
+  "feature": "auth",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/student-accounts/{id}/reject",
+  "handler": "reject",
+  "controller": "StudentAccountController",
+  "requires": [],
+  "feature": "auth",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/student-accounts/{id}/lock",
+  "handler": "lock",
+  "controller": "StudentAccountController",
+  "requires": [],
+  "feature": "auth",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/student-accounts/{id}/unlock",
+  "handler": "unlock",
+  "controller": "StudentAccountController",
+  "requires": [],
+  "feature": "auth",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/students/me/contacts",
+  "handler": "mine",
+  "controller": "StudentContactController",
+  "requires": [],
+  "feature": "auth",
+  "access": "STUDENT"
+ },
+ {
+  "method": "PUT",
+  "path": "/students/me/contacts",
+  "handler": "save",
+  "controller": "StudentContactController",
+  "requires": [],
+  "feature": "auth",
+  "access": "STUDENT"
+ },
+ {
+  "method": "POST",
+  "path": "/students/me/contacts/emergency",
+  "handler": "add",
+  "controller": "StudentContactController",
+  "requires": [],
+  "feature": "auth",
+  "access": "STUDENT"
+ },
+ {
+  "method": "PUT",
+  "path": "/students/me/contacts/emergency/{id}",
+  "handler": "update",
+  "controller": "StudentContactController",
+  "requires": [],
+  "feature": "auth",
+  "access": "STUDENT"
+ },
+ {
+  "method": "POST",
+  "path": "/students/me/contacts/emergency/{id}/primary",
+  "handler": "primary",
+  "controller": "StudentContactController",
+  "requires": [],
+  "feature": "auth",
+  "access": "STUDENT"
+ },
+ {
+  "method": "DELETE",
+  "path": "/students/me/contacts/emergency/{id}",
+  "handler": "remove",
+  "controller": "StudentContactController",
+  "requires": [],
+  "feature": "auth",
+  "access": "STUDENT"
+ },
+ {
+  "method": "GET",
+  "path": "/student-imports",
+  "handler": "history",
+  "controller": "StudentImportController",
+  "requires": [],
+  "feature": "auth",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/student-imports/template",
+  "handler": "template",
+  "controller": "StudentImportController",
+  "requires": [],
+  "feature": "auth",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/student-imports",
+  "handler": "upload",
+  "controller": "StudentImportController",
+  "requires": [],
+  "feature": "auth",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/student-imports/{id}",
+  "handler": "get",
+  "controller": "StudentImportController",
+  "requires": [],
+  "feature": "auth",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/student-imports/{id}/confirm",
+  "handler": "confirm",
+  "controller": "StudentImportController",
+  "requires": [],
+  "feature": "auth",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/students/me/verification",
+  "handler": "get",
+  "controller": "StudentVerificationController",
+  "requires": [],
+  "feature": "auth",
+  "access": "STUDENT"
+ },
+ {
+  "method": "PUT",
+  "path": "/students/me/verification",
+  "handler": "submit",
+  "controller": "StudentVerificationController",
+  "requires": [],
+  "feature": "auth",
+  "access": "STUDENT"
+ },
+ {
+  "method": "GET",
+  "path": "/finance/summary",
+  "handler": "summary",
+  "controller": "FinanceController",
+  "requires": [],
+  "feature": "billing",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/finance/overdue",
+  "handler": "overdue",
+  "controller": "FinanceController",
+  "requires": [],
+  "feature": "billing",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/finance/reminders",
+  "handler": "remind",
+  "controller": "FinanceController",
+  "requires": [],
+  "feature": "billing",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/invoices",
+  "handler": "invoices",
+  "controller": "FinanceController",
+  "requires": [],
+  "feature": "billing",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/refunds",
+  "handler": "refunds",
+  "controller": "FinanceController",
+  "requires": [],
+  "feature": "billing",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/refunds/{id}/account-reminder",
+  "handler": "remindAccount",
+  "controller": "FinanceController",
+  "requires": [],
+  "feature": "billing",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/students/me/refunds",
+  "handler": "myRefunds",
+  "controller": "FinanceController",
+  "requires": [],
+  "feature": "billing",
+  "access": "STUDENT"
+ },
+ {
+  "method": "POST",
+  "path": "/refunds/{id}/decision",
+  "handler": "decideRefund",
+  "controller": "FinanceController",
+  "requires": [],
+  "feature": "billing",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/refunds/{id}/payment",
+  "handler": "refundPayment",
+  "controller": "FinanceController",
+  "requires": [],
+  "feature": "billing",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/refunds/{id}/paid",
+  "handler": "markRefundPaid",
+  "controller": "FinanceController",
+  "requires": [],
+  "feature": "billing",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/meter-periods",
+  "handler": "periods",
+  "controller": "MeterController",
+  "requires": [],
+  "feature": "billing",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/meter-periods/{id}/readings",
+  "handler": "readings",
+  "controller": "MeterController",
+  "requires": [],
+  "feature": "billing",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/meter-periods/{id}/readings/{room}",
+  "handler": "room",
+  "controller": "MeterController",
+  "requires": [],
+  "feature": "billing",
+  "access": "signed in"
+ },
+ {
+  "method": "PUT",
+  "path": "/meter-periods/{id}/readings/{room}",
+  "handler": "save",
+  "controller": "MeterController",
+  "requires": [],
+  "feature": "billing",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/meter-periods/{id}/readings/{room}/confirm",
+  "handler": "confirm",
+  "controller": "MeterController",
+  "requires": [],
+  "feature": "billing",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/meter-periods/{id}/template",
+  "handler": "template",
+  "controller": "MeterController",
+  "requires": [],
+  "feature": "billing",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/meter-periods/{id}/import",
+  "handler": "importCsv",
+  "controller": "MeterController",
+  "requires": [],
+  "feature": "billing",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/meter-periods/{id}/close",
+  "handler": "close",
+  "controller": "MeterController",
+  "requires": [],
+  "feature": "billing",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/invoices/{id}/claim",
+  "handler": "claim",
+  "controller": "PaymentClaimController",
+  "requires": [],
+  "feature": "billing",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/payment-claims",
+  "handler": "list",
+  "controller": "PaymentClaimController",
+  "requires": [],
+  "feature": "billing",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/payment-claims/{invoiceId}/receipt",
+  "handler": "attachReceipt",
+  "controller": "PaymentClaimController",
+  "requires": [],
+  "feature": "billing",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/payment-claims/confirm",
+  "handler": "confirm",
+  "controller": "PaymentClaimController",
+  "requires": [],
+  "feature": "billing",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/payment-claims/reject",
+  "handler": "reject",
+  "controller": "PaymentClaimController",
+  "requires": [],
+  "feature": "billing",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/payments",
+  "handler": "list",
+  "controller": "PaymentDeskController",
+  "requires": [],
+  "feature": "billing",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/payments/{invoiceId}/confirm",
+  "handler": "confirm",
+  "controller": "PaymentDeskController",
+  "requires": [],
+  "feature": "billing",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/payments/{invoiceId}/return",
+  "handler": "returnTransfer",
+  "controller": "PaymentDeskController",
+  "requires": [],
+  "feature": "billing",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/payments/{invoiceId}/receipt-file",
+  "handler": "receiptFile",
+  "controller": "PaymentDeskController",
+  "requires": [],
+  "feature": "billing",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/students/me/invoices",
+  "handler": "mine",
+  "controller": "StudentInvoiceController",
+  "requires": [],
+  "feature": "billing",
+  "access": "STUDENT"
+ },
+ {
+  "method": "GET",
+  "path": "/invoices/{id}",
+  "handler": "detail",
+  "controller": "StudentInvoiceController",
+  "requires": [],
+  "feature": "billing",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/invoices/{id}/payment",
+  "handler": "payment",
+  "controller": "StudentInvoiceController",
+  "requires": [],
+  "feature": "billing",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/invoices/{id}/payment/refresh",
+  "handler": "refresh",
+  "controller": "StudentInvoiceController",
+  "requires": [],
+  "feature": "billing",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/invoices/{id}/receipt",
+  "handler": "receipt",
+  "controller": "StudentInvoiceController",
+  "requires": [],
+  "feature": "billing",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/files/{id}",
+  "handler": "file",
+  "controller": "FileLinkController",
+  "requires": [],
+  "feature": "file",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/admin/buildings",
+  "handler": "list",
+  "controller": "AdminBuildingController",
+  "requires": [],
+  "feature": "inventory",
+  "access": "ADMIN"
+ },
+ {
+  "method": "POST",
+  "path": "/admin/buildings",
+  "handler": "create",
+  "controller": "AdminBuildingController",
+  "requires": [],
+  "feature": "inventory",
+  "access": "ADMIN"
+ },
+ {
+  "method": "PUT",
+  "path": "/admin/buildings/{id}",
+  "handler": "update",
+  "controller": "AdminBuildingController",
+  "requires": [],
+  "feature": "inventory",
+  "access": "ADMIN"
+ },
+ {
+  "method": "POST",
+  "path": "/admin/buildings/{id}/rooms/bulk",
+  "handler": "generateRooms",
+  "controller": "AdminBuildingController",
+  "requires": [],
+  "feature": "inventory",
+  "access": "ADMIN"
+ },
+ {
+  "method": "GET",
+  "path": "/admin/buildings/{id}/floors/{floor}/rooms",
+  "handler": "floorRooms",
+  "controller": "AdminBuildingController",
+  "requires": [],
+  "feature": "inventory",
+  "access": "ADMIN"
+ },
+ {
+  "method": "GET",
+  "path": "/admin/furniture-types",
+  "handler": "types",
+  "controller": "AdminFurnitureController",
+  "requires": [],
+  "feature": "inventory",
+  "access": "ADMIN"
+ },
+ {
+  "method": "POST",
+  "path": "/admin/furniture-types",
+  "handler": "create",
+  "controller": "AdminFurnitureController",
+  "requires": [],
+  "feature": "inventory",
+  "access": "ADMIN"
+ },
+ {
+  "method": "PUT",
+  "path": "/admin/furniture-types/{id}",
+  "handler": "update",
+  "controller": "AdminFurnitureController",
+  "requires": [],
+  "feature": "inventory",
+  "access": "ADMIN"
+ },
+ {
+  "method": "PUT",
+  "path": "/admin/furniture-conditions",
+  "handler": "setConditions",
+  "controller": "AdminFurnitureController",
+  "requires": [],
+  "feature": "inventory",
+  "access": "ADMIN"
+ },
+ {
+  "method": "GET",
+  "path": "/admin/room-class-requirements",
+  "handler": "requirements",
+  "controller": "AdminFurnitureController",
+  "requires": [],
+  "feature": "inventory",
+  "access": "ADMIN"
+ },
+ {
+  "method": "PUT",
+  "path": "/admin/room-class-requirements/{roomClassId}",
+  "handler": "setRequirements",
+  "controller": "AdminFurnitureController",
+  "requires": [],
+  "feature": "inventory",
+  "access": "ADMIN"
+ },
+ {
+  "method": "GET",
+  "path": "/door-codes",
+  "handler": "list",
+  "controller": "DoorCodeController",
+  "requires": [],
+  "feature": "inventory",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/door-codes/import",
+  "handler": "importCsv",
+  "controller": "DoorCodeController",
+  "requires": [],
+  "feature": "inventory",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/door-codes/{room}",
+  "handler": "propose",
+  "controller": "DoorCodeController",
+  "requires": [],
+  "feature": "inventory",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/door-codes/{room}/confirm",
+  "handler": "confirm",
+  "controller": "DoorCodeController",
+  "requires": [],
+  "feature": "inventory",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/door-codes/{room}/cancel",
+  "handler": "cancel",
+  "controller": "DoorCodeController",
+  "requires": [],
+  "feature": "inventory",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/door-codes/{room}/reveal",
+  "handler": "reveal",
+  "controller": "DoorCodeController",
+  "requires": [],
+  "feature": "inventory",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/furniture",
+  "handler": "list",
+  "controller": "FurnitureController",
+  "requires": [],
+  "feature": "inventory",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/furniture/{id}",
+  "handler": "detail",
+  "controller": "FurnitureController",
+  "requires": [],
+  "feature": "inventory",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/furniture",
+  "handler": "register",
+  "controller": "FurnitureController",
+  "requires": [],
+  "feature": "inventory",
+  "access": "signed in"
+ },
+ {
+  "method": "PUT",
+  "path": "/furniture/{id}",
+  "handler": "update",
+  "controller": "FurnitureController",
+  "requires": [],
+  "feature": "inventory",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/furniture/stock",
+  "handler": "stock",
+  "controller": "FurnitureController",
+  "requires": [],
+  "feature": "inventory",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/furniture/moves",
+  "handler": "moves",
+  "controller": "FurnitureController",
+  "requires": [],
+  "feature": "inventory",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/furniture/moves",
+  "handler": "move",
+  "controller": "FurnitureController",
+  "requires": [],
+  "feature": "inventory",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/furniture/moves/{id}/done",
+  "handler": "done",
+  "controller": "FurnitureController",
+  "requires": [],
+  "feature": "inventory",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/furniture/moves/{id}/cancel",
+  "handler": "cancel",
+  "controller": "FurnitureController",
+  "requires": [],
+  "feature": "inventory",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/inventory/structure",
+  "handler": "structure",
+  "controller": "InventoryController",
+  "requires": [],
+  "feature": "inventory",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/inventory/rooms",
+  "handler": "rooms",
+  "controller": "InventoryController",
+  "requires": [],
+  "feature": "inventory",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/inventory/floors",
+  "handler": "floors",
+  "controller": "InventoryController",
+  "requires": [],
+  "feature": "inventory",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/inventory/rooms/{code}",
+  "handler": "room",
+  "controller": "InventoryController",
+  "requires": [],
+  "feature": "inventory",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/inventory/rooms/{code}/details",
+  "handler": "details",
+  "controller": "InventoryController",
+  "requires": [],
+  "feature": "inventory",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/inventory/rooms/{code}/hub",
+  "handler": "hub",
+  "controller": "InventoryController",
+  "requires": [],
+  "feature": "inventory",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/inventory/rooms/{code}/out-of-service",
+  "handler": "outOfService",
+  "controller": "InventoryController",
+  "requires": [],
+  "feature": "inventory",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/inventory/rooms/{code}/back-in-service",
+  "handler": "backInService",
+  "controller": "InventoryController",
+  "requires": [],
+  "feature": "inventory",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/inventory/room-classes",
+  "handler": "list",
+  "controller": "RoomClassController",
+  "requires": [],
+  "feature": "inventory",
+  "access": "signed in"
+ },
+ {
+  "method": "PUT",
+  "path": "/inventory/room-classes",
+  "handler": "set",
+  "controller": "RoomClassController",
+  "requires": [],
+  "feature": "inventory",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/students/me/door-code",
+  "handler": "doorCode",
+  "controller": "StudentRoomController",
+  "requires": [],
+  "feature": "inventory",
+  "access": "STUDENT"
+ },
+ {
+  "method": "POST",
+  "path": "/students/me/door-code/reveal",
+  "handler": "reveal",
+  "controller": "StudentRoomController",
+  "requires": [],
+  "feature": "inventory",
+  "access": "STUDENT"
+ },
+ {
+  "method": "GET",
+  "path": "/students/me/furniture",
+  "handler": "furniture",
+  "controller": "StudentRoomController",
+  "requires": [],
+  "feature": "inventory",
+  "access": "STUDENT"
+ },
+ {
+  "method": "PUT",
+  "path": "/students/me/furniture/report",
+  "handler": "report",
+  "controller": "StudentRoomController",
+  "requires": [],
+  "feature": "inventory",
+  "access": "STUDENT"
+ },
+ {
+  "method": "POST",
+  "path": "/students/me/furniture/report/photos",
+  "handler": "addReportPhoto",
+  "controller": "StudentRoomController",
+  "requires": [],
+  "feature": "inventory",
+  "access": "STUDENT"
+ },
+ {
+  "method": "DELETE",
+  "path": "/students/me/furniture/report/photos/{id}",
+  "handler": "removeReportPhoto",
+  "controller": "StudentRoomController",
+  "requires": [],
+  "feature": "inventory",
+  "access": "STUDENT"
+ },
+ {
+  "method": "GET",
+  "path": "/inspection-checklists",
+  "handler": "checklists",
+  "controller": "InspectionController",
+  "requires": [],
+  "feature": "maintenance",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/inspection-checklists",
+  "handler": "createChecklist",
+  "controller": "InspectionController",
+  "requires": [],
+  "feature": "maintenance",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/inspection-checklists/{id}/publish",
+  "handler": "publish",
+  "controller": "InspectionController",
+  "requires": [],
+  "feature": "maintenance",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/inspection-checklists/{id}/archive",
+  "handler": "archive",
+  "controller": "InspectionController",
+  "requires": [],
+  "feature": "maintenance",
+  "access": "signed in"
+ },
+ {
+  "method": "PUT",
+  "path": "/inspection-checklists/{id}",
+  "handler": "renameChecklist",
+  "controller": "InspectionController",
+  "requires": [],
+  "feature": "maintenance",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/inspection-checklists/{id}/restore",
+  "handler": "restoreChecklist",
+  "controller": "InspectionController",
+  "requires": [],
+  "feature": "maintenance",
+  "access": "signed in"
+ },
+ {
+  "method": "DELETE",
+  "path": "/inspection-checklists/{id}",
+  "handler": "deleteChecklist",
+  "controller": "InspectionController",
+  "requires": [],
+  "feature": "maintenance",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/inspection-schedules",
+  "handler": "schedules",
+  "controller": "InspectionController",
+  "requires": [],
+  "feature": "maintenance",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/inspection-schedules",
+  "handler": "createSchedule",
+  "controller": "InspectionController",
+  "requires": [],
+  "feature": "maintenance",
+  "access": "signed in"
+ },
+ {
+  "method": "PUT",
+  "path": "/inspection-schedules/{id}",
+  "handler": "updateSchedule",
+  "controller": "InspectionController",
+  "requires": [],
+  "feature": "maintenance",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/inspection-runs/current",
+  "handler": "current",
+  "controller": "InspectionController",
+  "requires": [],
+  "feature": "maintenance",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/inspection-runs",
+  "handler": "list",
+  "controller": "InspectionController",
+  "requires": [],
+  "feature": "maintenance",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/inspection-runs/{id:INS-\\\\d+|\\\\d+}",
+  "handler": "run",
+  "controller": "InspectionController",
+  "requires": [],
+  "feature": "maintenance",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/inspection-runs/{id}/rooms/{room}/photos",
+  "handler": "addPhoto",
+  "controller": "InspectionController",
+  "requires": [],
+  "feature": "maintenance",
+  "access": "signed in"
+ },
+ {
+  "method": "DELETE",
+  "path": "/inspection-runs/{id}/rooms/{room}/photos/{photoId}",
+  "handler": "removePhoto",
+  "controller": "InspectionController",
+  "requires": [],
+  "feature": "maintenance",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/inspection-runs/upcoming",
+  "handler": "upcoming",
+  "controller": "InspectionController",
+  "requires": [],
+  "feature": "maintenance",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/inspection-runs/{id}/rooms",
+  "handler": "rooms",
+  "controller": "InspectionController",
+  "requires": [],
+  "feature": "maintenance",
+  "access": "signed in"
+ },
+ {
+  "method": "PUT",
+  "path": "/inspection-runs/{id}/rooms/{room}",
+  "handler": "saveRoom",
+  "controller": "InspectionController",
+  "requires": [],
+  "feature": "maintenance",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/inspection-runs/{id}/rooms/{room}/unreachable",
+  "handler": "unreachable",
+  "controller": "InspectionController",
+  "requires": [],
+  "feature": "maintenance",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/inspection-runs/{id}/rooms/{room}/reopen",
+  "handler": "reopenRoom",
+  "controller": "InspectionController",
+  "requires": [],
+  "feature": "maintenance",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/inspection-runs/{id}/submit",
+  "handler": "submit",
+  "controller": "InspectionController",
+  "requires": [],
+  "feature": "maintenance",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/maintenance-requests/options",
+  "handler": "options",
+  "controller": "MaintenanceController",
+  "requires": [],
+  "feature": "maintenance",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/maintenance-requests",
+  "handler": "report",
+  "controller": "MaintenanceController",
+  "requires": [],
+  "feature": "maintenance",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/maintenance-requests",
+  "handler": "queue",
+  "controller": "MaintenanceController",
+  "requires": [],
+  "feature": "maintenance",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/maintenance-requests/{id}",
+  "handler": "detail",
+  "controller": "MaintenanceController",
+  "requires": [],
+  "feature": "maintenance",
+  "access": "signed in"
+ },
+ {
+  "method": "PATCH",
+  "path": "/maintenance-requests/{id}",
+  "handler": "update",
+  "controller": "MaintenanceController",
+  "requires": [],
+  "feature": "maintenance",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/maintenance-requests/{id}/updates",
+  "handler": "addUpdate",
+  "controller": "MaintenanceController",
+  "requires": [],
+  "feature": "maintenance",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/maintenance-requests/{id}/confirm",
+  "handler": "confirm",
+  "controller": "MaintenanceController",
+  "requires": [],
+  "feature": "maintenance",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/maintenance-requests/{id}/withdraw",
+  "handler": "withdraw",
+  "controller": "MaintenanceController",
+  "requires": [],
+  "feature": "maintenance",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/admin/notification-templates",
+  "handler": "templates",
+  "controller": "AdminMessagingController",
+  "requires": [],
+  "feature": "notification",
+  "access": "ADMIN"
+ },
+ {
+  "method": "PUT",
+  "path": "/admin/notification-templates/{key}",
+  "handler": "saveTemplate",
+  "controller": "AdminMessagingController",
+  "requires": [],
+  "feature": "notification",
+  "access": "ADMIN"
+ },
+ {
+  "method": "POST",
+  "path": "/admin/notification-templates/{key}/test",
+  "handler": "testTemplate",
+  "controller": "AdminMessagingController",
+  "requires": [],
+  "feature": "notification",
+  "access": "ADMIN"
+ },
+ {
+  "method": "GET",
+  "path": "/admin/emails/options",
+  "handler": "emailOptions",
+  "controller": "AdminMessagingController",
+  "requires": [],
+  "feature": "notification",
+  "access": "ADMIN"
+ },
+ {
+  "method": "POST",
+  "path": "/admin/emails/preview",
+  "handler": "preview",
+  "controller": "AdminMessagingController",
+  "requires": [],
+  "feature": "notification",
+  "access": "ADMIN"
+ },
+ {
+  "method": "POST",
+  "path": "/admin/emails",
+  "handler": "send",
+  "controller": "AdminMessagingController",
+  "requires": [],
+  "feature": "notification",
+  "access": "ADMIN"
+ },
+ {
+  "method": "GET",
+  "path": "/students/me/board",
+  "handler": "board",
+  "controller": "AnnouncementController",
+  "requires": [],
+  "feature": "notification",
+  "access": "STUDENT"
+ },
+ {
+  "method": "GET",
+  "path": "/announcements",
+  "handler": "list",
+  "controller": "AnnouncementController",
+  "requires": [],
+  "feature": "notification",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/announcements/options",
+  "handler": "options",
+  "controller": "AnnouncementController",
+  "requires": [],
+  "feature": "notification",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/announcements",
+  "handler": "create",
+  "controller": "AnnouncementController",
+  "requires": [],
+  "feature": "notification",
+  "access": "signed in"
+ },
+ {
+  "method": "PUT",
+  "path": "/announcements/{id}",
+  "handler": "change",
+  "controller": "AnnouncementController",
+  "requires": [],
+  "feature": "notification",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/devices",
+  "handler": "register",
+  "controller": "DeviceController",
+  "requires": [],
+  "feature": "notification",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/devices/unregister",
+  "handler": "unregister",
+  "controller": "DeviceController",
+  "requires": [],
+  "feature": "notification",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/notifications",
+  "handler": "list",
+  "controller": "NotificationController",
+  "requires": [],
+  "feature": "notification",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/notifications/read-all",
+  "handler": "readAll",
+  "controller": "NotificationController",
+  "requires": [],
+  "feature": "notification",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/notifications/{id}/read",
+  "handler": "read",
+  "controller": "NotificationController",
+  "requires": [],
+  "feature": "notification",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/dashboards/staff",
+  "handler": "staff",
+  "controller": "ReportController",
+  "requires": [],
+  "feature": "report",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/dashboards/manager",
+  "handler": "manager",
+  "controller": "ReportController",
+  "requires": [],
+  "feature": "report",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/dashboards/term",
+  "handler": "term",
+  "controller": "ReportController",
+  "requires": [],
+  "feature": "report",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/dashboards/admin",
+  "handler": "admin",
+  "controller": "ReportController",
+  "requires": [],
+  "feature": "report",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/approvals/summary",
+  "handler": "approvals",
+  "controller": "ReportController",
+  "requires": [],
+  "feature": "report",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/reports/occupancy",
+  "handler": "occupancy",
+  "controller": "ReportController",
+  "requires": [],
+  "feature": "report",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/reports/financial",
+  "handler": "financial",
+  "controller": "ReportController",
+  "requires": [],
+  "feature": "report",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/reports/block",
+  "handler": "block",
+  "controller": "ReportController",
+  "requires": [],
+  "feature": "report",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/exports/{report}",
+  "handler": "export",
+  "controller": "ReportController",
+  "requires": [],
+  "feature": "report",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/work/summary",
+  "handler": "summary",
+  "controller": "WorkSummaryController",
+  "requires": [],
+  "feature": "report",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/escalations",
+  "handler": "list",
+  "controller": "EscalationController",
+  "requires": [],
+  "feature": "request",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/escalations/{id}/actions",
+  "handler": "act",
+  "controller": "EscalationController",
+  "requires": [],
+  "feature": "request",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/next-term-requests",
+  "handler": "open",
+  "controller": "NextTermRequestController",
+  "requires": [],
+  "feature": "request",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/next-term-requests/decision",
+  "handler": "decide",
+  "controller": "NextTermRequestController",
+  "requires": [],
+  "feature": "request",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/room-changes/options",
+  "handler": "options",
+  "controller": "RoomChangeController",
+  "requires": [],
+  "feature": "request",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/room-changes",
+  "handler": "create",
+  "controller": "RoomChangeController",
+  "requires": [],
+  "feature": "request",
+  "access": "signed in"
+ },
+ {
+  "method": "PUT",
+  "path": "/room-changes/{id}",
+  "handler": "edit",
+  "controller": "RoomChangeController",
+  "requires": [],
+  "feature": "request",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/room-changes/{id}/cancel",
+  "handler": "cancel",
+  "controller": "RoomChangeController",
+  "requires": [],
+  "feature": "request",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/room-changes",
+  "handler": "queue",
+  "controller": "RoomChangeController",
+  "requires": [],
+  "feature": "request",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/room-changes/{id}/matching-beds",
+  "handler": "matchingBeds",
+  "controller": "RoomChangeController",
+  "requires": [],
+  "feature": "request",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/room-changes/{id}/decision",
+  "handler": "decide",
+  "controller": "RoomChangeController",
+  "requires": [],
+  "feature": "request",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/routing-rules",
+  "handler": "page",
+  "controller": "RoutingController",
+  "requires": [],
+  "feature": "request",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/routing-rules",
+  "handler": "create",
+  "controller": "RoutingController",
+  "requires": [],
+  "feature": "request",
+  "access": "signed in"
+ },
+ {
+  "method": "PUT",
+  "path": "/routing-rules/timers",
+  "handler": "timers",
+  "controller": "RoutingController",
+  "requires": [],
+  "feature": "request",
+  "access": "signed in"
+ },
+ {
+  "method": "PUT",
+  "path": "/routing-rules/{id}",
+  "handler": "update",
+  "controller": "RoutingController",
+  "requires": [],
+  "feature": "request",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/students/me/requests",
+  "handler": "mine",
+  "controller": "StudentRequestsController",
+  "requires": [],
+  "feature": "request",
+  "access": "STUDENT"
+ },
+ {
+  "method": "POST",
+  "path": "/swaps",
+  "handler": "direct",
+  "controller": "SwapController",
+  "requires": [],
+  "feature": "request",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/swaps/{id}/cancel",
+  "handler": "cancel",
+  "controller": "SwapController",
+  "requires": [],
+  "feature": "request",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/swap-invitations/{id}",
+  "handler": "invitation",
+  "controller": "SwapController",
+  "requires": [],
+  "feature": "request",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/swap-invitations/{id}/respond",
+  "handler": "respond",
+  "controller": "SwapController",
+  "requires": [],
+  "feature": "request",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/swaps",
+  "handler": "queue",
+  "controller": "SwapController",
+  "requires": [],
+  "feature": "request",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/swaps/{id}/decision",
+  "handler": "decide",
+  "controller": "SwapController",
+  "requires": [],
+  "feature": "request",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/admin/room-types",
+  "handler": "roomTypes",
+  "controller": "AdminCatalogController",
+  "requires": [],
+  "feature": "setting",
+  "access": "ADMIN"
+ },
+ {
+  "method": "POST",
+  "path": "/admin/room-types",
+  "handler": "createRoomType",
+  "controller": "AdminCatalogController",
+  "requires": [],
+  "feature": "setting",
+  "access": "ADMIN"
+ },
+ {
+  "method": "PUT",
+  "path": "/admin/room-types/{id}",
+  "handler": "updateRoomType",
+  "controller": "AdminCatalogController",
+  "requires": [],
+  "feature": "setting",
+  "access": "ADMIN"
+ },
+ {
+  "method": "GET",
+  "path": "/admin/room-classes",
+  "handler": "roomClasses",
+  "controller": "AdminCatalogController",
+  "requires": [],
+  "feature": "setting",
+  "access": "ADMIN"
+ },
+ {
+  "method": "POST",
+  "path": "/admin/room-classes",
+  "handler": "createRoomClass",
+  "controller": "AdminCatalogController",
+  "requires": [],
+  "feature": "setting",
+  "access": "ADMIN"
+ },
+ {
+  "method": "PUT",
+  "path": "/admin/room-classes/{id}",
+  "handler": "updateRoomClass",
+  "controller": "AdminCatalogController",
+  "requires": [],
+  "feature": "setting",
+  "access": "ADMIN"
+ },
+ {
+  "method": "GET",
+  "path": "/admin/settings/{group}",
+  "handler": "settings",
+  "controller": "AdminPolicyController",
+  "requires": [],
+  "feature": "setting",
+  "access": "ADMIN"
+ },
+ {
+  "method": "PUT",
+  "path": "/admin/settings/{group}",
+  "handler": "saveSettings",
+  "controller": "AdminPolicyController",
+  "requires": [],
+  "feature": "setting",
+  "access": "ADMIN"
+ },
+ {
+  "method": "GET",
+  "path": "/admin/utility",
+  "handler": "utility",
+  "controller": "AdminPolicyController",
+  "requires": [],
+  "feature": "setting",
+  "access": "ADMIN"
+ },
+ {
+  "method": "PUT",
+  "path": "/admin/utility",
+  "handler": "saveUtility",
+  "controller": "AdminPolicyController",
+  "requires": [],
+  "feature": "setting",
+  "access": "ADMIN"
+ },
+ {
+  "method": "GET",
+  "path": "/admin/fees",
+  "handler": "fees",
+  "controller": "AdminPolicyController",
+  "requires": [],
+  "feature": "setting",
+  "access": "ADMIN"
+ },
+ {
+  "method": "PUT",
+  "path": "/admin/fees",
+  "handler": "saveFees",
+  "controller": "AdminPolicyController",
+  "requires": [],
+  "feature": "setting",
+  "access": "ADMIN"
+ },
+ {
+  "method": "GET",
+  "path": "/admin/eligibility",
+  "handler": "eligibility",
+  "controller": "AdminPolicyController",
+  "requires": [],
+  "feature": "setting",
+  "access": "ADMIN"
+ },
+ {
+  "method": "PUT",
+  "path": "/admin/eligibility",
+  "handler": "saveEligibility",
+  "controller": "AdminPolicyController",
+  "requires": [],
+  "feature": "setting",
+  "access": "ADMIN"
+ },
+ {
+  "method": "GET",
+  "path": "/admin/matching",
+  "handler": "matching",
+  "controller": "AdminPolicyController",
+  "requires": [],
+  "feature": "setting",
+  "access": "ADMIN"
+ },
+ {
+  "method": "PUT",
+  "path": "/admin/matching",
+  "handler": "saveMatching",
+  "controller": "AdminPolicyController",
+  "requires": [],
+  "feature": "setting",
+  "access": "ADMIN"
+ },
+ {
+  "method": "POST",
+  "path": "/admin/matching/preview",
+  "handler": "previewMatching",
+  "controller": "AdminPolicyController",
+  "requires": [],
+  "feature": "setting",
+  "access": "ADMIN"
+ },
+ {
+  "method": "GET",
+  "path": "/admin/system-parameters",
+  "handler": "systemParameters",
+  "controller": "AdminPolicyController",
+  "requires": [],
+  "feature": "setting",
+  "access": "ADMIN"
+ },
+ {
+  "method": "PUT",
+  "path": "/admin/system-parameters",
+  "handler": "saveSystemParameters",
+  "controller": "AdminPolicyController",
+  "requires": [],
+  "feature": "setting",
+  "access": "ADMIN"
+ },
+ {
+  "method": "GET",
+  "path": "/admin/terms",
+  "handler": "list",
+  "controller": "AdminTermController",
+  "requires": [],
+  "feature": "setting",
+  "access": "ADMIN"
+ },
+ {
+  "method": "POST",
+  "path": "/admin/terms/drafts",
+  "handler": "createDraft",
+  "controller": "AdminTermController",
+  "requires": [],
+  "feature": "setting",
+  "access": "ADMIN"
+ },
+ {
+  "method": "GET",
+  "path": "/admin/terms/{id}/wizard",
+  "handler": "read",
+  "controller": "AdminTermController",
+  "requires": [],
+  "feature": "setting",
+  "access": "ADMIN"
+ },
+ {
+  "method": "PUT",
+  "path": "/admin/terms/{id}/wizard/{step}",
+  "handler": "saveStep",
+  "controller": "AdminTermController",
+  "requires": [],
+  "feature": "setting",
+  "access": "ADMIN"
+ },
+ {
+  "method": "POST",
+  "path": "/admin/terms/{id}/publish",
+  "handler": "publish",
+  "controller": "AdminTermController",
+  "requires": [],
+  "feature": "setting",
+  "access": "ADMIN"
+ },
+ {
+  "method": "GET",
+  "path": "/block-settings",
+  "handler": "get",
+  "controller": "BlockSettingsController",
+  "requires": [],
+  "feature": "setting",
+  "access": "signed in"
+ },
+ {
+  "method": "PUT",
+  "path": "/block-settings",
+  "handler": "save",
+  "controller": "BlockSettingsController",
+  "requires": [],
+  "feature": "setting",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/catalog",
+  "handler": "catalog",
+  "controller": "CatalogController",
+  "requires": [],
+  "feature": "setting",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/admin/demo/accounts",
+  "handler": "accounts",
+  "controller": "DemoController",
+  "requires": [],
+  "feature": "setting",
+  "access": "ADMIN"
+ },
+ {
+  "method": "GET",
+  "path": "/admin/demo",
+  "handler": "status",
+  "controller": "DemoController",
+  "requires": [],
+  "feature": "setting",
+  "access": "ADMIN"
+ },
+ {
+  "method": "GET",
+  "path": "/admin/demo/files/{kind}",
+  "handler": "file",
+  "controller": "DemoController",
+  "requires": [],
+  "feature": "setting",
+  "access": "ADMIN"
+ },
+ {
+  "method": "GET",
+  "path": "/admin/demo/clock",
+  "handler": "clock",
+  "controller": "DemoController",
+  "requires": [],
+  "feature": "setting",
+  "access": "ADMIN"
+ },
+ {
+  "method": "POST",
+  "path": "/admin/demo/clock",
+  "handler": "jump",
+  "controller": "DemoController",
+  "requires": [],
+  "feature": "setting",
+  "access": "ADMIN"
+ },
+ {
+  "method": "POST",
+  "path": "/admin/demo/reset",
+  "handler": "reset",
+  "controller": "DemoController",
+  "requires": [],
+  "feature": "setting",
+  "access": "ADMIN"
+ },
+ {
+  "method": "GET",
+  "path": "/registration-periods/current",
+  "handler": "current",
+  "controller": "RegistrationPeriodController",
+  "requires": [],
+  "feature": "setting",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/registration-periods/{termId}",
+  "handler": "details",
+  "controller": "RegistrationPeriodController",
+  "requires": [],
+  "feature": "setting",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/admin/system/health",
+  "handler": "health",
+  "controller": "SystemHealthController",
+  "requires": [],
+  "feature": "setting",
+  "access": "ADMIN"
+ },
+ {
+  "method": "GET",
+  "path": "/terms",
+  "handler": "list",
+  "controller": "TermController",
+  "requires": [],
+  "feature": "setting",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/term-requests",
+  "handler": "list",
+  "controller": "TermRequestController",
+  "requires": [],
+  "feature": "setting",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/term-requests/defaults",
+  "handler": "defaults",
+  "controller": "TermRequestController",
+  "requires": [],
+  "feature": "setting",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/term-requests/{id}",
+  "handler": "get",
+  "controller": "TermRequestController",
+  "requires": [],
+  "feature": "setting",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/term-requests",
+  "handler": "create",
+  "controller": "TermRequestController",
+  "requires": [],
+  "feature": "setting",
+  "access": "signed in"
+ },
+ {
+  "method": "PUT",
+  "path": "/term-requests/{id}",
+  "handler": "update",
+  "controller": "TermRequestController",
+  "requires": [],
+  "feature": "setting",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/term-requests/{id}/comments",
+  "handler": "comment",
+  "controller": "TermRequestController",
+  "requires": [],
+  "feature": "setting",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/term-requests/{id}/decision",
+  "handler": "decide",
+  "controller": "TermRequestController",
+  "requires": [],
+  "feature": "setting",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/family-days",
+  "handler": "list",
+  "controller": "FamilyDayController",
+  "requires": [],
+  "feature": "visitor",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/family-days",
+  "handler": "create",
+  "controller": "FamilyDayController",
+  "requires": [],
+  "feature": "visitor",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/family-days/{id}",
+  "handler": "detail",
+  "controller": "FamilyDayController",
+  "requires": [],
+  "feature": "visitor",
+  "access": "signed in"
+ },
+ {
+  "method": "PUT",
+  "path": "/family-days/{id}",
+  "handler": "update",
+  "controller": "FamilyDayController",
+  "requires": [],
+  "feature": "visitor",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/family-days/{id}/publish",
+  "handler": "publish",
+  "controller": "FamilyDayController",
+  "requires": [],
+  "feature": "visitor",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/family-days/{id}/cancel",
+  "handler": "cancel",
+  "controller": "FamilyDayController",
+  "requires": [],
+  "feature": "visitor",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/family-days/{id}/close",
+  "handler": "close",
+  "controller": "FamilyDayController",
+  "requires": [],
+  "feature": "visitor",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/family-days/{id}/registrations",
+  "handler": "registrations",
+  "controller": "FamilyDayController",
+  "requires": [],
+  "feature": "visitor",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/family-day-registrations/{id}/cancel",
+  "handler": "cancelRegistration",
+  "controller": "FamilyDayController",
+  "requires": [],
+  "feature": "visitor",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/family-day-stats",
+  "handler": "overview",
+  "controller": "FamilyDayStatsController",
+  "requires": [],
+  "feature": "visitor",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/family-days/{id}/stats",
+  "handler": "stats",
+  "controller": "FamilyDayStatsController",
+  "requires": [],
+  "feature": "visitor",
+  "access": "signed in"
+ },
+ {
+  "method": "GET",
+  "path": "/students/me/family-days",
+  "handler": "list",
+  "controller": "StudentFamilyDayController",
+  "requires": [],
+  "feature": "visitor",
+  "access": "STUDENT"
+ },
+ {
+  "method": "GET",
+  "path": "/students/me/family-days/{id}",
+  "handler": "detail",
+  "controller": "StudentFamilyDayController",
+  "requires": [],
+  "feature": "visitor",
+  "access": "STUDENT"
+ },
+ {
+  "method": "POST",
+  "path": "/students/me/family-days/{id}/registration",
+  "handler": "register",
+  "controller": "StudentFamilyDayController",
+  "requires": [],
+  "feature": "visitor",
+  "access": "STUDENT"
+ },
+ {
+  "method": "POST",
+  "path": "/students/me/family-days/{id}/registration/safety-confirmation",
+  "handler": "confirmSafety",
+  "controller": "StudentFamilyDayController",
+  "requires": [],
+  "feature": "visitor",
+  "access": "STUDENT"
+ },
+ {
+  "method": "POST",
+  "path": "/students/me/family-days/{id}/registration/cancel",
+  "handler": "cancel",
+  "controller": "StudentFamilyDayController",
+  "requires": [],
+  "feature": "visitor",
+  "access": "STUDENT"
+ },
+ {
+  "method": "GET",
+  "path": "/family-days/{id}/visitors",
+  "handler": "visitors",
+  "controller": "VisitorDeskController",
+  "requires": [],
+  "feature": "visitor",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/family-days/{id}/overdue-reminders",
+  "handler": "remindOverdue",
+  "controller": "VisitorDeskController",
+  "requires": [],
+  "feature": "visitor",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/family-day-visitors/verify",
+  "handler": "verify",
+  "controller": "VisitorDeskController",
+  "requires": [],
+  "feature": "visitor",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/family-day-visitors/{id}/check-in",
+  "handler": "checkIn",
+  "controller": "VisitorDeskController",
+  "requires": [],
+  "feature": "visitor",
+  "access": "signed in"
+ },
+ {
+  "method": "POST",
+  "path": "/family-day-visitors/{id}/check-out",
+  "handler": "checkOut",
+  "controller": "VisitorDeskController",
+  "requires": [],
+  "feature": "visitor",
+  "access": "signed in"
+ }
+]
