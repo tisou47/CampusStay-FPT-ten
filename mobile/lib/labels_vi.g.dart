@@ -35,6 +35,7 @@ const apiLabels = <String, String>{
   'Add your phone and emergency contact on the Personal info step.':
       'Hãy thêm số điện thoại và người liên hệ khẩn cấp ở bước Thông tin cá nhân.',
   'Adm': 'AD',
+  'After registration closes on {date}': 'Sau khi đóng đăng ký ngày {date}',
   'Air conditioner': 'Máy lạnh',
   'Air conditioning': 'Máy lạnh',
   'Alert Managers about undecided requests before the decision deadline (hours)':
@@ -556,6 +557,7 @@ const apiLabels = <String, String>{
   'Pass': 'Đạt',
   'Password reset': 'Đặt lại mật khẩu',
   'Paused': 'Tạm dừng',
+  'Pay the Deposit': 'Đóng tiền đặt cọc',
   'Pay with VietQR': 'Thanh toán bằng VietQR',
   'Pay your overdue Invoice first.': 'Hãy thanh toán hóa đơn quá hạn trước.',
   'Payment': 'Đóng tiền',
@@ -673,6 +675,7 @@ const apiLabels = <String, String>{
   'Returned': 'Bị trả lại',
   'Review': 'Xét duyệt',
   'Review Applications': 'Xét đơn đăng ký',
+  'Review by the dormitory office': 'Văn phòng ký túc xá xét duyệt',
   'Room': 'Phòng',
   'Room Class': 'Hạng phòng',
   'Room Classes': 'Hạng phòng',
@@ -852,7 +855,8 @@ const apiLabels = <String, String>{
   'The water will be off on Saturday morning.': 'Sáng thứ Bảy sẽ tạm ngưng cấp nước.',
   'Their Applications were cancelled; the students may apply again.': 'Đơn của họ đã bị hủy; sinh viên có thể nộp lại.',
   'They have not checked out yet.': 'Họ chưa trả phòng.',
-  'This checklist has already been used in inspection schedules or runs and cannot be deleted. Archive it instead to preserve history.': 'Danh mục này đã từng được sử dụng trong lịch hoặc đợt kiểm tra thực tế nên không thể xóa cứng. Hãy dùng Tạm tắt / Lưu trữ để bảo toàn lịch sử.',
+  'This checklist has already been used in inspection schedules or runs and cannot be deleted. Archive it instead to preserve history.':
+      'Danh mục này đã từng được sử dụng trong lịch hoặc đợt kiểm tra thực tế nên không thể xóa cứng. Hãy dùng Tạm tắt / Lưu trữ để bảo toàn lịch sử.',
   'This date has passed, so it cannot change.': 'Ngày này đã qua nên không thể đổi.',
   'This email belongs to another account.': 'Email này thuộc về một tài khoản khác.',
   'This email is already on line {line}.': 'Email này đã có ở dòng {line}.',
@@ -966,6 +970,7 @@ const apiLabels = <String, String>{
   'You can cancel until {date}. A paid Deposit is refunded {p}.':
       'Bạn có thể hủy đơn đến {date}. Tiền đặt cọc đã đóng được hoàn {p}.',
   'You can report a problem once you have checked in to your Room.': 'Bạn có thể báo sự cố sau khi đã nhận phòng.',
+  'You owe nothing overdue.': 'Bạn không có khoản nợ quá hạn nào.',
   'You owe {debt} for Utility. Pay everything before {date}, or your stay will be terminated.':
       'Bạn đang nợ {debt} tiền điện nước. Hãy thanh toán hết trước {date}, nếu không hợp đồng ở sẽ bị chấm dứt.',
   'You receive the door code on {date}, when check-in starts.':
@@ -973,6 +978,7 @@ const apiLabels = <String, String>{
   'You receive the door code once your Balance is paid.': 'Bạn nhận mã cửa sau khi thanh toán tiền phòng còn lại.',
   'Your Bed {bed}': 'Giường {bed} của bạn',
   'Your account is verified': 'Tài khoản của bạn đã được xác minh',
+  'Your roommate pays their Deposit': 'Bạn cùng phòng đóng tiền đặt cọc',
   'Your stay is terminated and its move-out date has passed.':
       'Hợp đồng ở của bạn đã bị chấm dứt và đã quá hạn rời phòng.',
   'Your student record was not found. Contact the dormitory office.':

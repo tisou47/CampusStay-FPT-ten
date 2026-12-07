@@ -908,6 +908,7 @@ export default {
   "You already have Application {id} for this Term.": "Bạn đã có đơn {id} cho kỳ này.",
   "No Block is open for your gender this Term.": "Kỳ này không có tòa nào mở cho giới tính của bạn.",
   "Pay your overdue Invoice first.": "Hãy thanh toán hóa đơn quá hạn trước.",
+  "You owe nothing overdue.": "Bạn không có khoản nợ quá hạn nào.",
   "Your student record was not found. Contact the dormitory office.": "Không tìm thấy hồ sơ sinh viên của bạn. Hãy liên hệ văn phòng ký túc xá.",
   "Reception, Block {code}": "Lễ tân, Tòa {code}",
   // Room change messages sent by the API, 01/12/2026

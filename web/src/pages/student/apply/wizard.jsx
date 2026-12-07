@@ -129,8 +129,8 @@ function SummaryRow({ label, value, empty = 'Not selected', brand }) {
   else if (empty !== '—') tone = 'text-fg-tertiary'
   return (
     <div className="flex items-start justify-between gap-3 text-base">
-      <span className="shrink-0 text-fg-secondary">{tx(label)}</span>
-      <span className={cx('min-w-0 text-right', tone)}>{tx(value || empty)}</span>
+      <span className="min-w-0 text-fg-secondary">{tx(label)}</span>
+      <span className={cx('shrink-0 text-right whitespace-nowrap', tone)}>{tx(value || empty)}</span>
     </div>
   )
 }
@@ -182,7 +182,7 @@ export function WizardLayout({ wizard, stepKey, actions, children, leaving = fal
   // leaving: the Application was sent just now and its payment page is opening.
   if (sent && !leaving) return <Navigate to={`/student/applications/${sent.id}`} replace />
   return (
-    <StudentContainer className="flex flex-col gap-3 pt-2 pb-4 lg:h-full lg:min-h-0 lg:gap-4 lg:py-6">
+    <StudentContainer className="flex flex-col gap-3 pt-2 pb-4 lg:min-h-full lg:shrink-0 lg:gap-4 lg:py-6">
       <div className="flex shrink-0 flex-col gap-1 max-lg:sr-only">
         <Breadcrumb items={[{ label: 'Application', to: '/student/applications' }, { label: 'New application' }]} />
         <h1 className="text-h1 font-bold tracking-tight text-fg">{t('Dormitory application')}{term ? ` · ${term.name}` : ''}</h1>
@@ -197,7 +197,7 @@ export function WizardLayout({ wizard, stepKey, actions, children, leaving = fal
         </p>
         <ProgressBar value={current + 1} max={steps.length} />
       </div>
-      <div className="flex flex-col gap-3 lg:min-h-0 lg:flex-1 lg:flex-row lg:items-stretch lg:gap-6">
+      <div className="flex flex-col gap-3 lg:flex-1 lg:flex-row lg:items-stretch lg:gap-6">
         <div className="flex min-w-0 flex-1 flex-col gap-4">
           <div className="flex flex-col gap-4">
             {catalog.data === undefined && catalog.loading ? (
