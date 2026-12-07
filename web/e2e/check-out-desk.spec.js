@@ -18,7 +18,7 @@ test('Staff checks a student out at the desk with the final readings and the set
   const previous = async (unit) => Number((await page.getByText(new RegExp(`^Previous reading: [0-9,.]+ ${unit}`)).first().innerText()).match(/: ([0-9,]+)/)[1].replaceAll(',', ''))
   await page.getByLabel('Electricity (kWh)').fill(String((await previous('kWh')) + 20))
   await page.getByLabel('Water (m³)').fill(String((await previous('m³')) + 2))
-  await page.getByRole('radio', { name: 'Bed, mattress and locker in good condition' }).check()
+  await page.getByRole('radio', { name: 'Everything as recorded' }).check()
   await page.getByRole('button', { name: "Check out on the student's behalf" }).click()
   const summary = page.getByRole('dialog', { name: /Settlement summary/ })
   // The shift question (when shown) arrives after the click's request: wait for whichever comes first.
