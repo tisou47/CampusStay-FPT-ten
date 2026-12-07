@@ -9,6 +9,15 @@ import '../files.dart';
 import 'handover.dart' show conditionName;
 import 'payments.dart';
 
+/// A request on an item names it in the language in use; a Missing one says so instead of its category (web MyRequests).
+String _reqTitle(Json r) {
+  final target = r.obj('target');
+  if (target == null) return r.text('title');
+  return (isVietnamese() ? target.str('labelVi') : null) ?? target.text('label');
+}
+
+String _reqKind(Json r) => r.str('kind') == 'MISSING' ? conditionName('MISSING') : label(r.str('category'));
+
 /// Requests (web SCR-MNT-01, phone Activity › Requests): Maintenance and Room changes (next-Term requests: room
 /// change, swap, extension, end of stay) with what each needs from the student — confirm a fix, pay, answer a
 /// swap. `GET /students/me/requests?kind=maintenance|room-changes`.
@@ -136,7 +145,7 @@ class _RequestsListState extends State<RequestsList> {
                           if (_kind == 'maintenance')
                             StatusRow(
                               icon: Icons.build_outlined,
-                              title: r.text('title'),
+                              title: _reqTitle(r),
                               note: r.str('visitWindow') != null
                                   ? t('Visit ', 'Lịch đến ') + r.text('visitWindow')
                                   : joinDot([label(r.str('location')), day(r.str('reportedAt'))]),
@@ -273,7 +282,7 @@ class _ConfirmFixState extends State<_ConfirmFix> {
               Icon(Icons.task_alt, size: 20, color: Tone.success.mark),
               Expanded(
                 child: Text(
-                  t('Is “${r.text('title')}” fixed?', '“${r.text('title')}” đã sửa xong chưa?'),
+                  t('Is “${_reqTitle(r)}” fixed?', '“${_reqTitle(r)}” đã sửa xong chưa?'),
                   style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
                 ),
               ),
@@ -355,8 +364,8 @@ class MaintenanceScreen extends StatelessWidget {
           return Cards(
             children: [
               Section(
-                title: r.text('title'),
-                subtitle: joinDot([r.str('id'), label(r.str('category')), label(r.str('location'))]),
+                title: _reqTitle(r),
+                subtitle: joinDot([r.str('id'), _reqKind(r), label(r.str('location'))]),
                 children: [
                   Wrap(
                     spacing: 8,

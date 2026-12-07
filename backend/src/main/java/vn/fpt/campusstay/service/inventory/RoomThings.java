@@ -31,6 +31,9 @@ public interface RoomThings {
     /** @throws vn.fpt.campusstay.exception.ApiException 404 when it does not exist */
     Thing thing(String kind, long id);
 
+    /** Like {@link #thing}, also an item no longer active (Lost, disposed): what a charge for it reads. */
+    Thing recorded(String kind, long id);
+
     /** The Room's active items (shared first, then by Bed) and then its six fixtures. */
     List<Thing> thingsOf(long roomId);
 

@@ -88,6 +88,10 @@ class MaintenanceSupplyIT extends MaintenanceTestBase {
         assertThat(item(ac)).containsEntry("status", "LOST").containsEntry("place", "Store");
         postJson("/maintenance-requests/" + id + "/done", staff, "{\"cause\":\"WEAR\"}").andExpect(status().isNoContent());
         assertThat(statusOf(id)).isEqualTo("AWAITING_CONFIRMATION");
+        // the old item is Lost now: the student's list and both details still read it (before: 500, rollback-only)
+        getAs("/students/me/requests", me).andExpect(status().isOk()).andExpect(jsonPath("$.items[0].target.id").value(String.valueOf(ac)));
+        getAs("/maintenance-requests/" + id, me).andExpect(status().isOk());
+        getAs("/maintenance-requests/" + id, staff).andExpect(status().isOk()).andExpect(jsonPath("$.target.condition").value("MISSING"));
     }
 
     /**

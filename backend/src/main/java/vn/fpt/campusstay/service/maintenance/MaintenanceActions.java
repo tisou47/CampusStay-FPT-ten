@@ -341,6 +341,7 @@ public class MaintenanceActions {
         if (cause.equals("STUDENT_DAMAGE")) {
             boolean found = "CHECK_IN".equals(r.source()) && r.confirmBy() != null;
             long amount = charges.chargeRequest(r.targetKind(), r.targetId(), r.roomId(),
+                    r.bedId() == null ? 0 : r.bedId(),
                     "MISSING".equals(r.kind()) ? "MISSING" : "NEEDS_REPAIR", r.reportedAt(), found ? r.confirmBy() : 0,
                     r.handoverId() == null ? 0 : r.handoverId(), r.id(), r.code());
             charged = amount > 0 ? " · charged " + amount : "";
