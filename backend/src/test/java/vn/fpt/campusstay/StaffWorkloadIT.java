@@ -97,14 +97,10 @@ class StaffWorkloadIT {
 
     /** A scheduled inspection run of Block A with the person as inspector. */
     private long inspection(long inspector) {
-        jdbc.sql("""
-                INSERT INTO mnt_checklist (family_key, name, version, status) VALUES ('WORKLOAD_TEST', 'Fire safety', 1, 'DRAFT')
-                ON CONFLICT (family_key, version) DO NOTHING
-                """).update();
         return jdbc.sql("""
-                INSERT INTO mnt_inspection_run (building_id, checklist_id, run_date, due_at, inspector_id, status)
-                SELECT b.id, c.id, current_date + 1, now() + interval '2 days', :i, 'SCHEDULED'
-                FROM inv_building b, mnt_checklist c WHERE b.code = 'A' AND c.family_key = 'WORKLOAD_TEST'
+                INSERT INTO mnt_inspection_run (building_id, run_date, due_at, inspector_id, status)
+                SELECT b.id, current_date + 1, now() + interval '2 days', :i, 'SCHEDULED'
+                FROM inv_building b WHERE b.code = 'A'
                 RETURNING id
                 """).param("i", inspector).query(Long.class).single();
     }
@@ -387,9 +383,9 @@ class StaffWorkloadIT {
         long other = staff("Pham Van O", "INSPECTION");
         long run = inspection(leaver);
         long schedule = jdbc.sql("""
-                INSERT INTO mnt_inspection_schedule (building_id, name, checklist_family, scope, repeat, assignee_id,
+                INSERT INTO mnt_inspection_schedule (building_id, name, scope, repeat, assignee_id,
                                                      due_within_days)
-                SELECT id, 'Weekly fire check', 'WORKLOAD_TEST', 'ALL_ROOMS', 'WEEKLY', :a, 3 FROM inv_building
+                SELECT id, 'Weekly fire check', 'ALL_ROOMS', 'WEEKLY', :a, 3 FROM inv_building
                 WHERE code = 'A' RETURNING id
                 """).param("a", leaver).query(Long.class).single();
         editStaff(leaver, "{\"status\":\"Disabled\"}");

@@ -615,9 +615,6 @@ public class DashboardService {
         checks.add(!manager ? new Check(false, "Add an active Manager account", "/admin/users")
                 : noStaff.isEmpty() ? new Check(true, "A Manager is active and every Block has Staff", "/admin/users")
                 : new Check(false, "Assign Staff to Block " + String.join(", ", noStaff), "/admin/users"));
-        boolean checklist = count("SELECT count(*) FROM rpt_v_checklist WHERE status = 'PUBLISHED'", Map.of()) > 0;
-        checks.add(new Check(checklist, checklist ? "An inspection checklist is published"
-                : "Publish an inspection checklist", "/admin/inspection-checklists"));
         return checks;
     }
 

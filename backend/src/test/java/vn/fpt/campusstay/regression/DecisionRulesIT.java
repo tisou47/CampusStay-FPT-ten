@@ -160,39 +160,34 @@ class DecisionRulesIT {
     }
 
     /**
-     * TC-MNT-501: an inspected Room's furniture by condition (a damaged item becomes a Maintenance Request, a missing one
-     * takes a spare or becomes one too), what an answer refuses, and the meters: not lower unless the meter was replaced.
+     * TC-MNT-501: an inspected Room's things (spec 2026-12-07 §4): what a finding refuses, a saved finding, and the
+     * meters: not lower unless the meter was replaced.
      */
     @Test
     void inspectedRoom() throws Exception {
         String manager = r.manager();
         String staff = r.bearer(STAFF_A2);
         r.postJson("/inspection-schedules", manager, """
-                {"block":"A","name":"Decision check","checklistId":"CL-ROOM","scope":"FLOOR_3","repeat":"WEEKLY",
-                 "assignee":"%d","dueWithinDays":3,"createRequests":true,"notifyResidents":false}""".formatted(r.userId(STAFF_A2)))
+                {"block":"A","name":"Decision check","scope":"FLOOR_3","repeat":"WEEKLY",
+                 "assignee":"%d","dueWithinDays":3,"notifyResidents":false}""".formatted(r.userId(STAFF_A2)))
                 .andExpect(status().isOk());
         String run = JsonPath.read(RegressionSupport.body(r.getAs("/inspection-runs?block=A", staff)),
                 "$.items[?(@.scheduleName == 'Decision check')].id").toString().replaceAll("[^A-Z0-9-]", "");
         String rooms = RegressionSupport.body(r.getAs("/inspection-runs/" + run + "/rooms?pageSize=100", staff));
         String room = JsonPath.read(rooms, "$.items[0].room");
-        List<String> furniture = JsonPath.read(rooms, "$.items[0].checks[?(@.kind == 'furniture')].id");
-        assertThat(furniture).hasSize(2);
+        List<String> items = JsonPath.read(rooms, "$.items[0].things[?(@.kind == 'ITEM')].id");
+        List<String> fixtures = JsonPath.read(rooms, "$.items[0].things[?(@.kind == 'FIXTURE')].id");
+        assertThat(items).hasSize(2);
+        assertThat(fixtures).hasSize(6);
         String path = "/inspection-runs/" + run + "/rooms/" + room;
-        for (String bad : List.of(answer("people", "\"condition\":\"Good\""), answer(furniture.getFirst(), "\"condition\":\"Broken\""),
-                answer(furniture.getFirst(), "\"result\":\"Perhaps\""), answer(furniture.getFirst(), "\"condition\":\"Good\",\"note\":\"" + "x".repeat(501) + "\""),
-                answer("999999", "\"result\":\"Pass\",\"note\":\"" + "x".repeat(501) + "\""))) {
-            save(path, staff, bad, null).andExpect(status().isBadRequest()).andExpect(jsonPath("$.details.fields.results").exists());
+        for (String bad : List.of(finding("ITEM", "999999", "USABLE", ""), finding("ITEM", items.getFirst(), "BROKEN", ""),
+                finding("FIXTURE", fixtures.getFirst(), "USABLE", ""), finding("ITEM", items.getFirst(), "USABLE",
+                        ",\"note\":\"" + "x".repeat(501) + "\""), finding("ITEM", items.getFirst(), "USABLE",
+                        ",\"cause\":\"FIRE\""))) {
+            save(path, staff, bad, null).andExpect(status().isBadRequest()).andExpect(jsonPath("$.details.fields.findings").exists());
         }
-        String created = RegressionSupport.body(save(path, staff, answer(furniture.get(0), "\"condition\":\"Damaged\",\"note\":\"Cover broken\"") + ","
-                + answer(furniture.get(1), "\"condition\":\"Worn\",\"note\":\"Scratched\""), null).andExpect(status().isOk()));
-        List<String> requests = JsonPath.read(created, "$.createdRequests");
-        assertThat(requests).as("the damaged item").hasSize(1);
-        // The same conditions again create nothing twice; a changed one does.
-        save(path, staff, answer(furniture.get(0), "\"condition\":\"DAMAGED\"") + ","
-                + answer(furniture.get(1), "\"condition\":\"Missing\",\"restock\":true"), null).andExpect(status().isOk())
-                .andExpect(jsonPath("$.createdRequests.length()").value(org.hamcrest.Matchers.lessThanOrEqualTo(1)));
-        save(path, staff, answer(furniture.get(0), "\"result\":\"Pass\"") + "," + answer(furniture.get(1), "\"result\":\"Fail\""), null)
-                .andExpect(status().isOk());
+        save(path, staff, finding("ITEM", items.getFirst(), "NEEDS_REPAIR", ",\"note\":\"Cover broken\""), null)
+                .andExpect(status().isOk()).andExpect(jsonPath("$.findings").value(1));
 
         for (String bad : List.of("\"electricity\":10", "\"water\":1", "\"electricity\":-1,\"water\":1", "\"electricity\":1,\"water\":-1",
                 "\"electricity\":100000000,\"water\":1", "\"electricity\":1,\"water\":100000000")) {
@@ -211,12 +206,12 @@ class DecisionRulesIT {
         r.postJson("/inspection-runs/" + run + "/submit", staff, "{\"confirmed\":true}").andExpect(status().isNoContent());
     }
 
-    private static String answer(String item, String rest) {
-        return "{\"itemId\":\"" + item + "\"," + rest + "}";
+    private static String finding(String kind, String id, String condition, String rest) {
+        return "{\"kind\":\"" + kind + "\",\"id\":\"" + id + "\",\"condition\":\"" + condition + "\"" + rest + "}";
     }
 
-    private ResultActions save(String path, String auth, String results, String meters) throws Exception {
+    private ResultActions save(String path, String auth, String findings, String meters) throws Exception {
         return mvc.perform(put(path).header(HttpHeaders.AUTHORIZATION, auth).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"results\":[" + results + "]" + (meters == null ? "" : ",\"meters\":{" + meters + "}") + "}"));
+                .content("{\"findings\":[" + findings + "]" + (meters == null ? "" : ",\"meters\":{" + meters + "}") + "}"));
     }
 }

@@ -45,7 +45,7 @@ import vn.fpt.campusstay.config.TimeConfig;
  * is
  * created and the next ones at 06:00 on their day ({@link InspectionJob}); each
  * run
- * keeps the checklist version published when it started and the Rooms in scope
+ * keeps the Rooms in scope
  * then.
  */
 @Service
@@ -54,15 +54,15 @@ public class InspectionScheduleService {
     public record Option(String value, String label) {
     }
 
-    public record Options(List<Option> checklists, List<Option> scopes, List<Option> repeats, List<Option> assignees) {
+    public record Options(List<Option> scopes, List<Option> repeats, List<Option> assignees) {
     }
 
     /**
      * @param scope and {@code repeat} are option values; {@code assignee} a user
      *              id; {@code status} Active, Paused or Completed
      */
-    public record ScheduleItem(String id, String name, String checklistId, String scope, String scopeLabel,
-            String repeat, String repeatLabel, String assignee, int dueWithinDays, boolean createRequests,
+    public record ScheduleItem(String id, String name, String scope, String scopeLabel,
+            String repeat, String repeatLabel, String assignee, int dueWithinDays,
             boolean notifyResidents, Instant nextRunAt, String status, Instant createdAt, String block,
             boolean latestRunSubmitted, String latestRunId) {
     }
@@ -89,8 +89,8 @@ public class InspectionScheduleService {
         public record Created(String id) {
         }
 
-        record Schedule(long id, long buildingId, String name, String family, String scope, Set<Integer> floors,
-                String repeat, Long assigneeId, int dueWithinDays, boolean createRequests, boolean notifyResidents,
+        record Schedule(long id, long buildingId, String name, String scope, Set<Integer> floors,
+                String repeat, Long assigneeId, int dueWithinDays, boolean notifyResidents,
                 Instant nextRunAt, String status, Instant createdAt) {
 
             /** The floor of a {@code FLOORS} scope, else null. */
@@ -134,7 +134,6 @@ public class InspectionScheduleService {
         private final Inventory inventory;
         private final Residences residences;
         private final TermCatalog terms;
-        private final ChecklistService checklists;
         private final ApplicationEventPublisher events;
         private final AuditLog audit;
         private final Clock clock;
@@ -142,7 +141,7 @@ public class InspectionScheduleService {
 
     public InspectionScheduleService(JdbcClient jdbc, CurrentUser currentUser, BlockScope blockScope,
             UserDirectory users, Inventory inventory, Residences residences, TermCatalog terms,
-            ChecklistService checklists, ApplicationEventPublisher events, AuditLog audit, Clock clock,
+            ApplicationEventPublisher events, AuditLog audit, Clock clock,
             BlockDirectory blockCodes) {
         this.blockCodes = blockCodes;
         this.jdbc = jdbc;
@@ -152,7 +151,6 @@ public class InspectionScheduleService {
         this.inventory = inventory;
         this.residences = residences;
         this.terms = terms;
-        this.checklists = checklists;
         this.events = events;
         this.audit = audit;
         this.clock = clock;
@@ -212,10 +210,9 @@ public class InspectionScheduleService {
                            AS inspected,
                        (SELECT count(*) FROM mnt_inspection_room x WHERE x.run_id = r.id AND x.status = 'UNREACHABLE')
                            AS unreachable,
-                       (SELECT count(*) FROM mnt_inspection_result s2 JOIN mnt_inspection_room x
-                               ON x.id = s2.inspection_room_id WHERE x.run_id = r.id AND s2.result = 'FAIL')
-                       + (SELECT count(*) FROM mnt_inspection_room_check c JOIN mnt_inspection_room x
-                               ON x.id = c.inspection_room_id WHERE x.run_id = r.id AND c.result = 'FAIL') AS failed
+                       (SELECT count(*) FROM mnt_inspection_finding f JOIN mnt_inspection_room x
+                               ON x.id = f.inspection_room_id WHERE x.run_id = r.id
+                                 AND f.condition IN ('NEEDS_REPAIR', 'MISSING')) AS failed
                 FROM mnt_inspection_run r LEFT JOIN mnt_inspection_schedule s ON s.id = r.schedule_id
                 WHERE r.building_id IN (:b)
                 ORDER BY (s.kind = 'PRE_ARRIVAL' OR s.scope = 'INCOMING') DESC, (r.status <> 'SUBMITTED') DESC,
@@ -240,9 +237,9 @@ public class InspectionScheduleService {
             LatestRun latest = latestRuns.get(s.id());
             boolean latestSubmitted = latest != null && "SUBMITTED".equals(latest.status());
             String latestRunCode = latest == null ? null : code(latest.runId());
-            return new ScheduleItem(String.valueOf(s.id()), s.name(), s.family(),
+            return new ScheduleItem(String.valueOf(s.id()), s.name(),
                     s.scopeValue(), scopeLabel(s.scope(), s.floor()), s.repeat(), REPEATS.get(s.repeat()),
-                    s.assigneeId() == null ? null : String.valueOf(s.assigneeId()), s.dueWithinDays(), s.createRequests(),
+                    s.assigneeId() == null ? null : String.valueOf(s.assigneeId()), s.dueWithinDays(),
                     s.notifyResidents(), s.nextRunAt(), scheduleStatusLabel(s.status()), s.createdAt(),
                     codes.get(s.buildingId()), latestSubmitted, latestRunCode);
         }).toList(), runs, every ? null : options(selection.singleId()),
@@ -252,7 +249,7 @@ public class InspectionScheduleService {
         // ---------------------------------------------------------------- changes
 
         /**
-         * {@code block, name, checklistId, scope, repeat, assignee, dueWithinDays, createRequests, notifyResidents};
+         * {@code block, name, scope, repeat, assignee, dueWithinDays, notifyResidents};
          * the first run starts now.
          */
         @Transactional
@@ -262,7 +259,6 @@ public class InspectionScheduleService {
             FieldErrors errors = new FieldErrors();
             String name = text(body.get("name"));
             errors.check(!name.isEmpty() && name.length() <= 150, "name", "Enter a name of at most 150 characters.");
-            String family = checklist(errors, body.get("checklistId"));
             String[] scope = scope(errors, building, body.get("scope"));
             String repeat = repeat(errors, body.get("repeat"));
             Long assignee = assignee(errors, building, body.get("assignee"));
@@ -271,17 +267,16 @@ public class InspectionScheduleService {
             Instant now = Instant.now(clock);
             long id = jdbc
                     .sql("""
-                            INSERT INTO mnt_inspection_schedule (building_id, name, checklist_family, scope, floors, repeat,
-                                                                 assignee_id, due_within_days, create_requests, notify_residents,
+                            INSERT INTO mnt_inspection_schedule (building_id, name, scope, floors, repeat,
+                                                                 assignee_id, due_within_days, notify_residents,
                                                                  next_run_at, created_at, kind)
-                            VALUES (:b, :name, :family, :scope, :floors, :repeat, :assignee, :due, :requests, :notify, :now, :now,
+                            VALUES (:b, :name, :scope, :floors, :repeat, :assignee, :due, :notify, :now, :now,
                                     :kind)
                             RETURNING id
                             """)
-                    .param("b", building).param("name", name).param("family", family).param("scope", scope[0])
+                    .param("b", building).param("name", name).param("scope", scope[0])
                     .param("floors", scope[1] == null ? null : new Integer[] { Integer.valueOf(scope[1]) })
                     .param("repeat", repeat).param("assignee", assignee).param("due", due)
-                    .param("requests", !Boolean.FALSE.equals(body.get("createRequests")))
                     .param("notify", !Boolean.FALSE.equals(body.get("notifyResidents")))
                     .param("now", Timestamp.from(now))
                     .param("kind", scope[0].equals("INCOMING") ? "PRE_ARRIVAL" : "PERIODIC")
@@ -300,7 +295,6 @@ public class InspectionScheduleService {
             FieldErrors errors = new FieldErrors();
             String name = body.containsKey("name") ? text(body.get("name")) : s.name();
             errors.check(!name.isEmpty() && name.length() <= 150, "name", "Enter a name of at most 150 characters.");
-            String family = body.containsKey("checklistId") ? checklist(errors, body.get("checklistId")) : s.family();
             String[] scope = body.containsKey("scope") ? scope(errors, s.buildingId(), body.get("scope"))
                     : new String[] { s.scope(), s.floor() == null ? null : String.valueOf(s.floor()) };
             String repeat = body.containsKey("repeat") ? repeat(errors, body.get("repeat")) : s.repeat();
@@ -317,27 +311,20 @@ public class InspectionScheduleService {
                 errors.check(status != null, "status", "Choose Active, Paused or Completed.");
             }
             errors.throwIfAny();
-            if (status.equals("ACTIVE") && !s.status().equals("ACTIVE") && checklists.published(family).isEmpty()) {
-                throw ApiException.conflict("CHECKLIST_NOT_PUBLISHED",
-                        "The checklist of this schedule is not published.");
-            }
             jdbc.sql(
                     """
-                            UPDATE mnt_inspection_schedule SET name = :name, checklist_family = :family, scope = :scope,
+                            UPDATE mnt_inspection_schedule SET name = :name, scope = :scope,
                                    floors = :floors, repeat = :repeat, assignee_id = :assignee, due_within_days = :due,
-                                   create_requests = :requests, notify_residents = :notify, status = :status,
+                                   notify_residents = :notify, status = :status,
                                    next_run_at = CASE WHEN :status = 'COMPLETED' THEN NULL
                                                       WHEN :status = 'ACTIVE' AND status <> 'ACTIVE' THEN coalesce(next_run_at, :now)
                                                       ELSE next_run_at END,
                                    kind = CASE WHEN :scope = 'INCOMING' THEN 'PRE_ARRIVAL' ELSE 'PERIODIC' END, version = version + 1
                             WHERE id = :id
                             """)
-                    .param("name", name).param("family", family).param("scope", scope[0])
+                    .param("name", name).param("scope", scope[0])
                     .param("floors", scope[1] == null ? null : new Integer[] { Integer.valueOf(scope[1]) })
                     .param("repeat", repeat).param("assignee", assignee).param("due", due)
-                    .param("requests",
-                            body.containsKey("createRequests") ? !Boolean.FALSE.equals(body.get("createRequests"))
-                                    : s.createRequests())
                     .param("notify",
                             body.containsKey("notifyResidents") ? !Boolean.FALSE.equals(body.get("notifyResidents"))
                                     : s.notifyResidents())
@@ -392,15 +379,10 @@ public class InspectionScheduleService {
 
         /**
          * One run of the schedule today with the Rooms in scope, then the next run
-         * time. Without a published
-         * checklist nothing starts and the schedule waits; a scope without Rooms only
+         * time; a scope without Rooms only
          * moves the next run time.
          */
         private boolean start(Schedule s, Instant now) {
-            Optional<ChecklistService.Version> checklist = checklists.published(s.family());
-            if (checklist.isEmpty()) {
-                return false;
-            }
             // One run at a time: the next waits until the previous one is submitted (BE-3RD-12); a follow-up does not count.
             if (jdbc.sql("""
                     SELECT count(*) FROM mnt_inspection_run
@@ -439,11 +421,11 @@ public class InspectionScheduleService {
                 Instant dueAt = today.plusDays(s.dueWithinDays() + 1L).atStartOfDay(TimeConfig.CAMPUS_ZONE).toInstant();
                 long run = jdbc
                         .sql("""
-                                INSERT INTO mnt_inspection_run (schedule_id, building_id, checklist_id, run_date, due_at, inspector_id,
+                                INSERT INTO mnt_inspection_run (schedule_id, building_id, run_date, due_at, inspector_id,
                                                                 created_at)
-                                VALUES (:s, :b, :c, :day, :due, :inspector, :now) RETURNING id
+                                VALUES (:s, :b, :day, :due, :inspector, :now) RETURNING id
                                 """)
-                        .param("s", s.id()).param("b", s.buildingId()).param("c", checklist.get().id())
+                        .param("s", s.id()).param("b", s.buildingId())
                         .param("day", today)
                         .param("due", Timestamp.from(dueAt)).param("inspector", s.assigneeId())
                         .param("now", Timestamp.from(now)).query(Long.class).single();
@@ -492,10 +474,7 @@ public class InspectionScheduleService {
                     .forEach(f -> scopes.add(new Option("FLOOR_" + f, "Floor " + f)));
             List<Option> repeats = new ArrayList<>();
             REPEATS.forEach((value, label) -> repeats.add(new Option(value, label)));
-            return new Options(
-                    checklists.publishedAll().stream()
-                            .map(c -> new Option(c.family(), c.name() + " · v" + c.version())).toList(),
-                    scopes, repeats,
+            return new Options(scopes, repeats,
                     users.staffOf(List.of(building)).stream()
                             .map(m -> new Option(String.valueOf(m.userId()), m.name())).toList());
         }
@@ -503,13 +482,6 @@ public class InspectionScheduleService {
         /** {@code All Rooms}, {@code Floor 3} …: how screens show a scope. */
         static String scopeLabel(String scope, Integer floor) {
             return scope.equals("FLOORS") ? "Floor " + floor : SCOPES.getOrDefault(scope, SCOPES.get("ALL_ROOMS"));
-        }
-
-        private String checklist(FieldErrors errors, Object value) {
-            String family = text(value);
-            boolean ok = !family.isEmpty() && checklists.published(family).isPresent();
-            errors.check(ok, "checklistId", "Choose a published checklist.");
-            return ok ? checklists.published(family).get().family() : null;
         }
 
         /** {@code [scope, floor]}; the floor is set for {@code FLOOR_n}. */
@@ -593,9 +565,8 @@ public class InspectionScheduleService {
             }
             Timestamp next = rs.getTimestamp("next_run_at");
             return new Schedule(rs.getLong("id"), rs.getLong("building_id"), rs.getString("name"),
-                    rs.getString("checklist_family"), rs.getString("scope"), floorSet, rs.getString("repeat"),
+                    rs.getString("scope"), floorSet, rs.getString("repeat"),
                     rs.getObject("assignee_id", Long.class), rs.getInt("due_within_days"),
-                    rs.getBoolean("create_requests"),
                     rs.getBoolean("notify_residents"), next == null ? null : next.toInstant(), rs.getString("status"),
                     rs.getTimestamp("created_at").toInstant());
         }

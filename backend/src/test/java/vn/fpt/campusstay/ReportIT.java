@@ -187,8 +187,7 @@ class ReportIT {
                 .andExpect(jsonPath("$.funnel[1].label").value("Deposit paid"))
                 .andExpect(jsonPath("$.blocks[*].block", contains("A", "B")))
                 .andExpect(jsonPath("$.blocks[*].gender", contains("Male", "Female")))
-                .andExpect(jsonPath("$.checks", hasSize(4)))
-                .andExpect(jsonPath("$.checks[?(@.link == '/admin/inspection-checklists')].ok").value(hasItem(true)))
+                .andExpect(jsonPath("$.checks", hasSize(3)))
                 .andExpect(jsonPath("$.integrations[*].name").value(hasItem("Receiving bank account")));
         getAs("/dashboards/admin", bearer(mvc, MANAGER_A)).andExpect(status().isForbidden());
     }
